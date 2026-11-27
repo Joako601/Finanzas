@@ -34,4 +34,56 @@
     <string name="admin_error_costo">Escribe pesos enteros, sin centavos.</string>
     <string name="admin_error_tasa">Entre 0 y 500, con hasta 2 decimales.</string>
     <string name="admin_error_url">Debe ser una dirección https.</string>
+    <string name="admin_error_invalido">El servidor rechazó los datos. Revisa los campos e intenta de nuevo.</string>
+    <string name="admin_error_sin_permiso">Tu cuenta ya no es administradora.</string>
+    <string name="admin_error_no_existe">Ese producto ya no está en el catálogo.</string>
+    <string name="admin_error_sin_conexion">No pudimos conectar con el servidor. Intenta de nuevo.</string>
+    <string name="admin_error_sesion">Tu sesión expiró. Vuelve a iniciar sesión.</string>
+    <string name="admin_error_servidor">El servidor tuvo un problema. Intenta de nuevo.</string>
+    <string name="admin_revisa_campos">Revisa los campos marcados.</string>
+
+    <string name="admin_entrar">Administrar catálogo</string>
+    <string name="admin_titulo">Administrar catálogo</string>
+    <string name="admin_volver">Volver al catálogo</string>
+    <string name="admin_resumen">%1$d productos · %2$d por revisar</string>
+    <string name="admin_nuevo">Nuevo producto</string>
+    <string name="admin_buscar">Buscar por nombre o banco</string>
+    <string name="admin_por_revisar">Por revisar (%1$d)</string>
+    <string name="admin_por_revisar_apoyo">No entran al comparador hasta que los verifiques contra la fuente.</string>
+    <string name="admin_verificados">Verificados (%1$d)</string>
+    <string name="admin_verificar">Verificar</string>
+    <string name="admin_quitar_verificado">Quitar verificado</string>
+    <string name="admin_editar">Editar</string>
+    <string name="admin_duplicar">Duplicar</string>
+    <string name="admin_eliminar">Eliminar</string>
+    <string name="admin_cancelar">Cancelar</string>
+    <string name="admin_opciones">Opciones de %1$s</string>
+    <string name="admin_copia_de">%1$s (copia)</string>
+    <string name="admin_eliminar_titulo">¿Eliminar %1$s?</string>
+    <string name="admin_eliminar_texto">Dejará de verse en el catálogo y en el comparador para todos.</string>
+
+    <string name="admin_creado_ok">Producto agregado</string>
+    <string name="admin_guardado_ok">Cambios guardados</string>
+    <string name="admin_eliminado_ok">Producto eliminado</string>
+    <string name="admin_verificado_ok">Producto verificado</string>
+    <string name="admin_sin_verificar_ok">Producto marcado por revisar</string>
+
+    <string name="admin_hoja_nuevo">Nuevo producto</string>
+    <string name="admin_hoja_editar">Editar producto</string>
+    <string name="admin_hoja_duplicar">Duplicar producto</string>
+    <string name="admin_vista_previa">Así se verá en el catálogo</string>
+    <string name="admin_campo_nombre">Nombre</string>
+    <string name="admin_campo_entidad">Banco o entidad</string>
+    <string name="admin_campo_categoria">Categoría</string>
+    <string name="admin_campo_costo">Costo (pesos)</string>
+    <string name="admin_campo_tasa">Tasa anual % (opcional)</string>
+    <string name="admin_campo_periodicidad">Periodicidad</string>
+    <string name="admin_campo_detalle">Detalle</string>
+    <string name="admin_campo_fuente">Fuente</string>
+    <string name="admin_campo_imagen">Imagen (opcional)</string>
+    <string name="admin_campo_imagen_apoyo">Dirección https de la ilustración.</string>
+    <string name="admin_campo_verificado">Verificado</string>
+    <string name="admin_campo_verificado_apoyo">Revisado contra la fuente oficial. Solo estos entran al comparador.</string>
+    <string name="admin_guardar">Guardar</string>
+    <string name="admin_guardando">Guardando…</string>
 </resources>

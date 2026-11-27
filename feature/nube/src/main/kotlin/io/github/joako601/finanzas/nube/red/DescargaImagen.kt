@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.core.graphics.get
 import io.github.joako601.finanzas.nube.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -68,7 +69,7 @@ internal fun ImagenRemota(url: String, modifier: Modifier = Modifier) {
         value = descargarImagen(url)?.let { Resultado.Lista(it) } ?: Resultado.Fallo
     }
     val lista = estado as? Resultado.Lista
-    val fondo = remember(lista) { lista?.let { Color(it.imagen.asAndroidBitmap().getPixel(0, 0)) } }
+    val fondo = remember(lista) { lista?.let { Color(it.imagen.asAndroidBitmap()[0, 0]) } }
     Box(
         modifier = modifier.background(fondo ?: MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center,

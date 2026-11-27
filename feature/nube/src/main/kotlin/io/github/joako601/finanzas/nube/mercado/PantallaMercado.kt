@@ -56,6 +56,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -71,7 +72,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.joako601.finanzas.core.domain.mercado.UsoPropio
+import io.github.joako601.finanzas.nube.ContenedorNube
 import io.github.joako601.finanzas.nube.R
+import io.github.joako601.finanzas.nube.catalogo.PantallaAdminCatalogo
 import io.github.joako601.finanzas.nube.catalogo.TarjetaProductoFinanciero
 import io.github.joako601.finanzas.nube.componentes.ColoresSemanticosNube
 import io.github.joako601.finanzas.nube.componentes.IconoAlerta
@@ -148,6 +151,23 @@ fun PantallaMercado(
         EstadoMercado.Oculto -> false
     }
 
+    // Administración del catálogo: se pregunta el rol una vez por cuenta.
+    val contexto = LocalContext.current
+    val admin = remember { ContenedorNube.obtener(contexto).repositorioAdminCatalogo }
+    val uid = (actual as? EstadoMercado.Datos)?.datos?.uid
+    val esAdmin by produceState(false, uid) { value = uid != null && admin.esAdmin() }
+    var administrando by rememberSaveable { mutableStateOf(false) }
+    if (administrando && esAdmin && actual is EstadoMercado.Datos) {
+        PantallaAdminCatalogo(
+            productos = actual.datos.productos,
+            repositorio = admin,
+            margenInferior = margenInferior,
+            onCambio = { repositorio.sincronizar(forzar = true) },
+            onCerrar = { administrando = false },
+        )
+        return
+    }
+
     PullToRefreshBox(
         isRefreshing = jalando && actualizando,
         onRefresh = actualizar,
@@ -195,7 +215,14 @@ fun PantallaMercado(
                             }
                         }
                         VistaMercado.INDICADORES -> vistaIndicadores(actual.datos.indicadores)
-                        VistaMercado.CATALOGO -> item(key = "catalogo") { VistaCatalogo(actual.datos, usoPropio, montosOcultos) }
+                        VistaMercado.CATALOGO -> item(key = "catalogo") {
+                            VistaCatalogo(
+                                actual.datos,
+                                usoPropio,
+                                montosOcultos,
+                                onAdministrar = if (esAdmin) ({ administrando = true }) else null,
+                            )
+                        }
                     }
                 }
             }
@@ -620,7 +647,7 @@ private fun LazyListScope.vistaIndicadores(indicadores: List<IndicadorEconomico>
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun VistaCatalogo(datos: DatosMercado, uso: UsoPropio?, montosOcultos: Boolean) {
+private fun VistaCatalogo(datos: DatosMercado, uso: UsoPropio?, montosOcultos: Boolean, onAdministrar: (() -> Unit)?) {
     var categoria by rememberSaveable { mutableStateOf<String?>(null) }
     var busqueda by rememberSaveable { mutableStateOf("") }
     var comparando by rememberSaveable { mutableStateOf(false) }
@@ -630,6 +657,9 @@ private fun VistaCatalogo(datos: DatosMercado, uso: UsoPropio?, montosOcultos: B
         datos.productos.filter { (categoria == null || it.categoria == categoria) && coincideBusqueda(it.nombre, busqueda) }
     }
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        if (onAdministrar != null) {
+            BotonContorno(stringResource(R.string.admin_entrar), enabled = true, onClick = onAdministrar)
+        }
         if (datos.productos.isEmpty()) {
             Tarjeta { TextoSecundario(stringResource(R.string.mercado_sin_productos)) }
             return@Column
