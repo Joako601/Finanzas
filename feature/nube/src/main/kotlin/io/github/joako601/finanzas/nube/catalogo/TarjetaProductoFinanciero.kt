@@ -7,9 +7,11 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
@@ -21,7 +23,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -47,19 +48,22 @@ internal fun TarjetaProductoFinanciero(producto: ProductoFinanciero) {
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
-        Row(modifier = Modifier.padding(20.dp)) {
+        // La tarjeta recorta su contenido con su forma: la franja toma las esquinas redondeadas.
+        Row(modifier = Modifier.height(IntrinsicSize.Min)) {
             producto.imageUrl?.let { url ->
-                // Ilustración 3:2 a la izquierda, a la altura del encabezado del bloque.
+                // Franja a todo el alto de la tarjeta, pegada al borde izquierdo.
                 ImagenRemota(
                     url = url,
                     modifier = Modifier
-                        .size(width = 96.dp, height = 64.dp)
-                        .clip(MaterialTheme.shapes.small),
+                        .width(ANCHO_IMAGEN)
+                        .fillMaxHeight()
+                        .heightIn(min = ALTO_MINIMO_IMAGEN),
                 )
-                Spacer(Modifier.width(16.dp))
             }
             Column(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 FlowRow(
@@ -115,3 +119,6 @@ internal fun TarjetaProductoFinanciero(producto: ProductoFinanciero) {
         }
     }
 }
+
+private val ANCHO_IMAGEN = 120.dp
+private val ALTO_MINIMO_IMAGEN = 160.dp

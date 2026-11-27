@@ -18,6 +18,11 @@
     <string name="mercado_esperando_texto">En cuanto lleguen, se guardan en el teléfono y se ven aunque no tengas internet.</string>
     <string name="mercado_esperando_sin_conexion">Sin conexión. Actualiza cuando vuelva el internet.</string>
     <string name="mercado_boton_actualizar">Actualizar</string>
+    <string name="mercado_servidor_caido_titulo">Servidor no disponible</string>
+    <string name="mercado_servidor_caido_texto">No pudimos conectar con el servidor de Kren. Intenta de nuevo en un momento.</string>
+    <string name="mercado_servidor_caido_guardados">Te mostramos los datos guardados %1$s.</string>
+    <string name="mercado_reintentar">Reintentar</string>
+    <string name="mercado_reintentando">Reintentando…</string>
 
     <string name="mercado_vista_divisas">Divisas</string>
     <string name="mercado_vista_indicadores">Indicadores</string>
@@ -40,4 +45,7 @@
 
     <string name="mercado_categoria_todas">Todas</string>
     <string name="mercado_sin_productos">Aún no hay productos guardados.</string>
+    <string name="mercado_buscar">Buscar por nombre</string>
+    <string name="mercado_buscar_limpiar">Borrar búsqueda</string>
+    <string name="mercado_sin_resultados">Ningún producto coincide con tu búsqueda.</string>
 </resources>

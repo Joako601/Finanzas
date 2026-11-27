@@ -10,9 +10,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -55,21 +58,26 @@ suspend fun descargarImagen(url: String): ImageBitmap? {
 /**
  * Imagen remota con respaldo: mientras carga queda el fondo suave y, si falla, un ícono de
  * "imagen no disponible". Es decorativa: el texto de al lado ya dice qué es.
+ *
+ * Se ve completa (sin recortar) aunque el espacio tenga otra proporción; lo que sobra se
+ * pinta con el color de la esquina de la imagen para que no se note el borde.
  */
 @Composable
 internal fun ImagenRemota(url: String, modifier: Modifier = Modifier) {
     val estado by produceState<Resultado>(Resultado.Cargando, url) {
         value = descargarImagen(url)?.let { Resultado.Lista(it) } ?: Resultado.Fallo
     }
+    val lista = estado as? Resultado.Lista
+    val fondo = remember(lista) { lista?.let { Color(it.imagen.asAndroidBitmap().getPixel(0, 0)) } }
     Box(
-        modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant),
+        modifier = modifier.background(fondo ?: MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center,
     ) {
         when (val e = estado) {
             is Resultado.Lista -> Image(
                 bitmap = e.imagen,
                 contentDescription = null,
-                contentScale = ContentScale.Crop,
+                contentScale = ContentScale.Fit,
                 modifier = Modifier.matchParentSize(),
             )
             Resultado.Fallo -> Icon(

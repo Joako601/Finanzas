@@ -95,6 +95,31 @@ class RepositorioMercadoTest {
     }
 
     @Test
+    fun servidor_apagado_sin_cache_avisa_y_al_volver_se_quita() = runTest {
+        var respuesta: ResultadoFuente = ResultadoFuente.SinConexion
+        val e = escenario(ana) { respuesta }
+        e.repo.sincronizar(forzar = true)
+        testScheduler.runCurrent()
+        assertEquals(true, (e.repo.estado.value as EstadoMercado.Esperando).servidorCaido)
+
+        respuesta = ResultadoFuente.Exito(parte)
+        e.repo.sincronizar(forzar = true)
+        testScheduler.runCurrent()
+        assertEquals(false, (e.repo.estado.value as EstadoMercado.Datos).servidorCaido)
+    }
+
+    @Test
+    fun error_del_servidor_con_cache_muestra_lo_guardado_y_avisa() = runTest {
+        CacheMercado(File(carpeta.root, "mercado")).guardar(datosDePrueba())
+        val e = escenario(ana) { ResultadoFuente.ErrorServidor }
+        e.repo.sincronizar(forzar = true)
+        testScheduler.runCurrent()
+        val datos = e.repo.estado.value as EstadoMercado.Datos
+        assertEquals(true, datos.servidorCaido)
+        assertEquals(datosDePrueba(), datos.datos)
+    }
+
+    @Test
     fun parte_fallida_conserva_la_anterior() = runTest {
         CacheMercado(File(carpeta.root, "mercado")).guardar(datosDePrueba())
         val e = escenario(ana) { ResultadoFuente.Exito(ParteMercado(emptyList(), null, null, null)) }

@@ -19,18 +19,27 @@ sealed interface EstadoMercado {
     /** Sin sesión y sin datos guardados: la pestaña no aparece. */
     data object Oculto : EstadoMercado
 
-    /** Con sesión, pero todavía no llega la primera respuesta. */
-    data class Esperando(val actualizando: Boolean, val conectado: Boolean) : EstadoMercado
+    /**
+     * Con sesión, pero todavía no llega la primera respuesta. [servidorCaido]: la última
+     * llamada no alcanzó al servidor (apagado, caído o sin red).
+     */
+    data class Esperando(
+        val actualizando: Boolean,
+        val conectado: Boolean,
+        val servidorCaido: Boolean = false,
+    ) : EstadoMercado
 
     /**
      * Hay datos guardados. [sesionExpirada]: el servidor rechazó la sesión o se cerró por
      * fuera; se siguen mostrando y se invita a iniciar sesión para actualizar.
+     * [servidorCaido]: la última llamada no alcanzó al servidor; se ven los guardados.
      */
     data class Datos(
         val datos: DatosMercado,
         val conectado: Boolean,
         val actualizando: Boolean,
         val sesionExpirada: Boolean,
+        val servidorCaido: Boolean = false,
     ) : EstadoMercado
 }
 
@@ -58,6 +67,7 @@ class RepositorioMercado internal constructor(
     private val datos = MutableStateFlow<DatosMercado?>(null)
     private val actualizando = MutableStateFlow(false)
     private val expirada = MutableStateFlow(false)
+    private val servidorCaido = MutableStateFlow(false)
     private val mutex = Mutex()
 
     @Volatile private var ultimaRespuesta: Long? = null
@@ -65,11 +75,11 @@ class RepositorioMercado internal constructor(
     @Volatile private var generacion = 0
 
     val estado: StateFlow<EstadoMercado> =
-        combine(datos, actualizando, expirada, conectado, sesion) { d, act, exp, con, s ->
+        combine(datos, actualizando, combine(expirada, servidorCaido, ::Pair), conectado, sesion) { d, act, (exp, caido), con, s ->
             val autenticado = s is EstadoSesion.Autenticado
             when {
-                d != null -> EstadoMercado.Datos(d, con, act, exp || !autenticado)
-                autenticado -> EstadoMercado.Esperando(act, con)
+                d != null -> EstadoMercado.Datos(d, con, act, exp || !autenticado, caido && autenticado)
+                autenticado -> EstadoMercado.Esperando(act, con, caido)
                 else -> EstadoMercado.Oculto
             }
         }.stateIn(alcance, SharingStarted.Eagerly, EstadoMercado.Oculto)
@@ -87,6 +97,7 @@ class RepositorioMercado internal constructor(
                 if (gen != generacion) return@collect
                 if (leidos?.uid != datos.value?.uid) {
                     expirada.value = false
+                    servidorCaido.value = false
                     ultimaRespuesta = null
                 }
                 datos.value = leidos
@@ -109,6 +120,7 @@ class RepositorioMercado internal constructor(
                 ResultadoFuente.SesionExpirada -> expirada.value = true
                 ResultadoFuente.SinConexion, ResultadoFuente.ErrorServidor -> Unit
             }
+            servidorCaido.value = resultado is ResultadoFuente.SinConexion || resultado is ResultadoFuente.ErrorServidor
         } finally {
             actualizando.value = false
             mutex.unlock()
@@ -120,6 +132,7 @@ class RepositorioMercado internal constructor(
         withContext(io) { cache.borrar() }
         datos.value = null
         expirada.value = false
+        servidorCaido.value = false
         ultimaRespuesta = null
     }
 
