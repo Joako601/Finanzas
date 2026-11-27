@@ -172,6 +172,8 @@ androidComponents {
             // Solo la distribución nube (D-020) suma red: INTERNET para hablar con Firebase
             // y el backend, y ACCESS_NETWORK_STATE, que firebase-auth declara para saber si
             // hay conexión antes de intentar. La privada sigue sin ninguno de los dos.
+            // RECORD_AUDIO (solo nube, por ahora): búsqueda por voz del Catálogo, pedido al tocar
+            // el micrófono y procesado en el teléfono con createOnDeviceSpeechRecognizer.
             val esNube = variant.flavorName == "nube"
             permitidos.set(
                 variant.applicationId.map {
@@ -180,7 +182,11 @@ androidComponents {
                         "android.permission.POST_NOTIFICATIONS",
                         "android.permission.RECEIVE_BOOT_COMPLETED",
                     ) + if (esNube) {
-                        listOf("android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE")
+                        listOf(
+                            "android.permission.INTERNET",
+                            "android.permission.ACCESS_NETWORK_STATE",
+                            "android.permission.RECORD_AUDIO",
+                        )
                     } else {
                         emptyList()
                     }

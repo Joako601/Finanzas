@@ -52,6 +52,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -82,6 +83,9 @@ import io.github.joako601.finanzas.nube.componentes.toqueTactil
 import io.github.joako601.finanzas.nube.divisas.TipoCambio
 import io.github.joako601.finanzas.nube.divisas.formatearMontoDivisa
 import io.github.joako601.finanzas.nube.divisas.formatearTasaDivisa
+import io.github.joako601.finanzas.nube.voz.AvisoDictado
+import io.github.joako601.finanzas.nube.voz.EstadoDictado
+import io.github.joako601.finanzas.nube.voz.rememberDictadoLocal
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
@@ -648,14 +652,13 @@ private fun LazyListScope.vistaIndicadores(indicadores: List<IndicadorEconomico>
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun VistaCatalogo(datos: DatosMercado, uso: UsoPropio?, montosOcultos: Boolean, onAdministrar: (() -> Unit)?) {
-    var categoria by rememberSaveable { mutableStateOf<String?>(null) }
-    var busqueda by rememberSaveable { mutableStateOf("") }
+    var filtros by rememberSaveable(stateSaver = GUARDAR_FILTROS) { mutableStateOf(FiltrosCatalogo()) }
     var comparando by rememberSaveable { mutableStateOf(false) }
     val comparables = remember(datos.productos) { productosParaComparar(datos.productos) }
     val categorias = remember(datos.productos) { datos.productos.map { it.categoria }.distinct() }
-    val visibles = remember(datos.productos, categoria, busqueda) {
-        datos.productos.filter { (categoria == null || it.categoria == categoria) && coincideBusqueda(it.nombre, busqueda) }
-    }
+    val entidades = remember(datos.productos) { datos.productos.map { it.entidad }.distinct() }
+    val visibles = remember(datos.productos, filtros) { datos.productos.filter(filtros::acepta) }
+    val dictado = rememberDictadoLocal { frase -> filtros = interpretarBusqueda(frase, categorias, entidades) }
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         if (onAdministrar != null) {
             BotonContorno(stringResource(R.string.admin_entrar), enabled = true, onClick = onAdministrar)
@@ -679,14 +682,28 @@ private fun VistaCatalogo(datos: DatosMercado, uso: UsoPropio?, montosOcultos: B
             }
         }
         OutlinedTextField(
-            value = busqueda,
-            onValueChange = { if (it.length <= 60) busqueda = it },
+            value = filtros.texto,
+            onValueChange = { if (it.length <= 60) filtros = filtros.copy(texto = it) },
             label = { Text(stringResource(R.string.mercado_buscar)) },
             leadingIcon = { Icon(painterResource(R.drawable.ic_buscar), contentDescription = null) },
-            trailingIcon = if (busqueda.isEmpty()) null else {
+            trailingIcon = if (filtros.texto.isEmpty() && !dictado.disponible) null else {
                 {
-                    IconButton(onClick = { busqueda = "" }) {
-                        Icon(painterResource(R.drawable.ic_cerrar), contentDescription = stringResource(R.string.mercado_buscar_limpiar))
+                    Row {
+                        if (filtros.texto.isNotEmpty()) {
+                            IconButton(onClick = { filtros = filtros.copy(texto = "") }) {
+                                Icon(painterResource(R.drawable.ic_cerrar), contentDescription = stringResource(R.string.mercado_buscar_limpiar))
+                            }
+                        }
+                        if (dictado.disponible) {
+                            val escuchando = dictado.estado == EstadoDictado.ESCUCHANDO
+                            IconButton(onClick = dictado::alternar) {
+                                Icon(
+                                    painterResource(R.drawable.ic_microfono),
+                                    contentDescription = stringResource(if (escuchando) R.string.voz_detener else R.string.voz_buscar),
+                                    tint = if (escuchando) MaterialTheme.colorScheme.primary else LocalContentColor.current,
+                                )
+                            }
+                        }
                     }
                 }
             },
@@ -695,15 +712,19 @@ private fun VistaCatalogo(datos: DatosMercado, uso: UsoPropio?, montosOcultos: B
             shape = MaterialTheme.shapes.small,
             modifier = Modifier.fillMaxWidth(),
         )
+        AvisoDictado(dictado)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(
-                selected = categoria == null,
-                onClick = { categoria = null },
+                selected = filtros.categoria == null,
+                onClick = { filtros = filtros.copy(categoria = null) },
                 label = { Text(stringResource(R.string.mercado_categoria_todas)) },
             )
             categorias.forEach { c ->
-                FilterChip(selected = c == categoria, onClick = { categoria = c }, label = { Text(c) })
+                FilterChip(selected = c == filtros.categoria, onClick = { filtros = filtros.copy(categoria = c) }, label = { Text(c) })
             }
+        }
+        if (filtros.tieneExtras) {
+            FiltradoPor(filtros, onQuitar = { filtros = filtros.sinExtras() })
         }
         if (visibles.isEmpty()) {
             Tarjeta { TextoSecundario(stringResource(R.string.mercado_sin_resultados)) }
@@ -712,13 +733,39 @@ private fun VistaCatalogo(datos: DatosMercado, uso: UsoPropio?, montosOcultos: B
     }
 }
 
+/** Filtros que solo pone la voz (banco, costo, verificados), con ✕ para quitarlos. */
+@Composable
+private fun FiltradoPor(filtros: FiltrosCatalogo, onQuitar: () -> Unit) {
+    val partes = listOfNotNull(
+        filtros.entidad,
+        filtros.costoMaximo?.let { stringResource(R.string.voz_hasta, "%,d".format(Locale.US, it)) },
+        if (filtros.soloSinCosto) stringResource(R.string.voz_sin_costo) else null,
+        if (filtros.soloVerificados) stringResource(R.string.voz_verificados) else null,
+    )
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            stringResource(R.string.voz_filtrado_por, partes.joinToString(" · ")),
+            style = MaterialTheme.typography.bodyMedium.tnum(),
+            modifier = Modifier.weight(1f),
+        )
+        IconButton(onClick = onQuitar) {
+            Icon(painterResource(R.drawable.ic_cerrar), contentDescription = stringResource(R.string.voz_quitar_filtros))
+        }
+    }
+}
+
+private val GUARDAR_FILTROS = listSaver<FiltrosCatalogo, Any?>(
+    save = { listOf(it.texto, it.categoria, it.entidad, it.costoMaximo, it.soloSinCosto, it.soloVerificados) },
+    restore = { FiltrosCatalogo(it[0] as String, it[1] as String?, it[2] as String?, it[3] as Long?, it[4] as Boolean, it[5] as Boolean) },
+)
+
 /** Sin distinguir mayúsculas ni acentos: "credito" encuentra "Crédito". */
 internal fun coincideBusqueda(nombre: String, busqueda: String): Boolean {
     val buscado = sinAcentos(busqueda.trim())
     return buscado.isEmpty() || sinAcentos(nombre).contains(buscado)
 }
 
-private fun sinAcentos(texto: String): String =
+internal fun sinAcentos(texto: String): String =
     Normalizer.normalize(texto, Normalizer.Form.NFD).replace(MARCAS_DIACRITICAS, "").lowercase(Locale.ROOT)
 
 private val MARCAS_DIACRITICAS = Regex("\\p{Mn}+")

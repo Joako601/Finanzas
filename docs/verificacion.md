@@ -38,7 +38,8 @@ uses-permission: name='io.github.joako601.finanzas.DYNAMIC_RECEIVER_NOT_EXPORTED
 ```
 
 Esperado en `nubeDebug`, exactamente (paquete `io.github.joako601.finanzas.nube.debug`, solo
-`INTERNET` y `ACCESS_NETWORK_STATE` adicionales, sin `READ_GSERVICES`):
+`INTERNET`, `ACCESS_NETWORK_STATE` y `RECORD_AUDIO` adicionales, sin `READ_GSERVICES`;
+`RECORD_AUDIO` es de la búsqueda por voz del Catálogo, procesada en el teléfono):
 
 ```
 package: io.github.joako601.finanzas.nube.debug
@@ -46,6 +47,7 @@ uses-permission: name='android.permission.INTERNET'
 uses-permission: name='android.permission.POST_NOTIFICATIONS'
 uses-permission: name='android.permission.RECEIVE_BOOT_COMPLETED'
 uses-permission: name='android.permission.ACCESS_NETWORK_STATE'
+uses-permission: name='android.permission.RECORD_AUDIO'
 permission: io.github.joako601.finanzas.nube.debug.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
 uses-permission: name='io.github.joako601.finanzas.nube.debug.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
 ```
