@@ -25,6 +25,10 @@ internal sealed interface ResultadoTransporte {
 /** Abstracción mínima del transporte HTTP para permitir pruebas unitarias sin abrir sockets. */
 internal fun interface TransporteHttp {
     fun ejecutarGet(urlCompleta: String, tokenBearer: String): ResultadoTransporte
+
+    /** GET, POST, PUT o DELETE; [cuerpoJson] solo en POST y PUT. */
+    fun ejecutar(metodo: String, urlCompleta: String, tokenBearer: String, cuerpoJson: String?): ResultadoTransporte =
+        if (metodo == "GET") ejecutarGet(urlCompleta, tokenBearer) else ResultadoTransporte.RespuestaInvalida
 }
 
 /** Resultado tipado de una llamada autenticada hacia el backend Spring Boot. */
@@ -47,18 +51,33 @@ internal object TransporteHttpUrlConnection : TransporteHttp {
     private const val TIMEOUT_LECTURA_MS = 8_000
     private const val MAX_BYTES_RESPUESTA = 2 * 1024 * 1024 // 2 MB
 
-    override fun ejecutarGet(urlCompleta: String, tokenBearer: String): ResultadoTransporte {
+    override fun ejecutarGet(urlCompleta: String, tokenBearer: String): ResultadoTransporte =
+        ejecutar("GET", urlCompleta, tokenBearer, cuerpoJson = null)
+
+    override fun ejecutar(
+        metodo: String,
+        urlCompleta: String,
+        tokenBearer: String,
+        cuerpoJson: String?,
+    ): ResultadoTransporte {
         var conexion: HttpURLConnection? = null
         return try {
             val url = URI(urlCompleta).toURL()
             conexion = (url.openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
+                requestMethod = metodo
                 instanceFollowRedirects = false
                 connectTimeout = TIMEOUT_CONEXION_MS
                 readTimeout = TIMEOUT_LECTURA_MS
                 useCaches = false
                 setRequestProperty("Accept", "application/json")
                 setRequestProperty("Authorization", "Bearer $tokenBearer")
+            }
+            if (cuerpoJson != null) {
+                val bytes = cuerpoJson.toByteArray(StandardCharsets.UTF_8)
+                conexion.doOutput = true
+                conexion.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                conexion.setFixedLengthStreamingMode(bytes.size)
+                conexion.outputStream.use { it.write(bytes) }
             }
             val codigo = conexion.responseCode
             val cuerpo = if (codigo in 200..299) {
@@ -126,7 +145,15 @@ internal class ClienteHttpBackend(
     private var ultimoTokenFallido: String? = null
     private var ultimoTokenRefrescado: String? = null
 
-    suspend fun get(rutaConQuery: String): RespuestaHttp {
+    suspend fun get(rutaConQuery: String): RespuestaHttp = llamar("GET", rutaConQuery, cuerpoJson = null)
+
+    suspend fun post(ruta: String, cuerpoJson: String): RespuestaHttp = llamar("POST", ruta, cuerpoJson)
+
+    suspend fun put(ruta: String, cuerpoJson: String): RespuestaHttp = llamar("PUT", ruta, cuerpoJson)
+
+    suspend fun delete(ruta: String): RespuestaHttp = llamar("DELETE", ruta, cuerpoJson = null)
+
+    private suspend fun llamar(metodo: String, rutaConQuery: String, cuerpoJson: String?): RespuestaHttp {
         val base = urlBaseValida ?: return RespuestaHttp.ErrorServidor(codigo = 0)
         if (!esRutaValida(rutaConQuery)) {
             return RespuestaHttp.ErrorServidor(codigo = 0)
@@ -140,7 +167,7 @@ internal class ClienteHttpBackend(
         }
 
         val urlCompleta = "$base$rutaConQuery"
-        val primerIntento = ejecutarEnIo(urlCompleta, tokenInicial)
+        val primerIntento = ejecutarEnIo(metodo, urlCompleta, tokenInicial, cuerpoJson)
         if (primerIntento is ResultadoTransporte.Respuesta && primerIntento.codigo == 401) {
             val tokenNuevo = when (val resRefresco = refrescarTokenCoordinado(tokenInicial)) {
                 is ResultadoTokenId.Exito -> resRefresco.token.takeIf(::esTokenBearerValido)
@@ -151,7 +178,7 @@ internal class ClienteHttpBackend(
             if (tokenNuevo == tokenInicial) {
                 return RespuestaHttp.NoAutorizado
             }
-            val segundoIntento = ejecutarEnIo(urlCompleta, tokenNuevo)
+            val segundoIntento = ejecutarEnIo(metodo, urlCompleta, tokenNuevo, cuerpoJson)
             return mapearResultado(segundoIntento)
         }
         return mapearResultado(primerIntento)
@@ -171,11 +198,13 @@ internal class ClienteHttpBackend(
         }
 
     private suspend fun ejecutarEnIo(
+        metodo: String,
         urlCompleta: String,
         tokenBearer: String,
+        cuerpoJson: String?,
     ): ResultadoTransporte = try {
         withContext(despachadorIo) {
-            transporte.ejecutarGet(urlCompleta, tokenBearer)
+            transporte.ejecutar(metodo, urlCompleta, tokenBearer, cuerpoJson)
         }
     } catch (e: CancellationException) {
         throw e

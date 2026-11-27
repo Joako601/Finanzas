@@ -1,6 +1,7 @@
 package io.github.joako601.finanzas.nube
 
 import android.content.Context
+import io.github.joako601.finanzas.nube.catalogo.RepositorioAdminCatalogo
 import io.github.joako601.finanzas.nube.catalogo.RepositorioCatalogo
 import io.github.joako601.finanzas.nube.catalogo.RepositorioCatalogoFalso
 import io.github.joako601.finanzas.nube.catalogo.RepositorioCatalogoRemoto
@@ -62,6 +63,9 @@ class ContenedorNube(context: Context) {
         // En release nunca servimos datos ficticios silenciosamente si falta backend.baseUrl.release.
         else -> RepositorioCatalogoNoConfigurado
     }
+
+    /** Alta, edición y borrado del catálogo; solo responde a cuentas ADMIN. */
+    internal val repositorioAdminCatalogo = RepositorioAdminCatalogo(clienteHttpBackend)
 
     val repositorioDivisas: RepositorioDivisas = when {
         clienteHttpBackend != null -> RepositorioDivisasRemoto(clienteHttpBackend)

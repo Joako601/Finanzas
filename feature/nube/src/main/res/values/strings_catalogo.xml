@@ -27,4 +27,11 @@
     <string name="catalogo_origen_error_servidor">Sin respuesta</string>
     <string name="catalogo_origen_demo">Modo demostración local</string>
     <string name="catalogo_tasa_referencia">Tasa de referencia: %1$.2f%% anual</string>
+
+    <!-- Administración del catálogo -->
+    <string name="admin_error_obligatorio">Falta este dato.</string>
+    <string name="admin_error_muy_largo">Es demasiado largo.</string>
+    <string name="admin_error_costo">Escribe pesos enteros, sin centavos.</string>
+    <string name="admin_error_tasa">Entre 0 y 500, con hasta 2 decimales.</string>
+    <string name="admin_error_url">Debe ser una dirección https.</string>
 </resources>
