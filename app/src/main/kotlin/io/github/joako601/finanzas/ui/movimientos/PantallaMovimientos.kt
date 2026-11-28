@@ -380,6 +380,7 @@ fun PantallaMovimientos(
             acciones = AccionesCaptura(
                 cambiarClase = viewModel::cambiarClase,
                 cambiarMonto = viewModel::cambiarMonto,
+                dictar = viewModel::aplicarDictado,
                 elegirCategoria = viewModel::elegirCategoria,
                 elegirCuenta = viewModel::elegirCuenta,
                 cambiarFecha = viewModel::cambiarFecha,

@@ -9,6 +9,19 @@ las versiones siguen [Versionado Semántico 2.0.0](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Agregado
+
+- Registrar un gasto o ingreso hablando: "gasté 150 en comida" o "120 de uber con la
+  tarjeta" llena monto, tipo, categoría y cuenta. Nunca guarda solo y marca lo que falta.
+  Funciona en las dos distribuciones y el audio se procesa en el teléfono.
+- Palabras para el dictado en cada categoría (Perfil → Categorías): la app sugiere unas
+  ("uber" → Transporte) y se pueden quitar o agregar propias.
+- Mercado → Catálogo: búsqueda por voz ("tarjetas de crédito sin anualidad").
+
+### Cambiado
+
+- Permiso `RECORD_AUDIO` en las dos distribuciones, pedido solo al tocar el micrófono.
+
 ## [1.0.0] - 2026-11-26
 
 Primera versión estable. `versionCode` 12, base de datos v7. Instalada encima de la

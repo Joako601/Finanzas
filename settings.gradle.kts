@@ -35,6 +35,7 @@ rootProject.name = "Finanzas"
 include(":app")
 include(":core:domain")
 include(":core:data")
+include(":core:voz")
 include(":feature:nube")
 
 // Herramienta de la fase 0: nunca se publica (ver su README).

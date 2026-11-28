@@ -4,7 +4,4 @@
     <!-- MonitorConexion de Mercado. Este módulo solo entra en la distribución nube (D-020). -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
-    <!-- Búsqueda por voz del Catálogo: solo se pide al tocar el micrófono y el audio se procesa
-         en el teléfono (createOnDeviceSpeechRecognizer); la app no guarda audio. -->
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
 </manifest>

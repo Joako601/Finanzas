@@ -88,6 +88,8 @@ kotlin {
 dependencies {
     implementation(project(":core:domain"))
     implementation(project(":core:data"))
+    // Dictado en el teléfono: registrar un gasto hablando, sin red.
+    implementation(project(":core:voz"))
     // La sección nube solo entra en el flavor "nube"; nunca en "privada" (D-020).
     "nubeImplementation"(project(":feature:nube"))
 
@@ -172,8 +174,8 @@ androidComponents {
             // Solo la distribución nube (D-020) suma red: INTERNET para hablar con Firebase
             // y el backend, y ACCESS_NETWORK_STATE, que firebase-auth declara para saber si
             // hay conexión antes de intentar. La privada sigue sin ninguno de los dos.
-            // RECORD_AUDIO (solo nube, por ahora): búsqueda por voz del Catálogo, pedido al tocar
-            // el micrófono y procesado en el teléfono con createOnDeviceSpeechRecognizer.
+            // RECORD_AUDIO (las dos): registrar hablando y buscar en el Catálogo. Se pide al tocar
+            // el micrófono y el audio se procesa en el teléfono (createOnDeviceSpeechRecognizer).
             val esNube = variant.flavorName == "nube"
             permitidos.set(
                 variant.applicationId.map {
@@ -181,11 +183,11 @@ androidComponents {
                         "$it.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
                         "android.permission.POST_NOTIFICATIONS",
                         "android.permission.RECEIVE_BOOT_COMPLETED",
+                        "android.permission.RECORD_AUDIO",
                     ) + if (esNube) {
                         listOf(
                             "android.permission.INTERNET",
                             "android.permission.ACCESS_NETWORK_STATE",
-                            "android.permission.RECORD_AUDIO",
                         )
                     } else {
                         emptyList()

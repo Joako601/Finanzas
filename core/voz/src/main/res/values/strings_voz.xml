@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voz_detener">Dejar de escuchar</string>
+    <string name="voz_escuchando">Te escucho, habla ahora.</string>
+    <string name="voz_procesando">Procesando lo que dijiste…</string>
+    <string name="voz_como_terminar">Al terminar, haz una pausa o toca el micrófono.</string>
+    <string name="voz_aviso_titulo">Usar el micrófono</string>
+    <string name="voz_aviso_texto">El audio se procesa en tu teléfono y no se guarda. Para escucharte, Kren necesita permiso del micrófono.</string>
+    <string name="voz_aviso_continuar">Continuar</string>
+    <string name="voz_aviso_ahora_no">Ahora no</string>
+    <string name="voz_sin_permiso">Sin permiso del micrófono no puedo escucharte. Puedes activarlo en Ajustes → Apps → Kren.</string>
+    <string name="voz_sin_modelo">Falta el idioma español para dictado sin conexión en tu teléfono. Sin él no se graba nada.</string>
+    <string name="voz_sin_modelo_ajustes">Descárgalo en Ajustes → Google → Reconocimiento de voz sin conexión.</string>
+    <string name="voz_descargar">Descargar español</string>
+    <string name="voz_descargando">Descargando el idioma español…</string>
+    <string name="voz_no_te_entendi">No te entendí. Toca el micrófono e intenta otra vez.</string>
+    <string name="voz_descarga_programada">El teléfono descargará el español en cuanto pueda (suele esperar Wi-Fi). Intenta de nuevo en unos minutos.</string>
+</resources>

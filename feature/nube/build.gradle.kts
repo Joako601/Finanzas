@@ -98,6 +98,8 @@ apply(from = rootProject.file("gradle/guardia-dependencias.gradle.kts"))
 dependencies {
     // Dominio puro (KMP, sin Android): evaluador de alertas de tipo de cambio.
     implementation(project(":core:domain"))
+    // Dictado en el teléfono para buscar en el Catálogo hablando.
+    implementation(project(":core:voz"))
 
     // Solo Auth, sin Analytics, Crashlytics ni Messaging. La BoM fija versiones compatibles.
     implementation(platform(libs.firebase.bom))

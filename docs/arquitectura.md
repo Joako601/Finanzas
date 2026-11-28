@@ -41,6 +41,7 @@ flowchart TB
 |---|---|---|
 | `:core:domain` | Solo kotlinx-datetime y coroutines | Compila también para JS, así que no puede importar nada de Android ni de la JVM (D-004) |
 | `:core:data` | `:core:domain` (como `api`) | No tiene red. La guardia de dependencias rechaza Firebase y las librerías HTTP |
+| `:core:voz` | Compose y `SpeechRecognizer` del sistema | Sin red ni `:core:data`. Solo reconocimiento en el teléfono (`createOnDeviceSpeechRecognizer`); nunca cae al de la nube |
 | `:feature:nube` | Firebase Auth, Credential Manager | No puede depender de `:core:data`, así que nunca lee la base local (D-020) |
 | `:app` | Todos los anteriores | La distribución `privada` falla al compilar si aparece el permiso `INTERNET` (D-005) |
 

@@ -621,4 +621,15 @@
     <string name="cetes_conclusion_pagar">Pagar la deuda ahorra aprox. %1$s al año más de lo que rendiría ese dinero. Estimado informativo.</string>
     <string name="cetes_conclusion_igual">Con estas tasas, CETES rinde lo mismo o más que lo que cuesta la deuda. Estimado informativo.</string>
     <string name="msi_cetes">A %1$d MSI, tu dinero rinde aprox. %2$s si lo mantienes en CETES (%3$s%%). Estimado informativo.</string>
+
+    <!-- Registrar hablando -->
+    <string name="captura_dictar">Registrar hablando</string>
+    <string name="captura_dictar_ejemplo">Prueba: "gasté 150 en comida" o "120 de uber con la tarjeta". Revisa y toca Guardar.</string>
+    <string name="categorias_palabras_titulo">Palabras para registrar hablando</string>
+    <string name="categorias_palabras_ayuda">Si dices una de estas palabras al dictar, se elige esta categoría.</string>
+    <string name="categorias_palabras_ninguna">Aún no tiene palabras. Agrega las que usas, como el nombre de una tienda.</string>
+    <string name="categorias_palabra_nueva">Nueva palabra</string>
+    <string name="categorias_palabra_agregar">Agregar</string>
+    <string name="categorias_palabra_quitar">Quitar %1$s</string>
+    <string name="categorias_palabras_sugeridas">Sugeridas</string>
 </resources>

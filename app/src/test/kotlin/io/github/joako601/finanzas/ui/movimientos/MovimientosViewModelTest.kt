@@ -28,6 +28,7 @@ import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDate
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -169,6 +170,46 @@ class MovimientosViewModelTest {
 
         assertNull("guardó sin pedir otra categoría", vm.captura.value)
         assertEquals(Dinero.pesos(450), saldosPorCuenta(libro.movimientos.value)[gimnasio.id])
+    }
+
+    @Test
+    fun dictar_llena_la_hoja_sin_guardar_y_marca_lo_que_falta() = runTest {
+        val vm = viewModel()
+        vm.abrirCaptura()
+        assertTrue(vm.aplicarDictado("gasté 230 en tacos con la tarjeta"))
+        val c = vm.captura.value!!
+        assertEquals("230", c.montoTexto)
+        assertEquals(comida.id, c.categoriaId)
+        assertEquals(nu.id, c.cuentaId)
+        assertTrue(c.errores.isEmpty())
+        assertTrue(libro.observarMovimientos().first().isEmpty())
+
+        vm.abrirCaptura()
+        assertTrue(vm.aplicarDictado("gasté en el súper"))
+        assertEquals(super_.id, vm.captura.value!!.categoriaId)
+        assertEquals(setOf(ErrorRegistro.MONTO_VACIO), vm.captura.value!!.errores)
+
+        assertFalse(vm.aplicarDictado("hola"))
+    }
+
+    @Test
+    fun las_palabras_propias_de_una_categoria_sirven_al_dictar() = runTest {
+        val vm = viewModel()
+        vm.abrirEditarCategoria(super_)
+        assertTrue("walmart" in vm.editorCategoria.value!!.palabras)
+        vm.agregarPalabra("  La Comer ")
+        vm.agregarPalabra("la comer")
+        vm.quitarPalabra("walmart")
+        assertEquals(1, vm.editorCategoria.value!!.palabras.count { it == "la comer" })
+        vm.guardarCategoria()
+        vm.editorCategoria.first { it == null }
+
+        vm.abrirCaptura()
+        vm.aplicarDictado("300 en la comer")
+        assertEquals(super_.id, vm.captura.value!!.categoriaId)
+        vm.abrirCaptura()
+        vm.aplicarDictado("300 en walmart")
+        assertEquals(null, vm.captura.value!!.categoriaId)
     }
 
     @Test

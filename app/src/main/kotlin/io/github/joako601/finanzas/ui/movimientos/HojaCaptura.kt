@@ -55,6 +55,9 @@ import io.github.joako601.finanzas.core.domain.libro.TipoCuenta
 import io.github.joako601.finanzas.core.domain.libro.Cuenta
 import io.github.joako601.finanzas.core.domain.libro.CuentaId
 import io.github.joako601.finanzas.core.domain.libro.ErrorRegistro
+import io.github.joako601.finanzas.core.voz.AvisoDictado
+import io.github.joako601.finanzas.core.voz.BotonMicrofono
+import io.github.joako601.finanzas.core.voz.rememberDictadoLocal
 import io.github.joako601.finanzas.ui.componentes.BotonPrincipal
 import io.github.joako601.finanzas.ui.componentes.SelectorFecha
 import io.github.joako601.finanzas.ui.componentes.SelectorSegmentadoSeda
@@ -80,6 +83,8 @@ class AccionesCaptura(
     val eliminar: (() -> Unit)? = null,
     /** Plazo a meses sin intereses; `null` = de contado (D-022). */
     val elegirMeses: (Int?) -> Unit = {},
+    /** Llena la hoja con una frase dictada; `false` si no entendió nada. Sin él no hay micrófono. */
+    val dictar: ((String) -> Boolean)? = null,
 )
 
 /**
@@ -105,6 +110,7 @@ fun HojaCaptura(
     val foco = remember { FocusRequester() }
     val sinAnimaciones = rememberAnimacionesDesactivadas()
     var mostrarTodasCategorias by rememberSaveable(captura.clase) { mutableStateOf(false) }
+    val dictado = rememberDictadoLocal { acciones.dictar?.invoke(it) ?: false }
 
     ModalBottomSheet(
         onDismissRequest = acciones.cerrar,
@@ -157,7 +163,13 @@ fun HojaCaptura(
                     isError = errorMonto != null,
                     supportingText = errorMonto?.let { { Text(textoError(it)) } },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                    trailingIcon = if (acciones.dictar != null && dictado.disponible) {
+                        { BotonMicrofono(dictado, stringResource(R.string.captura_dictar)) }
+                    } else {
+                        null
+                    },
                 )
+                AvisoDictado(dictado, stringResource(R.string.captura_dictar_ejemplo))
                 // Aviso discreto del tope: solo cerca del límite o al pasarlo; TalkBack lo lee al cambiar.
                 avisoTope?.let { aviso ->
                     Text(

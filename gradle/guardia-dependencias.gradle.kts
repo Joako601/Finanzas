@@ -6,6 +6,7 @@
 // - :core:domain, :core:data y las variantes privada* de :app: que su classpath de
 //   ejecución (lo que llega al APK) no tenga NINGUNA librería de red o de nube, ni el
 //   módulo :feature:nube. La distribución privada debe seguir sin red (D-005).
+// - :core:voz: lo mismo, y además sin :core:data (la usa :feature:nube).
 // - :feature:nube: que no dependa de :core:data, ni directo ni de rebote. Así el código
 //   que habla con Firebase no puede abrir la base de Room del usuario.
 //
@@ -63,6 +64,12 @@ val politica: Politica = when (project.path) {
         vigila = { it.endsWith("RuntimeClasspath") && sinTest(it) },
         gruposProhibidos = gruposDeRed,
         proyectosProhibidos = listOf(":feature:nube"),
+    )
+    ":core:voz" -> Politica(
+        // Lo usan la privada y la nube: sin red, y sin la base para que :feature:nube no la alcance de rebote.
+        vigila = { it.endsWith("RuntimeClasspath") && sinTest(it) },
+        gruposProhibidos = gruposDeRed,
+        proyectosProhibidos = listOf(":feature:nube", ":core:data"),
     )
     ":app" -> Politica(
         // privadaDebug, privadaRelease, privadaPruebas. La nube no se vigila aquí: ahí la

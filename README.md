@@ -56,11 +56,14 @@ flowchart LR
     data[":core:data<br/>Room · respaldo cifrado"]
     domain[":core:domain<br/>Kotlin Multiplatform<br/>reglas y puertos"]
     nube[":feature:nube<br/>Firebase Auth · REST"]
+    voz[":core:voz<br/>dictado en el teléfono"]
 
     app --> data
     app --> domain
     data -->|"api"| domain
     app -.->|"solo distribución nube"| nube
+    app --> voz
+    nube --> voz
 ```
 
 El dominio define los puertos (`RepositorioLibro`, `RepositorioTarjetas`, …) y
@@ -137,6 +140,7 @@ app/                     UI en Compose, ViewModels y recordatorios
   src/privada|nube/      código propio de cada distribución
 core/domain/             reglas de negocio puras (KMP)
 core/data/               Room, DAOs, respaldo cifrado y esquemas exportados
+core/voz/                dictado procesado en el teléfono (registrar y buscar hablando)
 feature/nube/            sesión, catálogo y red (solo distribución nube)
 herramientas/            registrador de notificaciones y scripts de medición
 gradle/                  catálogo de versiones, verificación y guardia de dependencias

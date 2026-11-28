@@ -83,9 +83,9 @@ import io.github.joako601.finanzas.nube.componentes.toqueTactil
 import io.github.joako601.finanzas.nube.divisas.TipoCambio
 import io.github.joako601.finanzas.nube.divisas.formatearMontoDivisa
 import io.github.joako601.finanzas.nube.divisas.formatearTasaDivisa
-import io.github.joako601.finanzas.nube.voz.AvisoDictado
-import io.github.joako601.finanzas.nube.voz.EstadoDictado
-import io.github.joako601.finanzas.nube.voz.rememberDictadoLocal
+import io.github.joako601.finanzas.core.voz.AvisoDictado
+import io.github.joako601.finanzas.core.voz.BotonMicrofono
+import io.github.joako601.finanzas.core.voz.rememberDictadoLocal
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
@@ -658,7 +658,10 @@ private fun VistaCatalogo(datos: DatosMercado, uso: UsoPropio?, montosOcultos: B
     val categorias = remember(datos.productos) { datos.productos.map { it.categoria }.distinct() }
     val entidades = remember(datos.productos) { datos.productos.map { it.entidad }.distinct() }
     val visibles = remember(datos.productos, filtros) { datos.productos.filter(filtros::acepta) }
-    val dictado = rememberDictadoLocal { frase -> filtros = interpretarBusqueda(frase, categorias, entidades) }
+    val dictado = rememberDictadoLocal { frase ->
+        filtros = interpretarBusqueda(frase, categorias, entidades)
+        true
+    }
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         if (onAdministrar != null) {
             BotonContorno(stringResource(R.string.admin_entrar), enabled = true, onClick = onAdministrar)
@@ -694,16 +697,7 @@ private fun VistaCatalogo(datos: DatosMercado, uso: UsoPropio?, montosOcultos: B
                                 Icon(painterResource(R.drawable.ic_cerrar), contentDescription = stringResource(R.string.mercado_buscar_limpiar))
                             }
                         }
-                        if (dictado.disponible) {
-                            val escuchando = dictado.estado == EstadoDictado.ESCUCHANDO
-                            IconButton(onClick = dictado::alternar) {
-                                Icon(
-                                    painterResource(R.drawable.ic_microfono),
-                                    contentDescription = stringResource(if (escuchando) R.string.voz_detener else R.string.voz_buscar),
-                                    tint = if (escuchando) MaterialTheme.colorScheme.primary else LocalContentColor.current,
-                                )
-                            }
-                        }
+                        BotonMicrofono(dictado, stringResource(R.string.voz_buscar))
                     }
                 }
             },
@@ -712,7 +706,7 @@ private fun VistaCatalogo(datos: DatosMercado, uso: UsoPropio?, montosOcultos: B
             shape = MaterialTheme.shapes.small,
             modifier = Modifier.fillMaxWidth(),
         )
-        AvisoDictado(dictado)
+        AvisoDictado(dictado, stringResource(R.string.voz_ejemplo))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(
                 selected = filtros.categoria == null,

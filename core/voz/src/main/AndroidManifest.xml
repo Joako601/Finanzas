@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Dictado: solo se pide al tocar el micrófono y el audio se procesa en el teléfono
+         (createOnDeviceSpeechRecognizer); la app no guarda audio ni lo manda a la red. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+</manifest>

@@ -27,19 +27,21 @@ correr el mismo comando y ver `Unresolved reference 'java'`. Borrar el archivo.
 ~/Android/Sdk/build-tools/36.0.0/aapt2 dump permissions app/build/outputs/apk/nube/debug/app-nube-debug.apk
 ```
 
-Esperado en `privadaRelease`, exactamente (paquete `io.github.joako601.finanzas`, sin `INTERNET`):
+Esperado en `privadaRelease`, exactamente (paquete `io.github.joako601.finanzas`, sin `INTERNET`;
+`RECORD_AUDIO` es del dictado, que se procesa en el teléfono sin red):
 
 ```
 package: io.github.joako601.finanzas
 uses-permission: name='android.permission.POST_NOTIFICATIONS'
 uses-permission: name='android.permission.RECEIVE_BOOT_COMPLETED'
+uses-permission: name='android.permission.RECORD_AUDIO'
 permission: io.github.joako601.finanzas.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
 uses-permission: name='io.github.joako601.finanzas.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
 ```
 
 Esperado en `nubeDebug`, exactamente (paquete `io.github.joako601.finanzas.nube.debug`, solo
 `INTERNET`, `ACCESS_NETWORK_STATE` y `RECORD_AUDIO` adicionales, sin `READ_GSERVICES`;
-`RECORD_AUDIO` es de la búsqueda por voz del Catálogo, procesada en el teléfono):
+`RECORD_AUDIO` es del dictado, procesado en el teléfono):
 
 ```
 package: io.github.joako601.finanzas.nube.debug

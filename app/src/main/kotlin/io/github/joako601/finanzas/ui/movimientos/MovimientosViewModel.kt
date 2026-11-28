@@ -32,6 +32,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.Flow
 import io.github.joako601.finanzas.core.domain.metas.TopeCategoria
+import io.github.joako601.finanzas.core.domain.voz.MovimientoDictado
+import io.github.joako601.finanzas.core.domain.voz.interpretarMovimiento
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -68,6 +70,9 @@ data class EditorCategoria(
     val editando: Cuenta? = null,
     val nombre: String = editando?.nombre.orEmpty(),
     val icono: String? = editando?.icono,
+    /** Palabras con las que el dictado la reconoce; ver [PalabrasDictado]. */
+    val palabras: List<String> = emptyList(),
+    val palabraNueva: String = "",
     val error: ErrorCategoria? = null,
     val errorAlGuardar: Boolean = false,
     val guardando: Boolean = false,
@@ -259,6 +264,7 @@ class MovimientosViewModel(
     private val servicio: ServicioLibro,
     private val fechaDeHoy: () -> LocalDate,
     private val ultimaCuentaUsada: UltimaCuentaUsada = UltimaCuentaUsada.EnMemoria(),
+    private val palabrasDictado: PalabrasDictado = PalabrasDictado.EnMemoria(),
     topes: Flow<List<TopeCategoria>> = flowOf(emptyList()),
 ) : ViewModel() {
 
@@ -405,7 +411,7 @@ class MovimientosViewModel(
     }
 
     fun abrirEditarCategoria(categoria: Cuenta) {
-        _editorCategoria.value = EditorCategoria(categoria.tipo, editando = categoria)
+        _editorCategoria.value = EditorCategoria(categoria.tipo, editando = categoria, palabras = palabrasDictado.de(categoria.nombre))
     }
 
     fun cerrarEditorCategoria() {
@@ -422,6 +428,7 @@ class MovimientosViewModel(
         viewModelScope.launch {
             try {
                 val errores = servicio.guardarCategoria(actual.editando, actual.nombre, actual.tipo, actual.icono)
+                if (errores.isEmpty()) palabrasDictado.guardar(actual.editando?.nombre, actual.nombre.trim(), actual.palabras)
                 _editorCategoria.value = if (errores.isEmpty()) null else actual.copy(error = errores.first())
             } catch (e: CancellationException) {
                 throw e
@@ -431,7 +438,44 @@ class MovimientosViewModel(
         }
     }
 
+    fun agregarPalabra(texto: String) = editarCategoria {
+        val palabra = limpiarPalabra(texto)
+        if (palabra.isEmpty() || palabra in palabras) copy(palabraNueva = "") else copy(palabras = palabras + palabra, palabraNueva = "")
+    }
+
+    fun quitarPalabra(palabra: String) = editarCategoria { copy(palabras = palabras - palabra) }
+
     // ---- Captura de gasto o ingreso ----
+
+    /**
+     * Llena la hoja con lo que se entendió al dictar; nunca guarda. Lo que falta (monto o
+     * categoría) queda marcado. Devuelve `false` si no se reconoció nada.
+     */
+    fun aplicarDictado(frase: String): Boolean {
+        if (_captura.value == null) return false
+        val e = estado.value
+        val categorias = e.categoriasDeGasto + e.categoriasDeIngreso
+        val r = interpretarMovimiento(
+            frase = frase,
+            categorias = categorias,
+            cuentas = e.cuentasDeDinero.map { it.cuenta } + e.tarjetas,
+            palabras = categorias.associate { it.id to palabrasDictado.de(it.nombre) },
+        )
+        if (r == MovimientoDictado()) return false
+        r.clase?.let(::cambiarClase)
+        r.monto?.let { cambiarMonto(it.textoEditable()) }
+        r.categoriaId?.let(::elegirCategoria)
+        r.cuentaId?.let(::elegirCuenta)
+        _captura.update { c ->
+            c?.copy(
+                errores = buildSet {
+                    if (c.montoTexto.isBlank()) add(ErrorRegistro.MONTO_VACIO)
+                    if (c.categoriaId == null) add(ErrorRegistro.SIN_CATEGORIA)
+                },
+            )
+        }
+        return true
+    }
 
     /** [monto] y [nota] llegan prellenados desde "Retirar y registrar gasto" de una meta. */
     fun abrirCaptura(monto: Dinero? = null, nota: String = "") {
@@ -790,6 +834,7 @@ class MovimientosViewModel(
                     servicio = app.contenedor.servicioLibro,
                     fechaDeHoy = ::hoy,
                     ultimaCuentaUsada = PreferenciaUltimaCuenta(app),
+                    palabrasDictado = PreferenciaPalabrasDictado(app),
                     topes = app.contenedor.repositorioMetas.observarTopes(),
                 )
             }

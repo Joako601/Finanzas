@@ -1,5 +1,12 @@
 package io.github.joako601.finanzas.ui.perfil
 
+import androidx.compose.material3.InputChip
+import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.res.painterResource
+import io.github.joako601.finanzas.core.domain.voz.PalabrasSugeridas
 import android.content.Intent
 import android.util.Log
 import androidx.activity.compose.LocalActivity
@@ -318,6 +325,8 @@ internal fun ContenidoCategorias(viewModel: MovimientosViewModel = viewModel(fac
         DialogoCategoria(
             editor = actual,
             onCambio = viewModel::editarCategoria,
+            onAgregarPalabra = viewModel::agregarPalabra,
+            onQuitarPalabra = viewModel::quitarPalabra,
             onGuardar = viewModel::guardarCategoria,
             onCerrar = viewModel::cerrarEditorCategoria,
         )
@@ -347,6 +356,8 @@ private fun FilaCategoria(categoria: Cuenta, onEditar: (() -> Unit)?, @StringRes
 private fun DialogoCategoria(
     editor: EditorCategoria,
     onCambio: (EditorCategoria.() -> EditorCategoria) -> Unit,
+    onAgregarPalabra: (String) -> Unit,
+    onQuitarPalabra: (String) -> Unit,
     onGuardar: () -> Unit,
     onCerrar: () -> Unit,
 ) {
@@ -392,6 +403,7 @@ private fun DialogoCategoria(
                         ) { IconoEnCirculo(icono, tamano = 36.dp) }
                     }
                 }
+                PalabrasDeCategoria(editor, onCambio, onAgregarPalabra, onQuitarPalabra)
                 if (editor.errorAlGuardar) Text(stringResource(R.string.error_al_guardar), color = MaterialTheme.colorScheme.error)
             }
         },
@@ -402,6 +414,63 @@ private fun DialogoCategoria(
         },
         dismissButton = { TextButton(onClick = onCerrar, enabled = !editor.guardando) { Text(stringResource(R.string.cancelar)) } },
     )
+}
+
+/**
+ * Palabras con las que el dictado elige esta categoría ("uber" → Transporte). Las del
+ * catálogo vienen con sugerencias; el usuario quita las que no quiera y agrega las suyas.
+ */
+@Composable
+private fun PalabrasDeCategoria(
+    editor: EditorCategoria,
+    onCambio: (EditorCategoria.() -> EditorCategoria) -> Unit,
+    onAgregar: (String) -> Unit,
+    onQuitar: (String) -> Unit,
+) {
+    Text(stringResource(R.string.categorias_palabras_titulo), style = MaterialTheme.typography.labelLarge)
+    Text(
+        stringResource(if (editor.palabras.isEmpty()) R.string.categorias_palabras_ninguna else R.string.categorias_palabras_ayuda),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        editor.palabras.forEach { palabra ->
+            val quitar = stringResource(R.string.categorias_palabra_quitar, palabra)
+            InputChip(
+                selected = false,
+                onClick = { onQuitar(palabra) },
+                label = { Text(palabra) },
+                trailingIcon = { Icon(painterResource(R.drawable.ic_cerrar), contentDescription = null, Modifier.size(18.dp)) },
+                modifier = Modifier.semantics { contentDescription = quitar },
+            )
+        }
+    }
+    OutlinedTextField(
+        value = editor.palabraNueva,
+        onValueChange = { texto -> onCambio { copy(palabraNueva = texto.take(30)) } },
+        label = { Text(stringResource(R.string.categorias_palabra_nueva)) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { onAgregar(editor.palabraNueva) }),
+        trailingIcon = {
+            TextButton(onClick = { onAgregar(editor.palabraNueva) }, enabled = editor.palabraNueva.isNotBlank()) {
+                Text(stringResource(R.string.categorias_palabra_agregar))
+            }
+        },
+    )
+    val sugeridas = PalabrasSugeridas.para(editor.editando?.nombre ?: editor.nombre) - editor.palabras.toSet()
+    if (sugeridas.isNotEmpty()) {
+        Text(stringResource(R.string.categorias_palabras_sugeridas), style = MaterialTheme.typography.labelLarge)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            sugeridas.forEach { palabra ->
+                SuggestionChip(
+                    onClick = { onAgregar(palabra) },
+                    label = { Text(palabra) },
+                    icon = { Icon(painterResource(R.drawable.ic_agregar), contentDescription = null, Modifier.size(18.dp)) },
+                )
+            }
+        }
+    }
 }
 
 /** TalkBack lee el nombre de la categoría del catálogo que usa ese ícono ("Salud"). */

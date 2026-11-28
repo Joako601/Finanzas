@@ -1,8 +1,9 @@
-package io.github.joako601.finanzas.nube.voz
+package io.github.joako601.finanzas.core.voz
 
 import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -12,6 +13,7 @@ import android.speech.RecognitionSupport
 import android.speech.RecognitionSupportCallback
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.ChecksSdkIntAtLeast
@@ -19,6 +21,7 @@ import androidx.annotation.RequiresApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -26,7 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 
-enum class EstadoDictado { INACTIVO, AVISO_PERMISO, ESCUCHANDO, SIN_MODELO, DESCARGANDO, SIN_PERMISO, NO_TE_ENTENDI }
+enum class EstadoDictado { INACTIVO, AVISO_PERMISO, ESCUCHANDO, PROCESANDO, SIN_MODELO, DESCARGANDO, DESCARGA_PROGRAMADA, SIN_PERMISO, NO_TE_ENTENDI }
 
 /**
  * Dictado procesado solo en el teléfono (`createOnDeviceSpeechRecognizer`, Android 12+).
@@ -37,6 +40,14 @@ class DictadoLocal internal constructor(private val contexto: Context) {
     var estado by mutableStateOf(EstadoDictado.INACTIVO)
         internal set
 
+    /** Lo que va entendiendo mientras hablas; solo se muestra, no se guarda. */
+    var parcial by mutableStateOf("")
+        private set
+
+    /** Volumen de la voz de 0 a 1, para que se vea que el micrófono te oye. */
+    var nivel by mutableFloatStateOf(0f)
+        private set
+
     /** En Android 11 o menos, o sin reconocedor en el teléfono, el micrófono ni se muestra. */
     val disponible: Boolean =
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && SpeechRecognizer.isOnDeviceRecognitionAvailable(contexto)
@@ -45,15 +56,23 @@ class DictadoLocal internal constructor(private val contexto: Context) {
     @get:ChecksSdkIntAtLeast(api = Build.VERSION_CODES.TIRAMISU)
     val puedeDescargarModelo: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 
-    internal var onTexto: (String) -> Unit = {}
+    internal var onTexto: (String) -> Boolean = { true }
     internal var pedirPermiso: () -> Unit = {}
     private var reconocedor: SpeechRecognizer? = null
+
+    /** El español que ofrece el reconocedor del teléfono; se usa igual para escuchar y para descargar. */
+    private var idioma = IDIOMA
 
     /** Toque al micrófono: si ya escucha, se detiene; si falta permiso, primero el aviso. */
     fun alternar() {
         if (!disponible) return
         when {
-            estado == EstadoDictado.ESCUCHANDO -> cancelar()
+            // Tocar mientras escucha = "ya terminé": procesa lo dicho en lugar de tirarlo.
+            estado == EstadoDictado.ESCUCHANDO -> {
+                reconocedor?.stopListening()
+                estado = EstadoDictado.PROCESANDO
+            }
+            estado == EstadoDictado.PROCESANDO -> Unit
             !tienePermiso() -> estado = EstadoDictado.AVISO_PERMISO
             else -> iniciar()
         }
@@ -80,12 +99,19 @@ class DictadoLocal internal constructor(private val contexto: Context) {
 
     internal fun cancelar() {
         reconocedor?.cancel()
+        parcial = ""
+        nivel = 0f
         estado = EstadoDictado.INACTIVO
     }
 
     internal fun liberar() {
         reconocedor?.destroy()
         reconocedor = null
+    }
+
+    /** Solo en compilaciones debug y solo códigos e idiomas: nunca el texto dictado. */
+    private inline fun diagnostico(mensaje: () -> String) {
+        if (contexto.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) Log.d("Dictado", mensaje())
     }
 
     private fun tienePermiso() =
@@ -101,6 +127,7 @@ class DictadoLocal internal constructor(private val contexto: Context) {
     private fun iniciar() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
         val r = obtenerReconocedor()
+        parcial = ""
         estado = EstadoDictado.ESCUCHANDO
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
             // Sin forma de preguntar por el modelo: si falta, onError avisa con LANGUAGE_UNAVAILABLE.
@@ -112,13 +139,22 @@ class DictadoLocal internal constructor(private val contexto: Context) {
             ContextCompat.getMainExecutor(contexto),
             object : RecognitionSupportCallback {
                 override fun onSupportResult(soporte: RecognitionSupport) {
+                    diagnostico {
+                        "soporte instalados=${soporte.installedOnDeviceLanguages} pendientes=${soporte.pendingOnDeviceLanguages} " +
+                            "posibles=${soporte.supportedOnDeviceLanguages} enLinea=${soporte.onlineLanguages}"
+                    }
                     if (estado != EstadoDictado.ESCUCHANDO) return
-                    val idioma = elegirIdioma(soporte.installedOnDeviceLanguages)
-                    if (idioma == null) estado = EstadoDictado.SIN_MODELO else r.startListening(intento(idioma))
+                    // No todos ofrecen es-MX (el S24 FE solo trae es-US y es-ES): se usa el español
+                    // más cercano que haya, instalado o por descargar. Si falta, onError avisa con LANGUAGE_*.
+                    idioma = elegirIdioma(soporte.installedOnDeviceLanguages)
+                        ?: elegirIdioma(soporte.pendingOnDeviceLanguages + soporte.supportedOnDeviceLanguages)
+                        ?: IDIOMA
+                    r.startListening(intento(idioma))
                 }
 
                 override fun onError(error: Int) {
-                    if (estado == EstadoDictado.ESCUCHANDO) estado = EstadoDictado.SIN_MODELO
+                    diagnostico { "soporte error=$error" }
+                    if (estado == EstadoDictado.ESCUCHANDO) r.startListening(intento(idioma))
                 }
             },
         )
@@ -129,37 +165,49 @@ class DictadoLocal internal constructor(private val contexto: Context) {
         val listo = { estado = EstadoDictado.INACTIVO }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             r.triggerModelDownload(
-                intento(IDIOMA),
+                intento(idioma),
                 ContextCompat.getMainExecutor(contexto),
                 object : ModelDownloadListener {
-                    override fun onProgress(completedPercent: Int) = Unit
+                    override fun onProgress(completedPercent: Int) {
+                        estado = EstadoDictado.DESCARGANDO
+                    }
                     override fun onSuccess() = listo()
-                    override fun onScheduled() = listo()
+
+                    // El sistema decide cuándo bajarlo (suele esperar Wi-Fi); se avisa en vez de callar.
+                    override fun onScheduled() {
+                        diagnostico { "descarga programada" }
+                        estado = EstadoDictado.DESCARGA_PROGRAMADA
+                    }
                     override fun onError(error: Int) {
+                        diagnostico { "descarga error=$error" }
                         estado = EstadoDictado.SIN_MODELO
                     }
                 },
             )
         } else {
             // Android 13: el sistema muestra su propio aviso de descarga.
-            r.triggerModelDownload(intento(IDIOMA))
+            r.triggerModelDownload(intento(idioma))
             listo()
         }
     }
 
     private inner class Escucha : RecognitionListener {
         override fun onResults(resultados: Bundle?) {
+            parcial = ""
+            nivel = 0f
             val texto = resultados?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim()
             if (texto.isNullOrEmpty()) {
                 estado = EstadoDictado.NO_TE_ENTENDI
             } else {
-                estado = EstadoDictado.INACTIVO
-                onTexto(texto)
+                estado = if (onTexto(texto)) EstadoDictado.INACTIVO else EstadoDictado.NO_TE_ENTENDI
             }
         }
 
         override fun onError(error: Int) {
-            if (estado != EstadoDictado.ESCUCHANDO) return
+            diagnostico { "escucha error=$error" }
+            parcial = ""
+            nivel = 0f
+            if (estado != EstadoDictado.ESCUCHANDO && estado != EstadoDictado.PROCESANDO) return
             estado = when (error) {
                 SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> EstadoDictado.SIN_PERMISO
                 SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED,
@@ -170,10 +218,18 @@ class DictadoLocal internal constructor(private val contexto: Context) {
 
         override fun onReadyForSpeech(params: Bundle?) = Unit
         override fun onBeginningOfSpeech() = Unit
-        override fun onRmsChanged(rmsdB: Float) = Unit
+        override fun onRmsChanged(rmsdB: Float) {
+            // El reconocedor da de -2 a 10 dB, más o menos.
+            nivel = ((rmsdB + 2f) / 12f).coerceIn(0f, 1f)
+        }
         override fun onBufferReceived(buffer: ByteArray?) = Unit
-        override fun onEndOfSpeech() = Unit
-        override fun onPartialResults(parciales: Bundle?) = Unit
+        override fun onEndOfSpeech() {
+            nivel = 0f
+            if (estado == EstadoDictado.ESCUCHANDO) estado = EstadoDictado.PROCESANDO
+        }
+        override fun onPartialResults(parciales: Bundle?) {
+            parciales?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.let { parcial = it }
+        }
         override fun onEvent(eventType: Int, params: Bundle?) = Unit
     }
 
@@ -185,16 +241,19 @@ class DictadoLocal internal constructor(private val contexto: Context) {
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE, idioma)
             .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
             .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
     }
 }
 
-/** Prefiere es-MX; si no está, cualquier español ya descargado (es-US, es-ES…). */
-internal fun elegirIdioma(instalados: List<String>): String? =
-    instalados.firstOrNull { it.equals("es-MX", ignoreCase = true) }
-        ?: instalados.firstOrNull { it.startsWith("es", ignoreCase = true) }
+/** Prefiere es-MX; luego es-US (el más cercano al de México); luego cualquier español (es-ES…). */
+internal fun elegirIdioma(idiomas: List<String>): String? =
+    idiomas.firstOrNull { it.equals("es-MX", ignoreCase = true) }
+        ?: idiomas.firstOrNull { it.equals("es-US", ignoreCase = true) }
+        ?: idiomas.firstOrNull { it.startsWith("es-", ignoreCase = true) || it.equals("es", ignoreCase = true) }
 
+/** [onTexto] recibe lo dictado y devuelve `false` si no le sirvió: entonces se muestra "No te entendí". */
 @Composable
-fun rememberDictadoLocal(onTexto: (String) -> Unit): DictadoLocal {
+fun rememberDictadoLocal(onTexto: (String) -> Boolean): DictadoLocal {
     val contexto = LocalContext.current
     val dictado = remember { DictadoLocal(contexto.applicationContext) }
     val alRecibir by rememberUpdatedState(onTexto)
