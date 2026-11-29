@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.junit4.createComposeRule
 import android.graphics.Rect
 import android.view.accessibility.AccessibilityNodeInfo
@@ -58,7 +59,7 @@ class AccesibilidadTest {
     private val cuentas = listOf(efectivo, debito, super_)
 
     /** La pantalla principal con dos cuentas, un gasto y una transferencia, sin ViewModels. */
-    private fun mostrarPantalla() {
+    private fun mostrarPantalla(onRegistrarPorVoz: (() -> Unit)? = null) {
         val movimientos = listOf(
             Registro.gasto(hoy, Dinero(12_345), efectivo, super_, "tortillas").copy(id = MovimientoId(1)),
             Registro.transferencia(hoy, Dinero.pesos(500), debito, efectivo).copy(id = MovimientoId(2)),
@@ -78,6 +79,7 @@ class AccesibilidadTest {
                     estado = estado,
                     estadoTarjetas = EstadoTarjetas(),
                     onRegistrar = {},
+                    onRegistrarPorVoz = onRegistrarPorVoz,
                     onAgregarCuenta = {},
                     onTransferir = {},
                     lineaDeTiempo = linea,
@@ -99,6 +101,15 @@ class AccesibilidadTest {
         regla.onNode((hasText("Registrar") or hasContentDescription("Registrar")) and hasClickAction())
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
 
+    }
+
+    @Test
+    fun el_mas_ofrece_por_voz_o_escribir_como_opciones_tocables() {
+        mostrarPantalla(onRegistrarPorVoz = {})
+
+        regla.onNode(hasContentDescription("Registrar") and hasClickAction()).performClick()
+        regla.onNode(hasText("Por voz") and hasClickAction()).assertExists()
+        regla.onNode(hasText("Escribir") and hasClickAction()).assertExists()
     }
 
     private var raizActual: AccessibilityNodeInfo? = null

@@ -49,8 +49,7 @@ class DictadoLocal internal constructor(private val contexto: Context) {
         private set
 
     /** En Android 11 o menos, o sin reconocedor en el teléfono, el micrófono ni se muestra. */
-    val disponible: Boolean =
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && SpeechRecognizer.isOnDeviceRecognitionAvailable(contexto)
+    val disponible: Boolean = dictadoDisponible(contexto)
 
     /** Android 13+ deja pedir la descarga del modelo desde la app. */
     @get:ChecksSdkIntAtLeast(api = Build.VERSION_CODES.TIRAMISU)
@@ -244,6 +243,10 @@ class DictadoLocal internal constructor(private val contexto: Context) {
             .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
     }
 }
+
+/** Si el teléfono puede dictar sin red (Android 12+ con reconocedor propio); sin él no se ofrece la voz. */
+fun dictadoDisponible(contexto: Context): Boolean =
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && SpeechRecognizer.isOnDeviceRecognitionAvailable(contexto)
 
 /** Prefiere es-MX; luego es-US (el más cercano al de México); luego cualquier español (es-ES…). */
 internal fun elegirIdioma(idiomas: List<String>): String? =

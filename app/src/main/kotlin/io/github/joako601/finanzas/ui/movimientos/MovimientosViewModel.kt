@@ -194,6 +194,8 @@ data class DiaDeMovimientos(val fecha: LocalDate, val movimientos: List<Movimien
 /** Formulario de captura abierto. `null` en el ViewModel significa hoja cerrada. */
 data class Captura(
     val clase: ClaseRegistro = ClaseRegistro.GASTO,
+    /** Abierta desde "+ → Por voz": la hoja empieza escuchando. */
+    val porVoz: Boolean = false,
     val montoTexto: String = "",
     val cuentaId: CuentaId? = null,
     val categoriaId: CuentaId? = null,
@@ -478,7 +480,7 @@ class MovimientosViewModel(
     }
 
     /** [monto] y [nota] llegan prellenados desde "Retirar y registrar gasto" de una meta. */
-    fun abrirCaptura(monto: Dinero? = null, nota: String = "") {
+    fun abrirCaptura(monto: Dinero? = null, nota: String = "", porVoz: Boolean = false) {
         val cuentas = estado.value.cuentasDeDinero.map { it.cuenta.id } + estado.value.tarjetas.map { it.id }
         val preseleccion = ultimaCuenta?.takeIf { it in cuentas } ?: cuentas.firstOrNull()
         _captura.value = Captura(
@@ -486,6 +488,7 @@ class MovimientosViewModel(
             cuentaId = preseleccion,
             montoTexto = monto?.textoEditable().orEmpty(),
             nota = nota,
+            porVoz = porVoz,
         )
     }
 

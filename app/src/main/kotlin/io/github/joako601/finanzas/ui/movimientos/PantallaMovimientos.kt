@@ -1,5 +1,8 @@
 package io.github.joako601.finanzas.ui.movimientos
 
+import androidx.compose.foundation.shape.CircleShape
+import io.github.joako601.finanzas.core.voz.dictadoDisponible
+import io.github.joako601.finanzas.core.voz.R as RVoz
 import io.github.joako601.finanzas.ui.perfil.PreferenciasPrivacidad
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.platform.LocalContext
@@ -39,7 +42,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -67,11 +72,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -210,11 +212,14 @@ fun PantallaMovimientos(
         }
     }
 
+    val contextoVoz = LocalContext.current
+    val conVoz = remember { dictadoDisponible(contextoVoz) }
     Box(modifier = Modifier.fillMaxSize()) {
         ContenidoMovimientos(
             estado = estado,
             estadoTarjetas = estadoTarjetas,
-            onRegistrar = viewModel::abrirCaptura,
+            onRegistrar = { viewModel.abrirCaptura() },
+            onRegistrarPorVoz = { viewModel.abrirCaptura(porVoz = true) }.takeIf { conVoz },
             onAgregarCuenta = viewModel::abrirNuevaCuenta,
             onEditarCuenta = viewModel::abrirEditarCuenta,
             onTransferir = viewModel::abrirTransferencia,
@@ -573,6 +578,8 @@ fun ContenidoMovimientos(
     margenInferiorExtra: Dp = 0.dp,
     onEditarCuenta: (SaldoCuenta) -> Unit = {},
     desgloseMetas: DesgloseDisponibleMetas? = null,
+    /** "+ → Por voz"; `null` si el teléfono no puede dictar sin red: el "+" abre la hoja directo. */
+    onRegistrarPorVoz: (() -> Unit)? = null,
     busqueda: Busqueda = Busqueda(),
     onAlternarMontos: () -> Unit = {},
 ) {
@@ -598,25 +605,32 @@ fun ContenidoMovimientos(
             )
         },
         floatingActionButton = {
-            val registrar = stringResource(R.string.registrar)
-            ExtendedFloatingActionButton(
-                onClick = onRegistrar,
-                // El texto del botón extendido no llega al árbol de accesibilidad: TalkBack
-                // solo decía "Botón" (comprobado en el S24 FE con AccesibilidadTest). Se
-                // deja un único nodo con nombre, rol y acción.
-                modifier = Modifier
-                    .padding(bottom = margenInferiorExtra)
-                    .clearAndSetSemantics {
-                        contentDescription = registrar
-                        role = Role.Button
-                        onClick {
+            var opciones by remember { mutableStateOf(false) }
+            Box(Modifier.padding(bottom = margenInferiorExtra)) {
+                FloatingActionButton(
+                    onClick = { if (onRegistrarPorVoz == null) onRegistrar() else opciones = true },
+                    shape = CircleShape,
+                ) {
+                    Icon(painterResource(R.drawable.ic_agregar), contentDescription = stringResource(R.string.registrar))
+                }
+                DropdownMenu(expanded = opciones, onDismissRequest = { opciones = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.registrar_por_voz)) },
+                        leadingIcon = { Icon(painterResource(RVoz.drawable.ic_microfono), contentDescription = null) },
+                        onClick = {
+                            opciones = false
+                            onRegistrarPorVoz?.invoke()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.registrar_escribiendo)) },
+                        onClick = {
+                            opciones = false
                             onRegistrar()
-                            true
-                        }
-                    },
-                icon = { Icon(painterResource(R.drawable.ic_agregar), contentDescription = null) },
-                text = { Text(registrar) },
-            )
+                        },
+                    )
+                }
+            }
         },
     ) { margenes ->
         if (estado.cargando) {

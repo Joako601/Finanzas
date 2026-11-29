@@ -173,6 +173,15 @@ class MovimientosViewModelTest {
     }
 
     @Test
+    fun abrir_por_voz_lo_marca_en_la_captura_y_escribir_no() = runTest {
+        val vm = viewModel()
+        vm.abrirCaptura(porVoz = true)
+        assertTrue(vm.captura.value!!.porVoz)
+        vm.abrirCaptura()
+        assertFalse(vm.captura.value!!.porVoz)
+    }
+
+    @Test
     fun dictar_llena_la_hoja_sin_guardar_y_marca_lo_que_falta() = runTest {
         val vm = viewModel()
         vm.abrirCaptura()

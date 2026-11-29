@@ -20,6 +20,8 @@ las versiones siguen [Versionado Semántico 2.0.0](https://semver.org/lang/es/).
 
 ### Cambiado
 
+- Inicio: el botón "Registrar" es ahora un círculo con +. Si el teléfono puede dictar sin red,
+  ofrece "Por voz" (la hoja abre escuchando) o "Escribir"; si no, abre la hoja directo.
 - Permiso `RECORD_AUDIO` en las dos distribuciones, pedido solo al tocar el micrófono.
 
 ## [1.0.0] - 2026-11-26
