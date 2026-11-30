@@ -75,6 +75,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.joako601.finanzas.core.domain.mercado.UsoPropio
 import io.github.joako601.finanzas.nube.ContenedorNube
 import io.github.joako601.finanzas.nube.R
+import io.github.joako601.finanzas.nube.asistente.HojaAsistente
 import io.github.joako601.finanzas.nube.catalogo.PantallaAdminCatalogo
 import io.github.joako601.finanzas.nube.catalogo.TarjetaProductoFinanciero
 import io.github.joako601.finanzas.nube.componentes.ColoresSemanticosNube
@@ -654,6 +655,9 @@ private fun LazyListScope.vistaIndicadores(indicadores: List<IndicadorEconomico>
 private fun VistaCatalogo(datos: DatosMercado, uso: UsoPropio?, montosOcultos: Boolean, onAdministrar: (() -> Unit)?) {
     var filtros by rememberSaveable(stateSaver = GUARDAR_FILTROS) { mutableStateOf(FiltrosCatalogo()) }
     var comparando by rememberSaveable { mutableStateOf(false) }
+    var preguntando by rememberSaveable { mutableStateOf(false) }
+    val contexto = LocalContext.current
+    val asistente = remember { ContenedorNube.obtener(contexto).repositorioAsistente }
     val comparables = remember(datos.productos) { productosParaComparar(datos.productos) }
     val categorias = remember(datos.productos) { datos.productos.map { it.categoria }.distinct() }
     val entidades = remember(datos.productos) { datos.productos.map { it.entidad }.distinct() }
@@ -669,6 +673,10 @@ private fun VistaCatalogo(datos: DatosMercado, uso: UsoPropio?, montosOcultos: B
         if (datos.productos.isEmpty()) {
             Tarjeta { TextoSecundario(stringResource(R.string.mercado_sin_productos)) }
             return@Column
+        }
+        BotonContorno(stringResource(R.string.asistente_abrir), enabled = true) { preguntando = true }
+        if (preguntando) {
+            HojaAsistente(asistente, onCerrar = { preguntando = false })
         }
         if (uso != null && comparables.isNotEmpty()) {
             Tarjeta {
