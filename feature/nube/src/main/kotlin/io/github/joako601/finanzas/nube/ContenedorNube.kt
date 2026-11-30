@@ -2,6 +2,7 @@ package io.github.joako601.finanzas.nube
 
 import android.content.Context
 import io.github.joako601.finanzas.nube.catalogo.RepositorioAdminCatalogo
+import io.github.joako601.finanzas.nube.asistente.RepositorioAsistente
 import io.github.joako601.finanzas.nube.catalogo.RepositorioCatalogo
 import io.github.joako601.finanzas.nube.catalogo.RepositorioCatalogoFalso
 import io.github.joako601.finanzas.nube.catalogo.RepositorioCatalogoRemoto
@@ -66,6 +67,9 @@ class ContenedorNube(context: Context) {
 
     /** Alta, edición y borrado del catálogo; solo responde a cuentas ADMIN. */
     internal val repositorioAdminCatalogo = RepositorioAdminCatalogo(clienteHttpBackend)
+
+    /** Preguntas sobre el catálogo; el backend llama a Gemini. */
+    internal val repositorioAsistente = RepositorioAsistente(clienteHttpBackend)
 
     val repositorioDivisas: RepositorioDivisas = when {
         clienteHttpBackend != null -> RepositorioDivisasRemoto(clienteHttpBackend)

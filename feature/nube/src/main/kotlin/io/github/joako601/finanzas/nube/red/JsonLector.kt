@@ -270,3 +270,18 @@ internal object JsonLector {
         }
     }
 }
+
+/** Cadena JSON con comillas y escapes (recorta espacios al inicio y al final). */
+internal fun textoJson(valor: String): String = buildString {
+    append('"')
+    valor.trim().forEach { c ->
+        when {
+            c == '"' -> append("\\\"")
+            c == '\\' -> append("\\\\")
+            c == '\n' -> append("\\n")
+            c.code < 0x20 -> append("\\u%04x".format(c.code))
+            else -> append(c)
+        }
+    }
+    append('"')
+}
