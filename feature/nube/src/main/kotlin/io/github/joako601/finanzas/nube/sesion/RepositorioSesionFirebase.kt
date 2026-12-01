@@ -62,6 +62,20 @@ internal class RepositorioSesionFirebase(
         )
     }
 
+    override suspend fun iniciarSesionConGitHub(actividad: android.app.Activity): ResultadoLogin = try {
+        val proveedor = com.google.firebase.auth.OAuthProvider.newBuilder("github.com").build()
+        auth.startActivityForSignInWithProvider(actividad, proveedor).esperar()
+        ResultadoLogin.Exito
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        mapearErrorLogin(
+            codigoError = (e as? FirebaseAuthException)?.errorCode,
+            esRed = e is FirebaseNetworkException,
+            demasiadosIntentos = e is FirebaseTooManyRequestsException,
+        )
+    }
+
     override suspend fun registrar(correo: String, contrasena: String): ResultadoRegistro {
         val tarea = auth.createUserWithEmailAndPassword(correo.trim(), contrasena)
         return try {

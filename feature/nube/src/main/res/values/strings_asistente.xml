@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="es">
+    <string name="asistente_abrir">Pregúntale al catálogo</string>
+    <string name="asistente_titulo">Pregúntale al catálogo</string>
+    <string name="asistente_aviso">Tu pregunta se envía a Google Gemini para responderla. No incluyas datos personales.</string>
+    <string name="asistente_campo">Escribe tu pregunta</string>
+    <string name="asistente_enviar">Preguntar</string>
+    <string name="asistente_voz">Preguntar hablando</string>
+    <string name="asistente_voz_ejemplo">Di algo como “¿cuál es la tarjeta más barata?”</string>
+    <string name="asistente_pensando">Pensando…</string>
+    <string name="asistente_reintentar">Reintentar</string>
+    <string name="asistente_error_conexion">No hay conexión con el servidor.</string>
+    <string name="asistente_error_sesion">Tu sesión expiró. Vuelve a entrar para preguntar.</string>
+    <string name="asistente_error_limite">Llegaste al límite de preguntas por hora. Intenta más tarde.</string>
+    <string name="asistente_error_servicio">El asistente no está disponible en este momento.</string>
+    <string name="asistente_ejemplo_1">¿Cuál es la tarjeta de crédito más barata?</string>
+    <string name="asistente_ejemplo_2">Recomiéndame 3 productos de menos de $500</string>
+    <string name="asistente_ejemplo_3">¿Qué cuenta tiene la tasa más alta?</string>
+    <string name="asistente_tu">Tú</string>
+    <string name="asistente_kren">Kren</string>
+    <string name="asistente_nota">Respuestas generadas con IA a partir del catálogo de referencia. Compara antes de contratar.</string>
+</resources>

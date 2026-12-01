@@ -5,6 +5,7 @@
     <string name="login_continuar">Continuar</string>
     <string name="login_o">o</string>
     <string name="login_continuar_google">Continuar con Google</string>
+    <string name="login_continuar_github">Continuar con GitHub</string>
     <string name="login_cambiar_correo">Cambiar</string>
     <string name="login_usar_sin_cuenta">Usar sin cuenta · solo en este teléfono</string>
     <string name="login_mayusculas">Mayúsculas activadas</string>

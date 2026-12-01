@@ -15,6 +15,9 @@ import java.net.URI
 import java.net.URISyntaxException
 import java.nio.charset.StandardCharsets
 
+/** Ruta del asistente del catálogo; tiene un tiempo de lectura más largo. */
+internal const val RUTA_ASISTENTE = "/api/v1/asistente"
+
 /** Resultado de bajo nivel del transporte HTTP. */
 internal sealed interface ResultadoTransporte {
     data class Respuesta(val codigo: Int, val cuerpo: String) : ResultadoTransporte
@@ -49,6 +52,9 @@ private class RespuestaDemasiadoGrandeException : IOException("Respuesta HTTP ex
 internal object TransporteHttpUrlConnection : TransporteHttp {
     private const val TIMEOUT_CONEXION_MS = 5_000
     private const val TIMEOUT_LECTURA_MS = 8_000
+
+    // El asistente espera a Gemini (hasta 15 s en el backend); el resto de rutas sigue en 8 s.
+    private const val TIMEOUT_LECTURA_ASISTENTE_MS = 20_000
     private const val MAX_BYTES_RESPUESTA = 2 * 1024 * 1024 // 2 MB
 
     override fun ejecutarGet(urlCompleta: String, tokenBearer: String): ResultadoTransporte =
@@ -67,7 +73,7 @@ internal object TransporteHttpUrlConnection : TransporteHttp {
                 requestMethod = metodo
                 instanceFollowRedirects = false
                 connectTimeout = TIMEOUT_CONEXION_MS
-                readTimeout = TIMEOUT_LECTURA_MS
+                readTimeout = if (url.path.endsWith(RUTA_ASISTENTE)) TIMEOUT_LECTURA_ASISTENTE_MS else TIMEOUT_LECTURA_MS
                 useCaches = false
                 setRequestProperty("Accept", "application/json")
                 setRequestProperty("Authorization", "Bearer $tokenBearer")

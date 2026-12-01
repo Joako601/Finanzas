@@ -84,6 +84,10 @@ interface RepositorioSesion {
     /** Entra (o crea la cuenta la primera vez) con el ID token de Google que dio el teléfono. */
     suspend fun iniciarSesionConGoogle(idToken: String): ResultadoLogin
 
+    /** Entra con una cuenta de GitHub; Firebase abre su página de acceso encima de [actividad]. */
+    suspend fun iniciarSesionConGitHub(actividad: android.app.Activity): ResultadoLogin =
+        ResultadoLogin.CredencialesInvalidas
+
     suspend fun registrar(correo: String, contrasena: String): ResultadoRegistro
 
     suspend fun enviarRecuperacion(correo: String): ResultadoRecuperacion

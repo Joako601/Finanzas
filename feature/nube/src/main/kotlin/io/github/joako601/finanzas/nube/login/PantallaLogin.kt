@@ -389,6 +389,7 @@ fun PantallaLogin(
                             onSinFoco = viewModel::onSinFoco,
                             onContinuar = viewModel::continuar,
                             onGoogle = continuarConGoogle,
+                            onGitHub = { (contexto as? android.app.Activity)?.let(viewModel::iniciarSesionConGitHub) },
                             onIrARegistro = onIrARegistro,
                             onUsarSinCuenta = entrada?.onUsarSinCuenta,
                             modificadorCorreo = correoCompartido,
@@ -430,6 +431,7 @@ private fun PasoCorreo(
     onSinFoco: () -> Unit,
     onContinuar: () -> Unit,
     onGoogle: () -> Unit,
+    onGitHub: () -> Unit,
     onIrARegistro: () -> Unit,
     onUsarSinCuenta: (() -> Unit)?,
     modificadorCorreo: Modifier,
@@ -501,6 +503,19 @@ private fun PasoCorreo(
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(stringResource(R.string.login_continuar_google), style = MaterialTheme.typography.labelLarge)
+            }
+            OutlinedButton(
+                onClick = onGitHub,
+                enabled = interactivo,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                shape = MaterialTheme.shapes.small,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                ),
+            ) {
+                Text(stringResource(R.string.login_continuar_github), style = MaterialTheme.typography.labelLarge)
             }
         }
 
