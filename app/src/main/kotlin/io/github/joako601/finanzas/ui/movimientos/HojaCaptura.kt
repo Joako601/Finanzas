@@ -1,7 +1,9 @@
 package io.github.joako601.finanzas.ui.movimientos
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -51,16 +53,17 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -82,6 +85,7 @@ import io.github.joako601.finanzas.core.domain.libro.TipoCuenta
 import io.github.joako601.finanzas.core.domain.mercado.CalculadoraMsi
 import io.github.joako601.finanzas.core.voz.AvisoDictado
 import io.github.joako601.finanzas.core.voz.BotonMicrofono
+import io.github.joako601.finanzas.core.voz.EstadoDictado
 import io.github.joako601.finanzas.core.voz.rememberDictadoLocal
 import io.github.joako601.finanzas.ui.componentes.BotonPrincipal
 import io.github.joako601.finanzas.ui.componentes.CalendarioSemana
@@ -167,7 +171,20 @@ fun HojaCaptura(
                 val errorMonto = captura.errores.firstOrNull {
                     it == ErrorRegistro.MONTO_VACIO || it == ErrorRegistro.MONTO_INVALIDO || it == ErrorRegistro.MONTO_CERO
                 }
-                CampoMonto(captura, acciones, foco, errorMonto) {
+                CampoMonto(
+                    captura,
+                    // Escribir el monto es tomar el control: la escucha se cancela y el panel se recoge.
+                    onCambiarMonto = { texto ->
+                        if (dictado.estado != EstadoDictado.INACTIVO) dictado.cancelar()
+                        acciones.cambiarMonto(texto)
+                    },
+                    acciones,
+                    foco,
+                    errorMonto,
+                    // Cada vez que el dictado llenó la hoja, el monto da un pequeño latido.
+                    dictado.aciertos,
+                    animar = !sinAnimaciones,
+                ) {
                     if (acciones.dictar != null && dictado.disponible) {
                         BotonMicrofono(dictado, stringResource(R.string.captura_dictar))
                     }
@@ -450,11 +467,21 @@ private fun LineaCuentaYNota(captura: Captura, cuentas: List<Cuenta>, acciones: 
 @Composable
 private fun CampoMonto(
     captura: Captura,
+    onCambiarMonto: (String) -> Unit,
     acciones: AccionesCaptura,
     foco: FocusRequester,
     error: ErrorRegistro?,
+    destello: Int,
+    animar: Boolean,
     microfono: @Composable () -> Unit,
 ) {
+    val latido = remember { Animatable(1f) }
+    LaunchedEffect(destello) {
+        if (destello > 0 && animar) {
+            latido.animateTo(1.08f, tween(140))
+            latido.animateTo(1f, spring(dampingRatio = 0.6f, stiffness = 400f))
+        }
+    }
     val esGasto = captura.clase == ClaseRegistro.GASTO
     val color = if (esGasto) TemaFinanzas.colores.gasto else TemaFinanzas.colores.ingreso
     val estilo = MaterialTheme.typography.displayLarge.copy(
@@ -489,9 +516,13 @@ private fun CampoMonto(
             }
             BasicTextField(
                 value = captura.montoTexto,
-                onValueChange = acciones.cambiarMonto,
+                onValueChange = onCambiarMonto,
                 modifier = Modifier
                     .weight(1f)
+                    .graphicsLayer {
+                        scaleX = latido.value
+                        scaleY = latido.value
+                    }
                     .focusRequester(foco)
                     .semantics { contentDescription = etiquetaMonto },
                 textStyle = estilo,
