@@ -631,6 +631,7 @@
     <string name="captura_dictar">Registrar hablando</string>
     <string name="registrar_por_voz">Por voz</string>
     <string name="registrar_escribiendo">Escribir</string>
+    <string name="registrar_cerrar_opciones">Cerrar</string>
     <string name="captura_dictar_ejemplo">Prueba: "gasté 150 en comida" o "120 de uber con la tarjeta". Revisa y toca Guardar.</string>
     <string name="categorias_palabras_titulo">Palabras para registrar hablando</string>
     <string name="categorias_palabras_ayuda">Si dices una de estas palabras al dictar, se elige esta categoría.</string>

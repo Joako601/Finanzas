@@ -605,31 +605,8 @@ fun ContenidoMovimientos(
             )
         },
         floatingActionButton = {
-            var opciones by remember { mutableStateOf(false) }
             Box(Modifier.padding(bottom = margenInferiorExtra)) {
-                FloatingActionButton(
-                    onClick = { if (onRegistrarPorVoz == null) onRegistrar() else opciones = true },
-                    shape = CircleShape,
-                ) {
-                    Icon(painterResource(R.drawable.ic_agregar), contentDescription = stringResource(R.string.registrar))
-                }
-                DropdownMenu(expanded = opciones, onDismissRequest = { opciones = false }) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.registrar_por_voz)) },
-                        leadingIcon = { Icon(painterResource(RVoz.drawable.ic_microfono), contentDescription = null) },
-                        onClick = {
-                            opciones = false
-                            onRegistrarPorVoz?.invoke()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.registrar_escribiendo)) },
-                        onClick = {
-                            opciones = false
-                            onRegistrar()
-                        },
-                    )
-                }
+                BotonRegistrar(onEscribir = onRegistrar, onPorVoz = onRegistrarPorVoz)
             }
         },
     ) { margenes ->
