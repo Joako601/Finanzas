@@ -56,7 +56,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -74,8 +73,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.joako601.finanzas.core.domain.mercado.UsoPropio
 import io.github.joako601.finanzas.nube.R
-import io.github.joako601.finanzas.nube.ContenedorNube
 import io.github.joako601.finanzas.nube.asistente.HojaAsistente
+import io.github.joako601.finanzas.nube.asistente.RepositorioAsistente
 import io.github.joako601.finanzas.nube.catalogo.PantallaAdminCatalogo
 import io.github.joako601.finanzas.nube.catalogo.TarjetaProductoFinanciero
 import io.github.joako601.finanzas.nube.componentes.ColoresSemanticosNube
@@ -211,6 +210,7 @@ fun PantallaMercado(
                                 actual.datos,
                                 usoPropio,
                                 montosOcultos,
+                                asistente = viewModel.asistente,
                                 onAdministrar = if (esAdmin) ({ administrando = true }) else null,
                             )
                         }
@@ -638,12 +638,16 @@ private fun LazyListScope.vistaIndicadores(indicadores: List<IndicadorEconomico>
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun VistaCatalogo(datos: DatosMercado, uso: UsoPropio?, montosOcultos: Boolean, onAdministrar: (() -> Unit)?) {
+private fun VistaCatalogo(
+    datos: DatosMercado,
+    uso: UsoPropio?,
+    montosOcultos: Boolean,
+    asistente: RepositorioAsistente,
+    onAdministrar: (() -> Unit)?,
+) {
     var filtros by rememberSaveable(stateSaver = GUARDAR_FILTROS) { mutableStateOf(FiltrosCatalogo()) }
     var comparando by rememberSaveable { mutableStateOf(false) }
     var preguntando by rememberSaveable { mutableStateOf(false) }
-    val contexto = LocalContext.current
-    val asistente = remember { ContenedorNube.obtener(contexto).repositorioAsistente }
     val comparables = remember(datos.productos) { productosParaComparar(datos.productos) }
     val categorias = remember(datos.productos) { datos.productos.map { it.categoria }.distinct() }
     val entidades = remember(datos.productos) { datos.productos.map { it.entidad }.distinct() }
