@@ -191,7 +191,7 @@ de hoy, no que las de hoy fueran legítimas. Las firmas PGP no se verifican porq
 mayoría de los artefactos de Google Maven no están firmados.
 
 **Al agregar o actualizar una dependencia:**
-`./gradlew --write-verification-metadata sha256 :app:assemblePrivadaDebug :app:assemblePrivadaRelease :app:assembleNubeDebug :app:assembleNubeRelease check :core:data:assembleDebugAndroidTest`
+`./gradlew --write-verification-metadata sha256 :app:assembleDebug :app:assembleRelease check :core:data:assembleDebugAndroidTest`
 y se revisa la diferencia del XML en el commit. Al regenerar, Gradle borra los
 comentarios del archivo: hay que restaurar el que explica `trusted-artifacts`.
 

@@ -23,7 +23,7 @@ android {
     }
 
     // Las pruebas instrumentadas instalan la app y al terminar la DESINSTALAN. Con este tipo
-    // aparte corren sobre "io.github.joako601.finanzas.pruebas" y nunca tocan la app debug
+    // aparte corren sobre "io.github.joako601.finanzas.nube.pruebas" y nunca tocan la app debug
     // que el autor usa con sus datos.
     testBuildType = "pruebas"
 

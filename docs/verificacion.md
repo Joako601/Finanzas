@@ -105,8 +105,8 @@ En el emulador (no hace falta esperar días: se mueve el reloj):
 export ANDROID_SERIAL=emulator-5554
 adb shell settings put global auto_time 0
 adb shell cmd alarm set-time <milisegundos un minuto antes del aviso>
-adb shell dumpsys alarm | grep -A2 io.github.joako601.finanzas.debug   # hora y ventana
-adb shell dumpsys notification --noredact | grep -A40 io.github.joako601.finanzas.debug
+adb shell dumpsys alarm | grep -A2 io.github.joako601.finanzas.nube.debug   # hora y ventana
+adb shell dumpsys notification --noredact | grep -A40 io.github.joako601.finanzas.nube.debug
 herramientas/medir-recordatorios.sh                                     # programado vs entregado
 adb reboot   # al volver, la alarma debe estar programada sin abrir la app
 adb shell settings put global auto_time 1

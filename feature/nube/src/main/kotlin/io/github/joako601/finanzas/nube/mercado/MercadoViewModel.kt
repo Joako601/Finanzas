@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -30,12 +30,15 @@ internal class MercadoViewModel(
     private val _jalando = MutableStateFlow(false)
     val jalando: StateFlow<Boolean> = _jalando.asStateFlow()
 
-    /** Se pregunta el rol una vez por cuenta. */
+    /** Se pregunta el rol una vez por cuenta; mientras responde, la cuenta nueva no es admin. */
     @OptIn(ExperimentalCoroutinesApi::class)
     val esAdmin: StateFlow<Boolean> = repositorio.estado
         .map { (it as? EstadoMercado.Datos)?.datos?.uid }
         .distinctUntilChanged()
-        .mapLatest { uid -> uid != null && admin.esAdmin() }
+        .transformLatest { uid ->
+            emit(false)
+            if (uid != null) emit(admin.esAdmin())
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     fun actualizar() {
