@@ -22,9 +22,7 @@ private const val MILIS_POR_DIA = 86_400_000L
 
 /**
  * Chip que muestra una fecha y abre el calendario de Material al tocarlo.
- * El calendario trabaja en milisegundos UTC a medianoche; aquí se convierte a LocalDate.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SelectorFecha(
     fecha: LocalDate,
@@ -46,22 +44,29 @@ fun SelectorFecha(
     )
 
     if (mostrarCalendario) {
-        val estadoCalendario = rememberDatePickerState(initialSelectedDateMillis = fecha.toEpochDays() * MILIS_POR_DIA)
-        DatePickerDialog(
-            onDismissRequest = { mostrarCalendario = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    estadoCalendario.selectedDateMillis?.let { millis ->
-                        onCambiar(LocalDate.fromEpochDays(Math.floorDiv(millis, MILIS_POR_DIA)))
-                    }
-                    mostrarCalendario = false
-                }) { Text(stringResource(R.string.aceptar)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { mostrarCalendario = false }) { Text(stringResource(R.string.cancelar)) }
-            },
-        ) {
-            DatePicker(state = estadoCalendario)
-        }
+        DialogoCalendario(fecha, onElegir = onCambiar, onCerrar = { mostrarCalendario = false })
+    }
+}
+
+/** El calendario de Material en un diálogo. Trabaja en milisegundos UTC a medianoche. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun DialogoCalendario(fecha: LocalDate, onElegir: (LocalDate) -> Unit, onCerrar: () -> Unit) {
+    val estadoCalendario = rememberDatePickerState(initialSelectedDateMillis = fecha.toEpochDays() * MILIS_POR_DIA)
+    DatePickerDialog(
+        onDismissRequest = onCerrar,
+        confirmButton = {
+            TextButton(onClick = {
+                estadoCalendario.selectedDateMillis?.let { millis ->
+                    onElegir(LocalDate.fromEpochDays(Math.floorDiv(millis, MILIS_POR_DIA)))
+                }
+                onCerrar()
+            }) { Text(stringResource(R.string.aceptar)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onCerrar) { Text(stringResource(R.string.cancelar)) }
+        },
+    ) {
+        DatePicker(state = estadoCalendario)
     }
 }

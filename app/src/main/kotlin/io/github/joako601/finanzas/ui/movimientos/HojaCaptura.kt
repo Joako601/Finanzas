@@ -1,31 +1,40 @@
 package io.github.joako601.finanzas.ui.movimientos
 
-import io.github.joako601.finanzas.ui.componentes.enPantalla
-import io.github.joako601.finanzas.core.domain.dinero.Dinero
-import io.github.joako601.finanzas.ui.tarjetas.comoPorcentaje
-import io.github.joako601.finanzas.core.domain.mercado.CalculadoraMsi
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,36 +45,56 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.joako601.finanzas.R
-import io.github.joako601.finanzas.ui.tema.TemaFinanzas
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.LiveRegionMode
+import io.github.joako601.finanzas.core.domain.dinero.Dinero
 import io.github.joako601.finanzas.core.domain.libro.ClaseRegistro
-import io.github.joako601.finanzas.core.domain.libro.Movimiento
-import io.github.joako601.finanzas.core.domain.libro.TipoCuenta
 import io.github.joako601.finanzas.core.domain.libro.Cuenta
 import io.github.joako601.finanzas.core.domain.libro.CuentaId
 import io.github.joako601.finanzas.core.domain.libro.ErrorRegistro
+import io.github.joako601.finanzas.core.domain.libro.Movimiento
+import io.github.joako601.finanzas.core.domain.libro.TipoCuenta
+import io.github.joako601.finanzas.core.domain.mercado.CalculadoraMsi
 import io.github.joako601.finanzas.core.voz.AvisoDictado
 import io.github.joako601.finanzas.core.voz.BotonMicrofono
 import io.github.joako601.finanzas.core.voz.rememberDictadoLocal
 import io.github.joako601.finanzas.ui.componentes.BotonPrincipal
-import io.github.joako601.finanzas.ui.componentes.SelectorFecha
-import io.github.joako601.finanzas.ui.componentes.SelectorSegmentadoSeda
+import io.github.joako601.finanzas.ui.componentes.CalendarioSemana
+import io.github.joako601.finanzas.ui.componentes.enPantalla
 import io.github.joako601.finanzas.ui.componentes.iconoDeCategoria
 import io.github.joako601.finanzas.ui.componentes.rememberAnimacionesDesactivadas
+import io.github.joako601.finanzas.ui.componentes.toqueTactil
+import io.github.joako601.finanzas.ui.tarjetas.comoPorcentaje
+import io.github.joako601.finanzas.ui.tema.TemaFinanzas
 import kotlinx.datetime.LocalDate
 
-private const val CATEGORIAS_VISIBLES_INICIALES = 6
+private const val CATEGORIAS_VISIBLES_INICIALES = 7
+private const val COLUMNAS_CATEGORIAS = 4
 
 /** Todas las acciones del formulario agrupadas, para no pasar ocho lambdas sueltas. */
 class AccionesCaptura(
@@ -134,46 +163,21 @@ fun HojaCaptura(
                         modifier = Modifier.semantics { heading() },
                     )
                 }
-                SelectorSegmentadoSeda(
-                    opciones = ClaseRegistro.entries,
-                    seleccionada = captura.clase,
-                    etiqueta = { clase ->
-                        stringResource(
-                            when (clase) {
-                                ClaseRegistro.GASTO -> R.string.gasto
-                                ClaseRegistro.INGRESO -> R.string.ingreso
-                            },
-                        )
-                    },
-                    onSeleccionar = acciones.cambiarClase,
-                )
-
+                CalendarioSemana(fecha = captura.fecha, onCambiar = acciones.cambiarFecha)
                 val errorMonto = captura.errores.firstOrNull {
                     it == ErrorRegistro.MONTO_VACIO || it == ErrorRegistro.MONTO_INVALIDO || it == ErrorRegistro.MONTO_CERO
                 }
-                OutlinedTextField(
-                    value = captura.montoTexto,
-                    onValueChange = acciones.cambiarMonto,
-                    modifier = Modifier.fillMaxWidth().focusRequester(foco),
-                    label = { Text(stringResource(R.string.monto)) },
-                    prefix = { Text("$") },
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
-                    isError = errorMonto != null,
-                    supportingText = errorMonto?.let { { Text(textoError(it)) } },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
-                    trailingIcon = if (acciones.dictar != null && dictado.disponible) {
-                        { BotonMicrofono(dictado, stringResource(R.string.captura_dictar)) }
-                    } else {
-                        null
-                    },
-                )
+                CampoMonto(captura, acciones, foco, errorMonto) {
+                    if (acciones.dictar != null && dictado.disponible) {
+                        BotonMicrofono(dictado, stringResource(R.string.captura_dictar))
+                    }
+                }
                 AvisoDictado(dictado, stringResource(R.string.captura_dictar_ejemplo))
                 avisoTope?.let { AvisoTopeCaptura(it) }
 
                 SeccionCategorias(captura, categorias, acciones.elegirCategoria, animar = !sinAnimaciones)
 
-                SeccionCuenta(captura, cuentas, acciones)
+                LineaCuentaYNota(captura, cuentas, acciones)
 
                 // Meses sin intereses: solo en un gasto con tarjeta (D-022).
                 if (captura.clase == ClaseRegistro.GASTO && cuentas.any { it.id == captura.cuentaId && it.tipo == TipoCuenta.PASIVO }) {
@@ -189,21 +193,6 @@ fun HojaCaptura(
                     LineaMsiCetes(captura, tasaReferencia)
                 }
 
-                Seccion(titulo = stringResource(R.string.fecha), error = null) {
-                    SelectorFecha(fecha = captura.fecha, onCambiar = acciones.cambiarFecha)
-                }
-
-                val errorNota = captura.errores.firstOrNull { it == ErrorRegistro.NOTA_DEMASIADO_LARGA }
-                OutlinedTextField(
-                    value = captura.nota,
-                    onValueChange = acciones.cambiarNota,
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.nota_opcional)) },
-                    singleLine = true,
-                    isError = errorNota != null,
-                    supportingText = errorNota?.let { { Text(textoError(it)) } },
-                )
-
                 if (captura.errorAlGuardar) {
                     Text(stringResource(R.string.error_al_guardar), color = MaterialTheme.colorScheme.error)
                 }
@@ -218,8 +207,9 @@ fun HojaCaptura(
                         modifier = Modifier.padding(end = 8.dp),
                     ) { Text(stringResource(R.string.eliminar)) }
                 }
+                val monto = Dinero.parsear(captura.montoTexto)?.takeIf { it.esPositivo }
                 BotonPrincipal(
-                    texto = stringResource(R.string.guardar),
+                    texto = monto?.let { stringResource(R.string.guardar_monto, it.enPantalla()) } ?: stringResource(R.string.guardar),
                     onClick = acciones.guardar,
                     habilitado = !captura.guardando,
                     modifier = Modifier.weight(1f),
@@ -260,7 +250,7 @@ private fun AvisoTopeCaptura(aviso: AvisoTope) {
     )
 }
 
-/** Chips de categoría: las primeras por uso y "Ver todas"; la elegida siempre se ve. */
+/** Cuadrícula de íconos de 4 columnas: las primeras por uso y "Ver todas"; la elegida siempre se ve. */
 @Composable
 private fun SeccionCategorias(captura: Captura, categorias: List<Cuenta>, onElegir: (CuentaId) -> Unit, animar: Boolean) {
     var mostrarTodasCategorias by rememberSaveable(captura.clase) { mutableStateOf(false) }
@@ -268,43 +258,99 @@ private fun SeccionCategorias(captura: Captura, categorias: List<Cuenta>, onEleg
     val categoriasVisibles = remember(categorias, mostrarTodasCategorias, captura.categoriaId) {
         if (mostrarTodasCategorias) categorias else categoriasIniciales(categorias, captura.categoriaId)
     }
+    val error = captura.errores.firstOrNull {
+        it == ErrorRegistro.SIN_CATEGORIA || it == ErrorRegistro.CATEGORIA_NO_CORRESPONDE
+    }
+    // null es la celda "Ver todas / Ver menos".
+    val celdas: List<Cuenta?> = categoriasVisibles + if (hayMasCategorias) listOf(null) else emptyList()
 
-    Seccion(
-        titulo = stringResource(R.string.categoria),
-        error = captura.errores.firstOrNull {
-            it == ErrorRegistro.SIN_CATEGORIA || it == ErrorRegistro.CATEGORIA_NO_CORRESPONDE
-        },
-        modifier = if (animar) Modifier.animateContentSize(spring(dampingRatio = 0.88f, stiffness = 420f)) else Modifier,
+    Column(
+        modifier = (if (animar) Modifier.animateContentSize(spring(dampingRatio = 0.88f, stiffness = 420f)) else Modifier)
+            .selectableGroup(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        categoriasVisibles.forEach { categoria ->
-            FilterChip(
-                selected = captura.categoriaId == categoria.id,
-                onClick = { onElegir(categoria.id) },
-                leadingIcon = {
-                    Icon(
-                        painter = painterResource(iconoDeCategoria(categoria)),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                },
-                label = { Text(categoria.nombre) },
-            )
+        celdas.chunked(COLUMNAS_CATEGORIAS).forEach { fila ->
+            Row(Modifier.fillMaxWidth()) {
+                fila.forEach { categoria ->
+                    val modificador = Modifier.weight(1f)
+                    if (categoria == null) {
+                        CeldaCategoria(
+                            nombre = if (mostrarTodasCategorias) {
+                                stringResource(R.string.ver_menos_categorias)
+                            } else {
+                                stringResource(R.string.ver_todas_categorias, categorias.size)
+                            },
+                            icono = null,
+                            elegida = false,
+                            onClick = { mostrarTodasCategorias = !mostrarTodasCategorias },
+                            modifier = modificador,
+                        )
+                    } else {
+                        CeldaCategoria(
+                            nombre = categoria.nombre,
+                            icono = iconoDeCategoria(categoria),
+                            elegida = captura.categoriaId == categoria.id,
+                            onClick = { onElegir(categoria.id) },
+                            modifier = modificador,
+                        )
+                    }
+                }
+                repeat(COLUMNAS_CATEGORIAS - fila.size) { Spacer(Modifier.weight(1f)) }
+            }
         }
-        if (hayMasCategorias) {
-            FilterChip(
-                selected = false,
-                onClick = { mostrarTodasCategorias = !mostrarTodasCategorias },
-                label = {
-                    Text(
-                        if (mostrarTodasCategorias) {
-                            stringResource(R.string.ver_menos_categorias)
-                        } else {
-                            stringResource(R.string.ver_todas_categorias, categorias.size)
-                        },
-                    )
+        if (error != null) {
+            Text(textoError(error), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+/** Ícono en círculo con el nombre abajo; la elegida va en negro, como el día del calendario. */
+@Composable
+private fun CeldaCategoria(nombre: String, icono: Int?, elegida: Boolean, onClick: () -> Unit, modifier: Modifier) {
+    val interaccion = remember { MutableInteractionSource() }
+    val colores = MaterialTheme.colorScheme
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = modifier
+            .toqueTactil(interaccion)
+            .clip(MaterialTheme.shapes.medium)
+            .then(
+                if (icono == null) {
+                    Modifier.clickable(interactionSource = interaccion, indication = null, role = Role.Button, onClick = onClick)
+                } else {
+                    Modifier.selectable(elegida, interactionSource = interaccion, indication = null, role = Role.RadioButton, onClick = onClick)
                 },
             )
+            .padding(vertical = 6.dp),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(52.dp)
+                .clip(CircleShape)
+                .background(if (elegida) colores.primary else TemaFinanzas.colores.fondoIcono),
+        ) {
+            if (icono != null) {
+                Icon(
+                    painterResource(icono),
+                    contentDescription = null,
+                    tint = if (elegida) colores.onPrimary else TemaFinanzas.colores.icono,
+                    modifier = Modifier.size(24.dp),
+                )
+            } else {
+                Text("···", style = MaterialTheme.typography.titleMedium, color = TemaFinanzas.colores.icono)
+            }
         }
+        Text(
+            nombre,
+            style = MaterialTheme.typography.bodySmall,
+            color = if (elegida) colores.onSurface else colores.onSurfaceVariant,
+            fontWeight = if (elegida) FontWeight.SemiBold else null,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -315,27 +361,179 @@ internal fun categoriasIniciales(categorias: List<Cuenta>, elegida: CuentaId?): 
     return if (seleccionada != null && iniciales.none { it.id == seleccionada.id }) iniciales + seleccionada else iniciales
 }
 
+/** "Débito BBVA ▾ · Agregar nota": la cuenta abre un menú y la nota aparece al pedirla. */
 @Composable
-private fun SeccionCuenta(captura: Captura, cuentas: List<Cuenta>, acciones: AccionesCaptura) {
-    Seccion(
-        titulo = stringResource(R.string.cuenta),
-        error = captura.errores.firstOrNull { it == ErrorRegistro.SIN_CUENTA },
-    ) {
-        cuentas.forEach { cuenta ->
-            FilterChip(
-                selected = captura.cuentaId == cuenta.id,
-                onClick = { acciones.elegirCuenta(cuenta.id) },
-                label = { Text(cuenta.nombre) },
-            )
+private fun LineaCuentaYNota(captura: Captura, cuentas: List<Cuenta>, acciones: AccionesCaptura) {
+    var menuCuentas by remember { mutableStateOf(false) }
+    val errorNota = captura.errores.firstOrNull { it == ErrorRegistro.NOTA_DEMASIADO_LARGA }
+    var verNota by rememberSaveable { mutableStateOf(captura.nota.isNotEmpty()) }
+    val errorCuenta = captura.errores.firstOrNull { it == ErrorRegistro.SIN_CUENTA }
+    val colores = MaterialTheme.colorScheme
+
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box {
+                TextButton(onClick = { menuCuentas = true }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(
+                        cuentas.firstOrNull { it.id == captura.cuentaId }?.nombre ?: stringResource(R.string.captura_elegir_cuenta),
+                        color = if (errorCuenta != null) colores.error else colores.onSurface,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Icon(
+                        painterResource(R.drawable.ic_flecha_derecha),
+                        contentDescription = null,
+                        tint = colores.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 4.dp).size(18.dp).rotate(90f),
+                    )
+                }
+                DropdownMenu(expanded = menuCuentas, onDismissRequest = { menuCuentas = false }) {
+                    cuentas.forEach { cuenta ->
+                        val elegida = captura.cuentaId == cuenta.id
+                        DropdownMenuItem(
+                            text = { Text(cuenta.nombre, fontWeight = if (elegida) FontWeight.SemiBold else null) },
+                            onClick = {
+                                acciones.elegirCuenta(cuenta.id)
+                                menuCuentas = false
+                            },
+                            modifier = Modifier.semantics { selected = elegida },
+                        )
+                    }
+                    acciones.agregarCuenta?.let { agregar ->
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.chip_agregar_cuenta)) },
+                            onClick = {
+                                menuCuentas = false
+                                agregar()
+                            },
+                        )
+                    }
+                }
+            }
+            if (!verNota) {
+                Text("·", color = colores.onSurfaceVariant)
+                TextButton(onClick = { verNota = true }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.captura_agregar_nota), color = colores.onSurfaceVariant)
+                }
+            }
         }
-        if (acciones.agregarCuenta != null) {
-            FilterChip(
-                selected = false,
-                onClick = acciones.agregarCuenta,
-                label = { Text(stringResource(R.string.chip_agregar_cuenta)) },
+        if (errorCuenta != null) {
+            Text(textoError(errorCuenta), color = colores.error, style = MaterialTheme.typography.bodySmall)
+        }
+        if (verNota) {
+            // Bloque gris sin borde ni línea, como el resto de la hoja.
+            TextField(
+                value = captura.nota,
+                onValueChange = acciones.cambiarNota,
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text(stringResource(R.string.nota_opcional)) },
+                singleLine = true,
+                isError = errorNota != null,
+                supportingText = errorNota?.let { { Text(textoError(it)) } },
+                shape = MaterialTheme.shapes.small,
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = colores.surfaceVariant,
+                    unfocusedContainerColor = colores.surfaceVariant,
+                    errorContainerColor = colores.surfaceVariant,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                    errorIndicatorColor = Color.Transparent,
+                ),
             )
         }
     }
+}
+
+/**
+ * El monto grande, centrado y sin borde. El signo de la izquierda dice si es gasto (−, rojo)
+ * o ingreso (+, verde) y al tocarlo cambia; así no hace falta un selector aparte.
+ */
+@Composable
+private fun CampoMonto(
+    captura: Captura,
+    acciones: AccionesCaptura,
+    foco: FocusRequester,
+    error: ErrorRegistro?,
+    microfono: @Composable () -> Unit,
+) {
+    val esGasto = captura.clase == ClaseRegistro.GASTO
+    val color = if (esGasto) TemaFinanzas.colores.gasto else TemaFinanzas.colores.ingreso
+    val estilo = MaterialTheme.typography.displayLarge.copy(
+        fontFeatureSettings = "tnum",
+        textAlign = TextAlign.Center,
+        color = color,
+    )
+    val nombreClase = stringResource(if (esGasto) R.string.gasto else R.string.ingreso)
+    val etiquetaMonto = stringResource(R.string.monto)
+    val cambiarA = stringResource(if (esGasto) R.string.captura_cambiar_a_ingreso else R.string.captura_cambiar_a_gasto)
+
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(TemaFinanzas.colores.fondoIcono)
+                    .clickable(onClickLabel = cambiarA, role = Role.Button) {
+                        acciones.cambiarClase(if (esGasto) ClaseRegistro.INGRESO else ClaseRegistro.GASTO)
+                    }
+                    .semantics { contentDescription = nombreClase },
+            ) {
+                // TalkBack lee "Gasto" en vez de "menos".
+                Text(
+                    if (esGasto) "−" else "+",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = color,
+                    modifier = Modifier.clearAndSetSemantics {},
+                )
+            }
+            BasicTextField(
+                value = captura.montoTexto,
+                onValueChange = acciones.cambiarMonto,
+                modifier = Modifier
+                    .weight(1f)
+                    .focusRequester(foco)
+                    .semantics { contentDescription = etiquetaMonto },
+                textStyle = estilo,
+                singleLine = true,
+                cursorBrush = SolidColor(color),
+                visualTransformation = PrefijoPesos,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                decorationBox = { campo ->
+                    Box(contentAlignment = Alignment.Center) {
+                        if (captura.montoTexto.isEmpty()) {
+                            Text("$0", style = estilo.copy(color = MaterialTheme.colorScheme.outlineVariant))
+                        }
+                        campo()
+                    }
+                },
+            )
+            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { microfono() }
+        }
+        Text(
+            if (error != null) textoError(error) else nombreClase,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (error != null) MaterialTheme.colorScheme.error else color,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+    }
+}
+
+/** Antepone "$" al monto sin guardarlo en el texto; vacío no, ahí se ve el "$0" de ejemplo. */
+private object PrefijoPesos : VisualTransformation {
+    override fun filter(text: AnnotatedString) = if (text.isEmpty()) {
+        TransformedText(text, OffsetMapping.Identity)
+    } else {
+        prefijado(text)
+    }
+
+    private fun prefijado(text: AnnotatedString) = TransformedText(
+        AnnotatedString("$") + text,
+        object : OffsetMapping {
+            override fun originalToTransformed(offset: Int) = offset + 1
+            override fun transformedToOriginal(offset: Int) = (offset - 1).coerceAtLeast(0)
+        },
+    )
 }
 
 @Composable

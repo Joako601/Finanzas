@@ -26,10 +26,17 @@
     <string name="categoria">Categoría</string>
     <string name="cuenta">Cuenta</string>
     <string name="nota_opcional">Nota (opcional)</string>
+    <string name="captura_agregar_nota">Agregar nota</string>
+    <string name="captura_elegir_cuenta">Elegir cuenta</string>
+    <string name="captura_cambiar_a_ingreso">Cambiar a ingreso</string>
+    <string name="captura_cambiar_a_gasto">Cambiar a gasto</string>
+    <string name="guardar_monto">Guardar %1$s</string>
     <string name="guardar">Guardar</string>
     <string name="cancelar">Cancelar</string>
     <string name="aceptar">Aceptar</string>
     <string name="fecha">Fecha</string>
+    <string name="semana_anterior">Semana anterior</string>
+    <string name="semana_siguiente">Semana siguiente</string>
 
     <!-- Errores de captura -->
     <string name="error_monto_vacio">Escribe el monto</string>
