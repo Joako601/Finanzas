@@ -1,6 +1,11 @@
 package io.github.joako601.finanzas.nube.catalogo
 
 import io.github.joako601.finanzas.nube.R
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonUnquotedLiteral
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import java.math.BigDecimal
 import java.net.URI
 import java.net.URISyntaxException
@@ -67,20 +72,20 @@ internal data class BorradorProducto(
     )
 
     /** Cuerpo de `POST/PUT /api/v1/admin/productos`. Solo llamar si [validar] está vacío. */
-    fun aJson(): String = buildString {
-        append('{')
-        append("\"nombre\":").append(texto(nombre)).append(',')
-        append("\"categoria\":").append(texto(categoria)).append(',')
-        append("\"entidad\":").append(texto(entidad)).append(',')
-        append("\"costoReferenciaPesos\":").append(costoPesos() ?: 0).append(',')
-        append("\"periodicidad\":").append(texto(periodicidad)).append(',')
-        append("\"tasaAnualReferencia\":").append(tasaAnual()?.toPlainString() ?: "null").append(',')
-        append("\"detalleReferencia\":").append(texto(detalle)).append(',')
-        append("\"fuenteReferencia\":").append(texto(fuente)).append(',')
-        append("\"imageUrl\":").append(imageUrl.trim().takeIf { it.isNotEmpty() }?.let(::texto) ?: "null").append(',')
-        append("\"verificado\":").append(verificado)
-        append('}')
-    }
+    @OptIn(ExperimentalSerializationApi::class)
+    fun aJson(): String = buildJsonObject {
+        put("nombre", nombre.trim())
+        put("categoria", categoria.trim())
+        put("entidad", entidad.trim())
+        put("costoReferenciaPesos", costoPesos() ?: 0)
+        put("periodicidad", periodicidad.trim())
+        // Número JSON exacto, sin pasar por Double.
+        put("tasaAnualReferencia", tasaAnual()?.let { JsonUnquotedLiteral(it.toPlainString()) } ?: JsonNull)
+        put("detalleReferencia", detalle.trim())
+        put("fuenteReferencia", fuente.trim())
+        put("imageUrl", imageUrl.trim().takeIf { it.isNotEmpty() })
+        put("verificado", verificado)
+    }.toString()
 
     private fun MutableMap<CampoProducto, Int>.obligatorio(campo: CampoProducto, valor: String, maximo: Int) {
         val limpio = valor.trim()
@@ -124,19 +129,4 @@ private fun esUrlHttps(url: String): Boolean = url.length <= 500 && try {
     uri.scheme.equals("https", ignoreCase = true) && !uri.host.isNullOrBlank()
 } catch (_: URISyntaxException) {
     false
-}
-
-/** Cadena JSON con comillas y escapes. */
-private fun texto(valor: String): String = buildString {
-    append('"')
-    valor.trim().forEach { c ->
-        when {
-            c == '"' -> append("\\\"")
-            c == '\\' -> append("\\\\")
-            c == '\n' -> append("\\n")
-            c.code < 0x20 -> append("\\u%04x".format(c.code))
-            else -> append(c)
-        }
-    }
-    append('"')
 }

@@ -116,7 +116,7 @@ private fun FinanzasConPerfil(onAbrirNube: () -> Unit) {
     val alcance = rememberCoroutineScope()
 
     val foto by produceState<ImageBitmap?>(null, usuario?.fotoUrl) {
-        value = usuario?.fotoUrl?.let { descargarImagen(it) }
+        value = usuario?.fotoUrl?.let { descargarImagen(context, it) }
     }
     val cuenta = remember(usuario, foto, onAbrirNube) {
         CuentaPerfil(

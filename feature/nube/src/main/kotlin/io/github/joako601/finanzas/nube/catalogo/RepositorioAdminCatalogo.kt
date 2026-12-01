@@ -1,9 +1,9 @@
 package io.github.joako601.finanzas.nube.catalogo
 
 import io.github.joako601.finanzas.nube.red.ClienteHttpBackend
-import io.github.joako601.finanzas.nube.red.JsonFormatoException
-import io.github.joako601.finanzas.nube.red.JsonLector
 import io.github.joako601.finanzas.nube.red.RespuestaHttp
+import io.github.joako601.finanzas.nube.red.decodificarONulo
+import kotlinx.serialization.Serializable
 
 /** Resultado de un alta, edición o borrado en el catálogo. */
 internal sealed interface ResultadoAdmin {
@@ -32,12 +32,12 @@ internal class RepositorioAdminCatalogo(private val cliente: ClienteHttpBackend?
     /** `true` si el backend dice que la cuenta es ADMIN; `false` ante cualquier duda. */
     suspend fun esAdmin(): Boolean {
         val respuesta = cliente?.get(RUTA_PERFIL) as? RespuestaHttp.Exito ?: return false
-        return try {
-            JsonLector.analizarObjeto(respuesta.cuerpo).textoOpcional("rol").equals("ADMIN", ignoreCase = true)
-        } catch (_: JsonFormatoException) {
-            false
-        }
+        return decodificarONulo<Perfil>(respuesta.cuerpo)?.rol.equals("ADMIN", ignoreCase = true)
     }
+
+    /** Solo lo que la app lee de `/usuarios/me`. */
+    @Serializable
+    private class Perfil(val rol: String? = null)
 
     suspend fun crear(borrador: BorradorProducto): ResultadoAdmin =
         mapear(cliente?.post(RUTA_ADMIN, borrador.aJson()))
