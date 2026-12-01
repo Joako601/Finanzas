@@ -1,12 +1,10 @@
 import java.util.Properties
 
-// feature:nube: la sección opcional de cuenta y catálogo (D-020).
+// feature:nube: cuenta, catálogo, Mercado y asistente (D-020, D-026).
 //
-// Solo la usa la distribución "nube" de la app (`nubeImplementation`). Reglas que vigila
-// la guardia de dependencias (gradle/guardia-dependencias.gradle.kts):
+// Reglas que vigila la guardia de dependencias (gradle/guardia-dependencias.gradle.kts):
 // - NO depende de core:data: desde aquí no se puede abrir la base de Room del usuario.
-// - Firebase y cualquier librería de red entran solo aquí, nunca en core:* ni en la
-//   distribución privada.
+// - Firebase y cualquier librería de red entran solo aquí, nunca en core:*.
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.compose)
@@ -105,7 +103,7 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
     // "Continuar con Google": Credential Manager pide la cuenta en el teléfono y googleid
-    // entrega el ID token que Firebase verifica. Solo en nube; la privada sigue sin red.
+    // entrega el ID token que Firebase verifica.
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services.auth)
     implementation(libs.googleid)

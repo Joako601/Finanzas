@@ -38,8 +38,8 @@ jobs:
       - name: ./gradlew check
         run: ./gradlew check --console=plain
 
-      - name: Compilar las dos distribuciones en release
-        run: ./gradlew :app:assemblePrivadaRelease :app:assembleNubeRelease --console=plain
+      - name: Compilar en release
+        run: ./gradlew :app:assembleRelease --console=plain
 
       - name: Subir reportes de pruebas
         if: failure()

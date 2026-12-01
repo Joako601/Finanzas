@@ -51,7 +51,7 @@ private enum class ModoInicioNube {
 }
 
 /**
- * Contenido raíz de la distribución nube (D-020). Sin sesión iniciada, la app abre en el
+ * Contenido raíz de la app. Sin sesión iniciada, la app abre en el
  * login (una sola pantalla: correo, Google o "usar sin cuenta") y el logo del splash aterriza
  * en su símbolo. Con sesión iniciada entra directo a finanzas.
  */

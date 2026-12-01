@@ -824,6 +824,37 @@ menos una tarjeta de crédito.
 
 ---
 
+## D-026 Una sola distribución: la nube
+
+**Fecha:** 2026-11-30
+
+**Reemplaza:** la parte de D-005 que prohíbe `INTERNET` en la app y las dos distribuciones de D-020.
+
+**Contexto:** mantener `privada` y `nube` duplicaba el punto de entrada (`ContenidoApp`,
+`fuenteDatosPublicos`), las tareas de build, el CI, el script de instalación y las pruebas,
+y obligaba a que cada pantalla aceptara "no hay cuenta" como caso aparte. Mercado, el
+catálogo, el asistente y el login ya solo existían en la nube.
+
+**Decisión:**
+- `:app` deja de tener *product flavors*. `:feature:nube` entra con `implementation`.
+- El paquete sigue siendo `io.github.joako601.finanzas.nube` (y `.nube.debug`), así la app
+  que ya está instalada se actualiza sin perder su base. La antigua privada
+  (`io.github.joako601.finanzas`) queda instalada aparte y sin actualizaciones.
+- Se mantienen las guardias que siguen protegiendo algo: `verificarPermisos*` (con
+  `INTERNET` y `ACCESS_NETWORK_STATE` permitidos), y `verificarDependencias` en `:core:*` y
+  `:feature:nube`. Así la red sigue viviendo solo en `:feature:nube`, y ese módulo sigue
+  sin ver `:core:data` (D-020).
+- "Usar sin cuenta" sigue existiendo: la base financiera nunca sale del teléfono.
+
+**Descartado:** conservar la privada como variante oculta, porque es el mismo costo de
+mantenimiento sin nadie que la use.
+
+**Consecuencias:** cualquier dependencia puede pedir red en `:app` sin que falle el build;
+la revisión y la guardia de `:core:*` lo cubren. Se verifica con
+`./gradlew check :app:assembleRelease`.
+
+---
+
 ## Dependencias y su razón
 
 | Dependencia | Para qué | Alternativa descartada |
@@ -842,7 +873,7 @@ menos una tarjeta de crédito.
 | room-testing (solo pruebas) | `MigrationTestHelper`: crea la base en una versión anterior desde su esquema exportado, migra y valida contra el esquema nuevo (D-012) | Probar la migración con SQL suelto: no compara contra el esquema que Room espera |
 | espresso-core 3.7.0 (solo pruebas) | Lo usan por dentro las pruebas de Compose. La versión que traen (3.5.0) llama por reflexión a `InputManager.getInstance`, que ya no existe en Android 17: fallaba antes de probar nada en el S24 FE. Se fija la estable más nueva | Bajar el `targetSdk` o probar en otro teléfono: no arregla nada |
 | compose ui-test-junit4 y ui-test-manifest (solo pruebas) | Prueba de accesibilidad de la pantalla principal en el teléfono: revisa el árbol de semántica que lee TalkBack (nombre y 48 dp de todo lo tocable). Arrastra Espresso y Hamcrest, también solo de pruebas. Corre con el tipo de compilación `pruebas` (paquete `.pruebas`) porque las pruebas instrumentadas desinstalan la app al terminar | Robolectric: corre en la JVM pero descarga Android completo por su cuenta, fuera de la verificación de dependencias; Accessibility Scanner: manual |
-| firebase-bom 35.2.0 y firebase-auth (solo `:feature:nube` / flavor `nube`) | Autenticación por correo y contraseña en la distribución nube opcional (D-020), sin Analytics, Crashlytics ni Messaging. Fijado con BoM y hashes SHA-256 en `verification-metadata.xml` | Google Services plugin + `google-services.json`: obliga a meter credenciales en la configuración global y complica aislar la distribución privada |
-| androidx.credentials 1.5.0, credentials-play-services-auth y googleid 1.1.1 (solo `:feature:nube` / flavor `nube`) | "Entrar con Google" en el login: el teléfono entrega el ID token y Firebase lo verifica. Vigiladas por la guardia de dependencias para que nunca lleguen a la distribución privada | Google Sign-In clásico (`play-services-auth`): obsoleto y reemplazado por Credential Manager |
+| firebase-bom 35.2.0 y firebase-auth (solo `:feature:nube`) | Autenticación por correo y contraseña en la cuenta opcional (D-020), sin Analytics, Crashlytics ni Messaging. Fijado con BoM y hashes SHA-256 en `verification-metadata.xml` | Google Services plugin + `google-services.json`: obliga a meter credenciales en la configuración global y complica aislar la distribución privada |
+| androidx.credentials 1.5.0, credentials-play-services-auth y googleid 1.1.1 (solo `:feature:nube`) | "Entrar con Google" en el login: el teléfono entrega el ID token y Firebase lo verifica. Vigiladas por la guardia de dependencias para que nunca lleguen a la distribución privada | Google Sign-In clásico (`play-services-auth`): obsoleto y reemplazado por Credential Manager |
 | lottie-compose 6.7.1 (`:app` y `:feature:nube`) | Animaciones vectoriales geométricas 100% locales desde `res/raw/` (éxito, error, carga y estados vacíos) respetando movimiento reducido, sin pedir permiso `INTERNET` ni arrastrar librerías de red (verificado en `privadaRelease`) | Animaciones dibujadas a mano en `Canvas` para cada estado: más código de mantenimiento para secuencias con Trim Paths y curvas cubic-bezier |
 | material-icons | **No se usa**: el único ícono se copió como vector XML | — |

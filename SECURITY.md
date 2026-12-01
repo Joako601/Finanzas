@@ -17,7 +17,7 @@ reporte de seguridad.
 
 Incluye:
 
-- La versión (`Perfil → Acerca de`) y la distribución (`privada` o `nube`).
+- La versión (`Perfil → Acerca de`).
 - El modelo del teléfono y la versión de Android.
 - Los pasos para reproducirla y qué puede lograr alguien que la aproveche.
 - Si aplica, una prueba de concepto **sin datos financieros reales**.
@@ -33,11 +33,11 @@ Qué puedes esperar:
 Sí entra:
 
 - Fugas de datos de la base local, del respaldo cifrado o de la exportación a CSV.
-- Cualquier forma de que la distribución `privada` llegue a la red.
+- Cualquier forma de que los datos del libro (la base local) lleguen a la red.
 - Saltarse el bloqueo con el PIN del teléfono, el modo discreto o la protección contra
   capturas de pantalla.
 - Fallas en el cifrado del respaldo (PBKDF2 + AES-GCM).
-- En la distribución `nube`: manejo de la sesión y de los tokens.
+- Manejo de la sesión y de los tokens.
 
 No entra:
 
@@ -48,6 +48,6 @@ No entra:
 ## Medidas actuales
 
 Las decisiones de seguridad están documentadas en [docs/decisiones.md](docs/decisiones.md):
-sin permiso `INTERNET` (D-005), base excluida del respaldo de Android (D-006),
-dependencias verificadas por SHA-256 (D-010), respaldo cifrado con contraseña (D-018) y
-aislamiento de la distribución nube (D-020).
+red solo en `:feature:nube`, que no puede leer la base (D-020, D-026), base excluida del
+respaldo de Android (D-006), dependencias verificadas por SHA-256 (D-010) y respaldo cifrado
+con contraseña (D-018).

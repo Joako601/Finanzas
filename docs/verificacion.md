@@ -19,28 +19,14 @@ Contraprueba de la guardia de pureza: crear
 `core/domain/src/commonMain/kotlin/Prueba.kt` con `internal fun p(): Any = java.math.BigDecimal.ONE`,
 correr el mismo comando y ver `Unresolved reference 'java'`. Borrar el archivo.
 
-## 2. Permisos por distribución (`privada` sin red, `nube` solo lo mínimo)
+## 2. Permisos
 
 ```bash
-./gradlew :app:assemblePrivadaRelease :app:assembleNubeDebug check
-~/Android/Sdk/build-tools/36.0.0/aapt2 dump permissions app/build/outputs/apk/privada/release/app-privada-release-unsigned.apk
-~/Android/Sdk/build-tools/36.0.0/aapt2 dump permissions app/build/outputs/apk/nube/debug/app-nube-debug.apk
+./gradlew :app:assembleDebug check
+~/Android/Sdk/build-tools/36.0.0/aapt2 dump permissions app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Esperado en `privadaRelease`, exactamente (paquete `io.github.joako601.finanzas`, sin `INTERNET`;
-`RECORD_AUDIO` es del dictado, que se procesa en el teléfono sin red):
-
-```
-package: io.github.joako601.finanzas
-uses-permission: name='android.permission.POST_NOTIFICATIONS'
-uses-permission: name='android.permission.RECEIVE_BOOT_COMPLETED'
-uses-permission: name='android.permission.RECORD_AUDIO'
-permission: io.github.joako601.finanzas.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
-uses-permission: name='io.github.joako601.finanzas.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
-```
-
-Esperado en `nubeDebug`, exactamente (paquete `io.github.joako601.finanzas.nube.debug`, solo
-`INTERNET`, `ACCESS_NETWORK_STATE` y `RECORD_AUDIO` adicionales, sin `READ_GSERVICES`;
+Esperado, exactamente (paquete `io.github.joako601.finanzas.nube.debug`, sin `READ_GSERVICES`;
 `RECORD_AUDIO` es del dictado, procesado en el teléfono):
 
 ```
@@ -59,7 +45,7 @@ reporte en `app/build/reportes/permisos/<variante>.txt`.
 
 Pendiente para la fase de auditoría: Exodus Privacy y MobSF sobre el APK firmado.
 
-## 2b. Aislamiento de dependencias entre `privada`, `core:*` y `:feature:nube` (D-020)
+## 2b. Aislamiento de dependencias entre `core:*` y `:feature:nube` (D-020)
 
 ```bash
 ./gradlew verificarDependencias
@@ -89,7 +75,7 @@ Sin teléfono, sirve el emulador. Si el AVD es de tipo Play Store y aparece como
 1. Compilar la versión anterior en un worktree (`git worktree add <dir> <commit>`) e
    instalarla.
 2. Capturar datos en ella (un gasto y una cuenta con saldo).
-3. Instalar la versión nueva encima con `adb install -r app-privada-debug.apk`.
+3. Instalar la versión nueva encima con `scripts/instalar-celular.sh`.
 4. Abrir: los movimientos y saldos deben ser los mismos, y la app no debe cerrarse.
 
 ## 4. Las dependencias no cambiaron

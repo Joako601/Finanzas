@@ -347,8 +347,6 @@
     <!-- Perfil (pestaña 4) -->
     <string name="perfil_ajustes">Ajustes</string>
     <string name="perfil_tu_cuenta">Tu cuenta</string>
-    <string name="perfil_privada_titulo">Kren</string>
-    <string name="perfil_privada_texto">Tus datos viven solo en este teléfono</string>
     <string name="perfil_sin_sesion_titulo">Inicia sesión</string>
     <string name="perfil_sin_sesion_texto">Consulta el catálogo en la nube</string>
     <string name="perfil_exportar">Exportar movimientos</string>

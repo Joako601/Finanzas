@@ -102,13 +102,13 @@ enum class SubpantallaPerfil { NINGUNA, CUENTAS, CATEGORIAS, PRIVACIDAD, APARIEN
  * se pueden sumar filas: respaldo cifrado, exportación CSV, recordatorios y, con sesión en la
  * distribución nube, catálogo y cerrar sesión (D-018, D-020).
  *
- * @param cuenta datos de la cuenta nube; `null` en la distribución privada.
+ * @param cuenta datos de la cuenta nube.
  * @param subpantalla subpantalla abierta; vive en el contenedor para que el aviso de respaldo
  *   de Inicio pueda abrir Respaldo directo.
  */
 @Composable
 fun PantallaPerfil(
-    cuenta: CuentaPerfil?,
+    cuenta: CuentaPerfil,
     subpantalla: SubpantallaPerfil,
     onSubpantalla: (SubpantallaPerfil) -> Unit,
     viewModel: RespaldoViewModel = viewModel(factory = RespaldoViewModel.Fabrica),
@@ -289,7 +289,7 @@ fun PantallaPerfil(
 
 @Composable
 private fun RaizPerfil(
-    cuenta: CuentaPerfil?,
+    cuenta: CuentaPerfil,
     ultimoRespaldo: LocalDate?,
     fechaDeHoy: LocalDate,
     onSubpantalla: (SubpantallaPerfil) -> Unit,
@@ -325,7 +325,7 @@ private fun RaizPerfil(
                 Spacer(Modifier.height(24.dp))
 
                 EncabezadoPerfil(cuenta)
-                if (cuenta?.conSesion == true) {
+                if (cuenta.conSesion) {
                     GafeteCuenta(cuenta)
                     Spacer(Modifier.height(20.dp))
                 }
@@ -383,9 +383,9 @@ private fun RaizPerfil(
                     colorEstado = if (avisos.activos) TemaFinanzas.colores.ingreso else TemaFinanzas.colores.aviso,
                     // Abre la subpantalla: activar y elegir las horas de los avisos.
                     onClick = { onSubpantalla(SubpantallaPerfil.AVISOS) },
-                    conDivisor = cuenta?.conSesion == true,
+                    conDivisor = cuenta.conSesion,
                 )
-                if (cuenta?.conSesion == true) {
+                if (cuenta.conSesion) {
                     FilaAjuste(
                         icono = R.drawable.ic_salir,
                         titulo = stringResource(R.string.perfil_cerrar_sesion),
@@ -408,15 +408,11 @@ private fun RaizPerfil(
 
 /** Encabezado tipo "Profile": avatar, nombre y una línea de apoyo. */
 @Composable
-private fun EncabezadoPerfil(cuenta: CuentaPerfil?) {
-    val conSesion = cuenta?.conSesion == true
+private fun EncabezadoPerfil(cuenta: CuentaPerfil) {
+    val conSesion = cuenta.conSesion
     val titulo: String
     val texto: String
     when {
-        cuenta == null -> {
-            titulo = stringResource(R.string.perfil_privada_titulo)
-            texto = stringResource(R.string.perfil_privada_texto)
-        }
         conSesion -> {
             titulo = cuenta.nombreVisible.ifEmpty { stringResource(R.string.perfil_tu_cuenta) }
             texto = cuenta.correo.orEmpty()
@@ -427,7 +423,7 @@ private fun EncabezadoPerfil(cuenta: CuentaPerfil?) {
         }
     }
     // Sin sesión en la nube el encabezado es el botón para entrar; en los demás casos solo informa.
-    val onClick = if (cuenta != null && !conSesion) cuenta.onEntrar else null
+    val onClick = if (!conSesion) cuenta.onEntrar else null
     val interaccion = remember { MutableInteractionSource() }
 
     Row(

@@ -10,8 +10,8 @@
 
 Kren es una app Android para llevar el dinero del día a día en México. Está pensada para
 la quincena, el ciclo de las tarjetas de crédito y las compras a meses sin intereses. Los
-datos viven solo en el teléfono: la distribución principal **no tiene permiso de
-internet**, y una regla del build impide que alguien se lo agregue por error.
+datos del libro viven solo en el teléfono: la red se usa para la cuenta opcional, el
+catálogo y Mercado, y una regla del build impide que el código de red llegue a la base.
 
 > [!NOTE]
 > Es un proyecto personal en desarrollo activo. La versión 1.0 la usa el autor a diario
@@ -35,8 +35,8 @@ internet**, y una regla del build impide que alguien se lo agregue por error.
 
 ## Principios de diseño
 
-- **Sin red por defecto.** La distribución `privada` no declara `INTERNET`. Si algún
-  cambio lo agrega, el build falla ([D-005](docs/decisiones.md#d-005-sin-permiso-internet-con-guardia-en-el-build)).
+- **El libro no sale del teléfono.** La red vive solo en `:feature:nube`, que no puede
+  depender de la base; si alguien lo intenta, el build falla ([D-026](docs/decisiones.md#d-026-una-sola-distribución-la-nube)).
 - **El dinero nunca es `Double`.** Se guarda como `Long` de centavos dentro de una
   `value class` ([D-003](docs/decisiones.md#d-003-dinero-como-long-de-centavos-en-una-value-class)).
 - **Partida doble.** Cada movimiento son asientos que suman cero, así que los saldos
@@ -61,7 +61,7 @@ flowchart LR
     app --> data
     app --> domain
     data -->|"api"| domain
-    app -.->|"solo distribución nube"| nube
+    app --> nube
     app --> voz
     nube --> voz
 ```
@@ -82,7 +82,7 @@ de datos, del flujo de un gasto y de las distribuciones.
 | Concurrencia | Coroutines y Flow |
 | Pruebas | Kotest (dominio, JVM y JS), JUnit 4, AndroidX Test, pruebas de Compose |
 | Build | Gradle con catálogo de versiones, AGP 9.5, KSP, verificación SHA-256 |
-| Nube (opcional) | Firebase Auth y Credential Manager, solo en la distribución `nube` |
+| Nube (opcional) | Firebase Auth y Credential Manager, solo en `:feature:nube` |
 
 Cada dependencia está justificada, con la alternativa que se descartó, en
 [docs/decisiones.md](docs/decisiones.md#dependencias-y-su-razón).
@@ -100,24 +100,19 @@ Cada dependencia está justificada, con la alternativa que se descartó, en
 ```bash
 git clone https://github.com/Joako601/Finanzas.git
 cd Finanzas
-./gradlew :app:assemblePrivadaDebug
+./gradlew :app:assembleDebug
 ```
 
-El APK queda en `app/build/outputs/apk/privada/debug/`. También puedes abrir la carpeta
+El APK queda en `app/build/outputs/apk/debug/`. También puedes abrir la carpeta
 en Android Studio y ejecutar la configuración `app`.
 
 ### Variantes
 
-| Distribución | Paquete | Red | Para qué |
-|---|---|---|---|
-| `privada` | `io.github.joako601.finanzas` | No | La app principal |
-| `nube` | `io.github.joako601.finanzas.nube` | Sí | Cuenta opcional con Firebase y catálogo |
-
-Cada distribución tiene tres tipos de build: `debug` (sufijo `.debug`), `pruebas`
+El paquete es `io.github.joako601.finanzas.nube`. Hay tres tipos de build: `debug` (sufijo `.debug`), `pruebas`
 (`.pruebas`, para las pruebas instrumentadas sin tocar los datos de la app instalada) y
 `release` (R8 con reducción de recursos).
 
-La distribución `nube` compila sin credenciales. Para que funcione el inicio de sesión,
+La app compila sin credenciales. Para que funcione el inicio de sesión,
 copia `firebase.properties.ejemplo` como `firebase.properties` y llena los valores. Ese
 archivo está en `.gitignore`.
 
@@ -126,7 +121,7 @@ archivo está en `.gitignore`.
 ```bash
 ./gradlew check                                  # dominio (JVM y JS), app y datos en la JVM, guardias
 ./gradlew :core:data:connectedDebugAndroidTest   # Room, migraciones y respaldo, en un dispositivo
-./gradlew :app:connectedPrivadaPruebasAndroidTest # UI y accesibilidad, en un dispositivo
+./gradlew :app:connectedPruebasAndroidTest        # UI y accesibilidad, en un dispositivo
 ```
 
 Cada versión se instala encima de la anterior en un teléfono real y se compara la
@@ -137,11 +132,10 @@ huella de la base antes y después. El registro de esas pruebas está en
 
 ```text
 app/                     UI en Compose, ViewModels y recordatorios
-  src/privada|nube/      código propio de cada distribución
 core/domain/             reglas de negocio puras (KMP)
 core/data/               Room, DAOs, respaldo cifrado y esquemas exportados
 core/voz/                dictado procesado en el teléfono (registrar y buscar hablando)
-feature/nube/            sesión, catálogo y red (solo distribución nube)
+feature/nube/            sesión, catálogo, Mercado, asistente y red
 herramientas/            registrador de notificaciones y scripts de medición
 gradle/                  catálogo de versiones, verificación y guardia de dependencias
 docs/                    arquitectura, decisiones, hoja de ruta y verificación

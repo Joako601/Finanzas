@@ -12,9 +12,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.datetime.LocalDate
 
 /**
- * Datos públicos de mercado que usa el libro (D-020): tipos simples que llegan desde la
- * distribución nube por `fuenteDatosPublicos`. Solo entran al teléfono; nada personal sale.
- * En la privada, o sin datos guardados, todo queda en `null` y las pantallas se ven como antes.
+ * Datos públicos de mercado que usa el libro: tipos simples que llegan desde `:feature:nube`
+ * por `fuenteDatosPublicos`. Solo entran al teléfono; nada personal sale.
+ * Sin datos guardados todo queda en `null` y las pantallas se ven como antes.
  */
 data class DatosPublicos(
     /** Días inhábiles bancarios publicados; `null` = sin datos (no se marcan ni los fines de semana). */

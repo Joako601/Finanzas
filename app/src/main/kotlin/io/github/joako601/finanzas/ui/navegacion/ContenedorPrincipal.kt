@@ -53,15 +53,15 @@ import io.github.joako601.finanzas.ui.perfil.SubpantallaPerfil
  * - Tab 4 ([PestanaPrincipal.PERFIL]): conecta con [PantallaPerfil] (cuenta si la hay, respaldo
  *   cifrado, CSV y recordatorios).
  *
- * @param cuenta datos de la cuenta nube para el Perfil; `null` en la distribución privada.
+ * @param cuenta datos de la cuenta nube para el Perfil.
  * @param mercado contenido de la 5.ª pestaña ([PestanaPrincipal.MERCADO]), recibe el margen
- *   inferior; `null` la oculta (distribución privada o nube sin sesión ni datos). Si
+ *   inferior; `null` la oculta (sin sesión ni datos). Si
  *   desaparece estando abierta, se vuelve a Inicio.
  * - Conserva el estado de UI (scroll de listas) al cambiar de pestaña mediante [rememberSaveableStateHolder].
  */
 @Composable
 fun ContenedorPrincipal(
-    cuenta: CuentaPerfil? = null,
+    cuenta: CuentaPerfil,
     mercado: (@Composable (margenInferior: Dp) -> Unit)? = null,
 ) {
     var pestanaActual by rememberSaveable { mutableStateOf(PestanaPrincipal.INICIO) }

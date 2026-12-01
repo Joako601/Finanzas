@@ -1,23 +1,19 @@
 #!/usr/bin/env bash
-# Instala una variante de Kren en el celular por depuración inalámbrica sin perder datos:
+# Instala Kren (debug) en el celular por depuración inalámbrica sin perder datos:
 #   1. Busca el teléfono (mDNS) y se conecta.
-#   2. Respalda la base (finanzas.db + -wal + -shm) en evidencia/privado/respaldo-<variante>-<etiqueta>-<fecha>.
+#   2. Respalda la base (finanzas.db + -wal + -shm) en evidencia/privado/respaldo-<etiqueta>-<fecha>.
 #   3. Instala con Gradle (nunca desinstala), abre la app desde cero y compara la huella de la base.
 #
-# Uso: scripts/instalar-celular.sh [nube|privada] [etiqueta]
-#   scripts/instalar-celular.sh nube login
+# Uso: scripts/instalar-celular.sh [etiqueta]
+#   scripts/instalar-celular.sh login
 # Sale con error si no encuentra el teléfono, si el respaldo queda vacío, si la base cambia (3)
 # o si la app se cerró al abrir (4).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-variante="${1:-nube}"
-etiqueta="${2:-prueba}"
-case "$variante" in
-  nube) paquete=io.github.joako601.finanzas.nube.debug; tarea=:app:installNubeDebug ;;
-  privada) paquete=io.github.joako601.finanzas.debug; tarea=:app:installPrivadaDebug ;;
-  *) echo "Variante desconocida: $variante (usa nube o privada)" >&2; exit 2 ;;
-esac
+etiqueta="${1:-prueba}"
+paquete=io.github.joako601.finanzas.nube.debug
+tarea=:app:installDebug
 
 # --- 1. Teléfono ---------------------------------------------------------------------------
 serial="$(adb devices | awk 'NR>1 && $2=="device"{print $1; exit}')"
@@ -60,7 +56,7 @@ copiar_base() { # copia la base del teléfono a la carpeta $1; falla si no hay b
   [[ -s "$1/finanzas.db" ]]
 }
 
-respaldo="evidencia/privado/respaldo-$variante-$etiqueta-$(date +%Y%m%d-%H%M%S)"
+respaldo="evidencia/privado/respaldo-$etiqueta-$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$respaldo"
 hay_base=false
 if ! adb shell pm path "$paquete" >/dev/null 2>&1; then
@@ -72,7 +68,7 @@ else
   # "si"/"no" solo si run-as funciona; cualquier otra salida es un error y no se instala.
   existe="$(adb shell run-as "$paquete" sh -c "'test -e databases/finanzas.db && echo si || echo no'" 2>/dev/null | tr -d '\r')"
   if [[ "$existe" == "no" ]]; then
-    # Pasa en nube si nunca se pasó del login: la base se crea al entrar a finanzas.
+    # Pasa si nunca se pasó del login: la base se crea al entrar a finanzas.
     rmdir "$respaldo"
     echo "La app está instalada pero aún no crea su base: no hay nada que respaldar."
   elif [[ "$existe" == "si" ]] && copiar_base "$respaldo"; then

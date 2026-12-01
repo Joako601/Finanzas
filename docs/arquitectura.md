@@ -23,7 +23,7 @@ flowchart TB
         puertos["Puertos<br/>RepositorioLibro · RepositorioTarjetas<br/>RepositorioRecurrentes · RepositorioMetas<br/>RepositorioRecordatorios"]
     end
 
-    subgraph nube [":feature:nube — solo distribución nube"]
+    subgraph nube [":feature:nube — red y sesión"]
         sesion["login · registro · recuperar"]
         red["catálogo · divisas · cliente REST"]
     end
@@ -34,7 +34,7 @@ flowchart TB
     room -.->|implementa| puertos
     reglas --> puertos
     rec --> reglas
-    app -.->|nubeImplementation| nube
+    ui --> nube
 ```
 
 | Módulo | Depende de | Regla que lo protege |
@@ -43,7 +43,7 @@ flowchart TB
 | `:core:data` | `:core:domain` (como `api`) | No tiene red. La guardia de dependencias rechaza Firebase y las librerías HTTP |
 | `:core:voz` | Compose y `SpeechRecognizer` del sistema | Sin red ni `:core:data`. Solo reconocimiento en el teléfono (`createOnDeviceSpeechRecognizer`); nunca cae al de la nube |
 | `:feature:nube` | Firebase Auth, Credential Manager | No puede depender de `:core:data`, así que nunca lee la base local (D-020) |
-| `:app` | Todos los anteriores | La distribución `privada` falla al compilar si aparece el permiso `INTERNET` (D-005) |
+| `:app` | Todos los anteriores | `verificarPermisos*` falla si aparece un permiso fuera de la lista (D-026) |
 
 ## Capas
 
@@ -200,21 +200,18 @@ flowchart LR
 El plan se recalcula cada vez en lugar de guardar una lista de alarmas. Por eso un
 reinicio o un cambio de hora no deja avisos huérfanos (D-015).
 
-## Distribuciones
+## Distribución
+
+Hay una sola, con paquete `io.github.joako601.finanzas.nube` (D-026).
 
 ```mermaid
 flowchart TB
-    codigo["Mismo código base"] --> privada
-    codigo --> nube
-    privada["privada<br/>io.github.joako601.finanzas<br/>sin INTERNET"]
-    nube["nube<br/>io.github.joako601.finanzas.nube<br/>+ :feature:nube"]
-    nube --> fb["Firebase Auth<br/>correo y Google"]
-    nube --> api["Backend Spring Boot<br/>(repositorio aparte)"]
+    app["Kren<br/>io.github.joako601.finanzas.nube"] --> fb["Firebase Auth<br/>correo y Google"]
+    app --> api["Backend Spring Boot<br/>(repositorio aparte)"]
 ```
 
-Las dos se pueden instalar a la vez porque tienen paquetes distintos. La base de datos
-financiera nunca sale del teléfono en ninguna de las dos: la sección nube solo maneja la
-sesión y el catálogo (D-020, D-021).
+La base de datos financiera nunca sale del teléfono: `:feature:nube` solo maneja la sesión,
+el catálogo, Mercado y el asistente (D-020, D-021).
 
 ## Seguridad en el build
 

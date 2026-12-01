@@ -87,7 +87,7 @@ class Contenedor(context: Context) {
     val repositorioRecordatorios: RepositorioRecordatorios = datos.repositorioRecordatorios
     val avisos: Avisos = Avisos(context.applicationContext)
 
-    /** Días inhábiles y CETES desde Mercado (solo nube); vacíos en la privada. */
+    /** Días inhábiles y CETES desde Mercado; vacíos sin sesión ni datos. */
     val datosPublicos: StateFlow<DatosPublicos> = fuenteDatosPublicos(context.applicationContext, alcance)
     val ajustesInhabiles: AjustesInhabiles = AjustesInhabiles(context.applicationContext)
     val calendarioBancario: StateFlow<CalendarioBancario> =

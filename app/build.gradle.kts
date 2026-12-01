@@ -12,7 +12,9 @@ android {
     compileSdk = libs.versions.compileSdk.get().toInt()
 
     defaultConfig {
-        applicationId = "io.github.joako601.finanzas"
+        // Conserva el paquete de la antigua distribución nube para que la app instalada se
+        // actualice sin perder su base (D-026).
+        applicationId = "io.github.joako601.finanzas.nube"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = 12
@@ -46,29 +48,6 @@ android {
         }
     }
 
-    // Dos distribuciones de la misma app (D-020):
-    // - privada: la de siempre, sin red. Conserva EXACTAMENTE los paquetes de antes
-    //   (io.github.joako601.finanzas, .debug y .pruebas) para que Android la trate como la
-    //   misma app y el autor no pierda los datos de la que ya tiene instalada.
-    // - nube: agrega la sección opcional de cuenta y catálogo. Es otro paquete
-    //   (….nube, ….nube.debug), así que se instala junto a la privada sin tocar su base.
-    // La dimensión se aplica solo a :app; core:data y core:domain no tienen flavors y
-    // Gradle los consume igual desde las dos variantes (no hace falta missingDimensionStrategy,
-    // que es para el caso contrario: una librería con una dimensión que la app no tiene).
-    flavorDimensions += "distribucion"
-    productFlavors {
-        create("privada") {
-            dimension = "distribucion"
-            // Variante por omisión en Android Studio y en `lint`: la que usa el autor.
-            isDefault = true
-        }
-        create("nube") {
-            dimension = "distribucion"
-            applicationIdSuffix = ".nube"
-            versionNameSuffix = "-nube"
-        }
-    }
-
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -90,8 +69,8 @@ dependencies {
     implementation(project(":core:data"))
     // Dictado en el teléfono: registrar un gasto hablando, sin red.
     implementation(project(":core:voz"))
-    // La sección nube solo entra en el flavor "nube"; nunca en "privada" (D-020).
-    "nubeImplementation"(project(":feature:nube"))
+    // Cuenta, catálogo, Mercado y asistente.
+    implementation(project(":feature:nube"))
 
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))
@@ -170,13 +149,11 @@ androidComponents {
             // nuestra app pueda enviar broadcasts a sus receptores no exportados. No da
             // acceso a nada del sistema.
             // Los otros dos son los de los recordatorios (D-015): mostrar avisos y
-            // reprogramarlos al reiniciar el teléfono. Ninguno da acceso a red.
-            // Solo la distribución nube (D-020) suma red: INTERNET para hablar con Firebase
-            // y el backend, y ACCESS_NETWORK_STATE, que firebase-auth declara para saber si
-            // hay conexión antes de intentar. La privada sigue sin ninguno de los dos.
-            // RECORD_AUDIO (las dos): registrar hablando y buscar en el Catálogo. Se pide al tocar
-            // el micrófono y el audio se procesa en el teléfono (createOnDeviceSpeechRecognizer).
-            val esNube = variant.flavorName == "nube"
+            // reprogramarlos al reiniciar el teléfono.
+            // INTERNET para Firebase, el backend y Mercado (D-026), y ACCESS_NETWORK_STATE,
+            // que firebase-auth declara para saber si hay conexión antes de intentar.
+            // RECORD_AUDIO: registrar hablando y buscar en el Catálogo. Se pide al tocar el
+            // micrófono y el audio se procesa en el teléfono (createOnDeviceSpeechRecognizer).
             permitidos.set(
                 variant.applicationId.map {
                     listOf(
@@ -184,14 +161,9 @@ androidComponents {
                         "android.permission.POST_NOTIFICATIONS",
                         "android.permission.RECEIVE_BOOT_COMPLETED",
                         "android.permission.RECORD_AUDIO",
-                    ) + if (esNube) {
-                        listOf(
-                            "android.permission.INTERNET",
-                            "android.permission.ACCESS_NETWORK_STATE",
-                        )
-                    } else {
-                        emptyList()
-                    }
+                        "android.permission.INTERNET",
+                        "android.permission.ACCESS_NETWORK_STATE",
+                    )
                 },
             )
             reporte.set(layout.buildDirectory.file("reportes/permisos/${variant.name}.txt"))
@@ -199,6 +171,3 @@ androidComponents {
         tasks.named("check") { dependsOn(tarea) }
     }
 }
-
-// Guardia: las variantes privada* no pueden arrastrar librerías de red ni :feature:nube (D-020).
-apply(from = rootProject.file("gradle/guardia-dependencias.gradle.kts"))
