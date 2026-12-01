@@ -461,6 +461,17 @@ fun HojaDetalleMeta(
     val alcance = rememberCoroutineScope()
     val meta = analisis.meta
     val habilitado = !accionDetalle.procesando
+    // Baja la hoja con su animación y después abre lo siguiente.
+    val ocultarY: (() -> Unit) -> Unit = { accion ->
+        alcance.launch {
+            try {
+                estadoHoja.hide()
+            } finally {
+                onCerrar()
+                accion()
+            }
+        }
+    }
 
     ModalBottomSheet(
         onDismissRequest = { if (habilitado) onCerrar() },
@@ -501,68 +512,7 @@ fun HojaDetalleMeta(
                 InsigniaEstadoMeta(estado = analisis.estado, archivada = meta.archivada)
             }
 
-            TarjetaFinanzas(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                        itemVerticalAlignment = Alignment.Bottom,
-                    ) {
-                        Text(
-                            text = meta.apartado.formatear(),
-                            style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
-                            color = if (!meta.archivada && analisis.estado == EstadoMetaAhorro.COMPLETADA) {
-                                TemaFinanzas.colores.ingreso
-                            } else {
-                                MaterialTheme.colorScheme.onSurface
-                            },
-                        )
-                        Text(
-                            text = stringResource(
-                                R.string.metas_ahorro_de_objetivo_pct,
-                                meta.objetivo.formatear(),
-                                analisis.porcentajeEntero,
-                            ),
-                            style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-
-                    BarraProgresoMeta(
-                        fraccion = analisis.fraccionAvance,
-                        estado = analisis.estado,
-                        porcentajeEntero = analisis.porcentajeEntero,
-                    )
-
-                    Text(
-                        text = textoSubtituloMeta(analisis),
-                        style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-                        color = if (!meta.archivada && analisis.estado == EstadoMetaAhorro.FECHA_ALCANZADA) {
-                            TemaFinanzas.colores.aviso
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
-                        },
-                    )
-
-                    analisis.cuotaMensual?.let { mensual ->
-                        Text(
-                            text = stringResource(R.string.metas_ahorro_falta_y_mes, mensual.formatear()),
-                            style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-
-                    meta.fechaLimite?.let { limite ->
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        Text(
-                            text = "${stringResource(R.string.metas_ahorro_fecha_limite)}: ${limite.formatoCorto()}",
-                            style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
+            TarjetaAvanceMeta(analisis)
 
             if (accionDetalle.error) {
                 TarjetaFinanzas(Modifier.fillMaxWidth()) {
@@ -584,47 +534,20 @@ fun HojaDetalleMeta(
                 } else {
                     BotonPrincipal(
                         texto = stringResource(R.string.metas_ahorro_aportar),
-                        onClick = {
-                            alcance.launch {
-                                try {
-                                    estadoHoja.hide()
-                                } finally {
-                                    onCerrar()
-                                    onAportar()
-                                }
-                            }
-                        },
+                        onClick = { ocultarY(onAportar) },
                         habilitado = habilitado,
                     )
                 }
                 if (meta.apartado.esPositivo) {
                     BotonSecundario(
                         texto = stringResource(R.string.metas_ahorro_retirar_usar),
-                        onClick = {
-                            alcance.launch {
-                                try {
-                                    estadoHoja.hide()
-                                } finally {
-                                    onCerrar()
-                                    onRetirar()
-                                }
-                            }
-                        },
+                        onClick = { ocultarY(onRetirar) },
                         habilitado = habilitado,
                     )
                 }
                 BotonSecundario(
                     texto = stringResource(R.string.metas_ahorro_editar),
-                    onClick = {
-                        alcance.launch {
-                            try {
-                                estadoHoja.hide()
-                            } finally {
-                                onCerrar()
-                                onEditar()
-                            }
-                        }
-                    },
+                    onClick = { ocultarY(onEditar) },
                     habilitado = habilitado,
                 )
                 FlowRow(
@@ -645,6 +568,75 @@ fun HojaDetalleMeta(
                         Text(stringResource(R.string.metas_ahorro_eliminar))
                     }
                 }
+            }
+        }
+    }
+}
+
+
+/** Apartado, objetivo, avance y fecha límite de una meta, en la hoja de detalle. */
+@Composable
+private fun TarjetaAvanceMeta(analisis: AnalisisMetaAhorro) {
+    val meta = analisis.meta
+    TarjetaFinanzas(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                itemVerticalAlignment = Alignment.Bottom,
+            ) {
+                Text(
+                    text = meta.apartado.formatear(),
+                    style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
+                    color = if (!meta.archivada && analisis.estado == EstadoMetaAhorro.COMPLETADA) {
+                        TemaFinanzas.colores.ingreso
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+                )
+                Text(
+                    text = stringResource(
+                        R.string.metas_ahorro_de_objetivo_pct,
+                        meta.objetivo.formatear(),
+                        analisis.porcentajeEntero,
+                    ),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            BarraProgresoMeta(
+                fraccion = analisis.fraccionAvance,
+                estado = analisis.estado,
+                porcentajeEntero = analisis.porcentajeEntero,
+            )
+
+            Text(
+                text = textoSubtituloMeta(analisis),
+                style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                color = if (!meta.archivada && analisis.estado == EstadoMetaAhorro.FECHA_ALCANZADA) {
+                    TemaFinanzas.colores.aviso
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
+            )
+
+            analisis.cuotaMensual?.let { mensual ->
+                Text(
+                    text = stringResource(R.string.metas_ahorro_falta_y_mes, mensual.formatear()),
+                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            meta.fechaLimite?.let { limite ->
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Text(
+                    text = "${stringResource(R.string.metas_ahorro_fecha_limite)}: ${limite.formatoCorto()}",
+                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }

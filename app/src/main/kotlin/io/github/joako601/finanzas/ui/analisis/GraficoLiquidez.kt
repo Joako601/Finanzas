@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
@@ -111,51 +112,7 @@ fun GraficoLiquidez(
         linea.enCuentas.formatear(),
         linea.disponible.formatear(),
     )
-    val etiquetaAccionInicio = stringResource(R.string.analisis_accion_inicio_periodo)
-    val etiquetaAccionHoy = stringResource(R.string.analisis_accion_saldo_hoy)
-    val etiquetaAccionBajo = stringResource(R.string.analisis_accion_punto_mas_bajo)
-    val etiquetaAccionRestablecer = stringResource(R.string.analisis_accion_restablecer)
-
-    val accionesAccesibilidad = remember(
-        corte.indiceHoy,
-        corte.indicePuntoMasBajo,
-        indiceInspeccionado,
-        etiquetaAccionInicio,
-        etiquetaAccionHoy,
-        etiquetaAccionBajo,
-        etiquetaAccionRestablecer,
-    ) {
-        buildList {
-            add(
-                CustomAccessibilityAction(etiquetaAccionInicio) {
-                    onInspeccionarActual(0)
-                    true
-                },
-            )
-            add(
-                CustomAccessibilityAction(etiquetaAccionHoy) {
-                    onInspeccionarActual(corteActual.indiceHoy)
-                    true
-                },
-            )
-            corte.indicePuntoMasBajo?.let { idxBajo ->
-                add(
-                    CustomAccessibilityAction(etiquetaAccionBajo) {
-                        onInspeccionarActual(idxBajo)
-                        true
-                    },
-                )
-            }
-            if (indiceInspeccionado != null) {
-                add(
-                    CustomAccessibilityAction(etiquetaAccionRestablecer) {
-                        onInspeccionarActual(null)
-                        true
-                    },
-                )
-            }
-        }
-    }
+    val accionesAccesibilidad = recordarAccionesAccesibilidad(corte, indiceInspeccionado, onInspeccionarIndice)
 
     Column(
         modifier = modifier
@@ -170,82 +127,7 @@ fun GraficoLiquidez(
                 .fillMaxWidth()
                 .height(AlturaLienzoCurva)
                 .systemGestureExclusion()
-                .pointerInput(Unit) {
-                    val insetPx = InsetHorizontalLienzo.toPx()
-                    val touchSlop = viewConfiguration.touchSlop
-
-                    fun xAIndice(x: Float, totalPuntos: Int): Int {
-                        val anchoUtil = (size.width - 2f * insetPx).coerceAtLeast(1f)
-                        val fraccion = ((x - insetPx) / anchoUtil).coerceIn(0f, 1f)
-                        return (fraccion * (totalPuntos - 1)).roundToInt().coerceIn(0, totalPuntos - 1)
-                    }
-
-                    fun emitirHapticaDeDia(indice: Int) {
-                        val actual = corteActual
-                        val punto = actual.puntosCurva.getOrNull(indice) ?: return
-                        when {
-                            indice == actual.indiceHoy ||
-                                punto.esPuntoMasBajo ||
-                                punto.esPrimerFaltante -> {
-                                haptica.performHapticFeedback(HapticFeedbackType.LongPress)
-                            }
-                            punto.tieneActividad -> {
-                                haptica.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            }
-                        }
-                    }
-
-                    awaitEachGesture {
-                        val down = awaitFirstDown(requireUnconsumed = false)
-                        var acumuladoDx = 0f
-                        var acumuladoDy = 0f
-                        var scrubbingActivo = false
-                        var ultimoIndice = -1
-
-                        while (true) {
-                            val evento = awaitPointerEvent()
-                            val cambio = evento.changes.firstOrNull { it.id == down.id } ?: evento.changes.firstOrNull() ?: break
-
-                            if (cambio.changedToUpIgnoreConsumed() || !cambio.pressed) {
-                                if (scrubbingActivo) {
-                                    cambio.consume()
-                                    onInspeccionarActual(null)
-                                }
-                                break
-                            }
-
-                            val totalPuntos = corteActual.puntosCurva.size
-                            if (totalPuntos < 2) break
-
-                            val delta = cambio.positionChange()
-                            if (!scrubbingActivo) {
-                                acumuladoDx += delta.x
-                                acumuladoDy += delta.y
-                                if (abs(acumuladoDx) > touchSlop || abs(acumuladoDy) > touchSlop) {
-                                    if (abs(acumuladoDx) >= abs(acumuladoDy)) {
-                                        scrubbingActivo = true
-                                        cambio.consume()
-                                        val idxInicial = xAIndice(cambio.position.x, totalPuntos)
-                                        ultimoIndice = idxInicial
-                                        onInspeccionarActual(idxInicial)
-                                        emitirHapticaDeDia(idxInicial)
-                                    } else {
-                                        // Gesto vertical: cede el control al verticalScroll de la pantalla.
-                                        break
-                                    }
-                                }
-                            } else {
-                                cambio.consume()
-                                val nuevoIndice = xAIndice(cambio.position.x, totalPuntos)
-                                if (nuevoIndice != ultimoIndice) {
-                                    ultimoIndice = nuevoIndice
-                                    onInspeccionarActual(nuevoIndice)
-                                    emitirHapticaDeDia(nuevoIndice)
-                                }
-                            }
-                        }
-                    }
-                }
+                .gestoInspeccion({ corteActual }, { onInspeccionarActual(it) }, haptica)
                 .drawWithCache {
                     val insetX = InsetHorizontalLienzo.toPx()
                     val insetY = InsetVerticalLienzo.toPx()
@@ -253,27 +135,7 @@ fun GraficoLiquidez(
                     val altoUtil = (size.height - 2f * insetY).coerceAtLeast(1f)
                     val yBase = size.height - insetY
 
-                    // Escala Y en Double para evitar cualquier desborde incluso en valores extremos de Long.
-                    val minDatos = if (corte.mostrarLineaCero) {
-                        min(corte.saldoMinimoCurva.centavos.toDouble(), 0.0)
-                    } else {
-                        corte.saldoMinimoCurva.centavos.toDouble()
-                    }
-                    val maxDatos = if (corte.mostrarLineaCero) {
-                        max(corte.saldoMaximoCurva.centavos.toDouble(), 0.0)
-                    } else {
-                        corte.saldoMaximoCurva.centavos.toDouble()
-                    }
-
-                    val rangoBruto = maxDatos - minDatos
-                    val margen = if (rangoBruto == 0.0) {
-                        max(abs(maxDatos) * 0.2, 10_000.0)
-                    } else {
-                        max(rangoBruto * 0.14, 1_000.0)
-                    }
-                    val minEscala = minDatos - margen
-                    val maxEscala = maxDatos + margen
-                    val rangoTotal = (maxEscala - minEscala).coerceAtLeast(1.0)
+                    val (minEscala, rangoTotal) = escalaVertical(corte)
 
                     fun mapearY(dinero: Dinero): Float {
                         val proporcion = ((dinero.centavos.toDouble() - minEscala) / rangoTotal).toFloat().coerceIn(0f, 1f)
@@ -520,6 +382,175 @@ fun GraficoLiquidez(
             fraccionHoy = corte.indiceHoy.toFloat() / (puntos.size - 1).coerceAtLeast(1).toFloat(),
         )
     }
+}
+
+/** TalkBack: saltar al inicio, a hoy, al punto más bajo o restablecer, sin tener que arrastrar. */
+@Composable
+private fun recordarAccionesAccesibilidad(
+    corte: CortePeriodoAnalisis,
+    indiceInspeccionado: Int?,
+    onInspeccionarIndice: (Int?) -> Unit,
+): List<CustomAccessibilityAction> {
+    val corteActual by rememberUpdatedState(corte)
+    val onInspeccionarActual by rememberUpdatedState(onInspeccionarIndice)
+    val etiquetaAccionInicio = stringResource(R.string.analisis_accion_inicio_periodo)
+    val etiquetaAccionHoy = stringResource(R.string.analisis_accion_saldo_hoy)
+    val etiquetaAccionBajo = stringResource(R.string.analisis_accion_punto_mas_bajo)
+    val etiquetaAccionRestablecer = stringResource(R.string.analisis_accion_restablecer)
+
+    return remember(
+        corte.indiceHoy,
+        corte.indicePuntoMasBajo,
+        indiceInspeccionado,
+        etiquetaAccionInicio,
+        etiquetaAccionHoy,
+        etiquetaAccionBajo,
+        etiquetaAccionRestablecer,
+    ) {
+        buildList {
+            add(
+                CustomAccessibilityAction(etiquetaAccionInicio) {
+                    onInspeccionarActual(0)
+                    true
+                },
+            )
+            add(
+                CustomAccessibilityAction(etiquetaAccionHoy) {
+                    onInspeccionarActual(corteActual.indiceHoy)
+                    true
+                },
+            )
+            corte.indicePuntoMasBajo?.let { idxBajo ->
+                add(
+                    CustomAccessibilityAction(etiquetaAccionBajo) {
+                        onInspeccionarActual(idxBajo)
+                        true
+                    },
+                )
+            }
+            if (indiceInspeccionado != null) {
+                add(
+                    CustomAccessibilityAction(etiquetaAccionRestablecer) {
+                        onInspeccionarActual(null)
+                        true
+                    },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Arrastrar en horizontal inspecciona día por día con háptica en los días clave. Un gesto
+ * vertical se cede al scroll de la pantalla (bloqueo direccional |dx| >= |dy|).
+ */
+private fun Modifier.gestoInspeccion(
+    corteActual: () -> CortePeriodoAnalisis,
+    onInspeccionarActual: (Int?) -> Unit,
+    haptica: HapticFeedback,
+): Modifier = pointerInput(Unit) {
+    val insetPx = InsetHorizontalLienzo.toPx()
+    val touchSlop = viewConfiguration.touchSlop
+
+    fun xAIndice(x: Float, totalPuntos: Int): Int {
+        val anchoUtil = (size.width - 2f * insetPx).coerceAtLeast(1f)
+        val fraccion = ((x - insetPx) / anchoUtil).coerceIn(0f, 1f)
+        return (fraccion * (totalPuntos - 1)).roundToInt().coerceIn(0, totalPuntos - 1)
+    }
+
+    fun emitirHapticaDeDia(indice: Int) {
+        val actual = corteActual()
+        val punto = actual.puntosCurva.getOrNull(indice) ?: return
+        when {
+            indice == actual.indiceHoy ||
+                punto.esPuntoMasBajo ||
+                punto.esPrimerFaltante -> {
+                haptica.performHapticFeedback(HapticFeedbackType.LongPress)
+            }
+            punto.tieneActividad -> {
+                haptica.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            }
+        }
+    }
+
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        var acumuladoDx = 0f
+        var acumuladoDy = 0f
+        var scrubbingActivo = false
+        var ultimoIndice = -1
+
+        while (true) {
+            val evento = awaitPointerEvent()
+            val cambio = evento.changes.firstOrNull { it.id == down.id } ?: evento.changes.firstOrNull() ?: break
+
+            if (cambio.changedToUpIgnoreConsumed() || !cambio.pressed) {
+                if (scrubbingActivo) {
+                    cambio.consume()
+                    onInspeccionarActual(null)
+                }
+                break
+            }
+
+            val totalPuntos = corteActual().puntosCurva.size
+            if (totalPuntos < 2) break
+
+            val delta = cambio.positionChange()
+            if (!scrubbingActivo) {
+                acumuladoDx += delta.x
+                acumuladoDy += delta.y
+                if (abs(acumuladoDx) > touchSlop || abs(acumuladoDy) > touchSlop) {
+                    if (abs(acumuladoDx) >= abs(acumuladoDy)) {
+                        scrubbingActivo = true
+                        cambio.consume()
+                        val idxInicial = xAIndice(cambio.position.x, totalPuntos)
+                        ultimoIndice = idxInicial
+                        onInspeccionarActual(idxInicial)
+                        emitirHapticaDeDia(idxInicial)
+                    } else {
+                        // Gesto vertical: cede el control al verticalScroll de la pantalla.
+                        break
+                    }
+                }
+            } else {
+                cambio.consume()
+                val nuevoIndice = xAIndice(cambio.position.x, totalPuntos)
+                if (nuevoIndice != ultimoIndice) {
+                    ultimoIndice = nuevoIndice
+                    onInspeccionarActual(nuevoIndice)
+                    emitirHapticaDeDia(nuevoIndice)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Mínimo y rango de la escala vertical, en centavos, con margen arriba y abajo. En Double
+ * para evitar cualquier desborde incluso en valores extremos de Long.
+ */
+private fun escalaVertical(corte: CortePeriodoAnalisis): Pair<Double, Double> {
+    val minDatos = if (corte.mostrarLineaCero) {
+        min(corte.saldoMinimoCurva.centavos.toDouble(), 0.0)
+    } else {
+        corte.saldoMinimoCurva.centavos.toDouble()
+    }
+    val maxDatos = if (corte.mostrarLineaCero) {
+        max(corte.saldoMaximoCurva.centavos.toDouble(), 0.0)
+    } else {
+        corte.saldoMaximoCurva.centavos.toDouble()
+    }
+
+    val rangoBruto = maxDatos - minDatos
+    val margen = if (rangoBruto == 0.0) {
+        max(abs(maxDatos) * 0.2, 10_000.0)
+    } else {
+        max(rangoBruto * 0.14, 1_000.0)
+    }
+    val minEscala = minDatos - margen
+    val maxEscala = maxDatos + margen
+    val rangoTotal = (maxEscala - minEscala).coerceAtLeast(1.0)
+    return minEscala to rangoTotal
 }
 
 @Composable

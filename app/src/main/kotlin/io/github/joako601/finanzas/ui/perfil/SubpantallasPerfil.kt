@@ -61,7 +61,6 @@ import io.github.joako601.finanzas.ui.tarjetas.recordarAvisos
 import io.github.joako601.finanzas.ui.componentes.SelectorSegmentadoSeda
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.material3.FilterChip
-import io.github.joako601.finanzas.ui.movimientos.EditorCategoria
 import io.github.joako601.finanzas.ui.componentes.iconosPorNombre
 import io.github.joako601.finanzas.ui.componentes.iconosElegibles
 import io.github.joako601.finanzas.ui.componentes.iconoDeCategoria
@@ -283,35 +282,34 @@ internal fun ContenidoCuentas(viewModel: MovimientosViewModel = viewModel(factor
  * Archivar no borra: los movimientos conservan su categoría y vuelve al reactivarla.
  */
 @Composable
-internal fun ContenidoCategorias(viewModel: MovimientosViewModel = viewModel(factory = MovimientosViewModel.Fabrica)) {
+internal fun ContenidoCategorias(viewModel: CategoriasViewModel = viewModel(factory = CategoriasViewModel.Fabrica)) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
-    val editor by viewModel.editorCategoria.collectAsStateWithLifecycle()
-    val error by viewModel.errorCuentas.collectAsStateWithLifecycle()
-    DisposableEffect(Unit) { onDispose(viewModel::consumirErrorCuentas) }
+    val editor by viewModel.editor.collectAsStateWithLifecycle()
+    val error by viewModel.error.collectAsStateWithLifecycle()
+    DisposableEffect(Unit) { onDispose(viewModel::consumirError) }
     if (error) Text(stringResource(R.string.error_al_guardar), color = MaterialTheme.colorScheme.error)
 
     listOf(
-        Triple(R.string.categorias_gastos, TipoCuenta.GASTO, estado.categoriasDeGasto),
-        Triple(R.string.categorias_ingresos, TipoCuenta.INGRESO, estado.categoriasDeIngreso),
+        Triple(R.string.categorias_gastos, TipoCuenta.GASTO, estado.deGasto),
+        Triple(R.string.categorias_ingresos, TipoCuenta.INGRESO, estado.deIngreso),
     ).forEach { (titulo, tipo, lista) ->
         Encabezado(titulo)
-        // Orden alfabético: aquí se buscan por nombre, no por uso como en la captura.
-        lista.sortedBy { it.nombre }.forEach { categoria ->
+        lista.forEach { categoria ->
             FilaCategoria(
                 categoria = categoria,
-                onEditar = { viewModel.abrirEditarCategoria(categoria) },
+                onEditar = { viewModel.abrirEditar(categoria) },
                 accion = R.string.archivar,
                 onAccion = { viewModel.cambiarArchivada(categoria, archivada = true) },
             )
         }
-        TextButton(onClick = { viewModel.abrirNuevaCategoria(tipo) }, modifier = Modifier.heightIn(min = 48.dp)) {
+        TextButton(onClick = { viewModel.abrirNueva(tipo) }, modifier = Modifier.heightIn(min = 48.dp)) {
             Text(stringResource(if (tipo == TipoCuenta.GASTO) R.string.categorias_nueva_gasto else R.string.categorias_nueva_ingreso))
         }
     }
 
-    if (estado.categoriasArchivadas.isNotEmpty()) {
+    if (estado.archivadas.isNotEmpty()) {
         Encabezado(R.string.categorias_archivadas)
-        estado.categoriasArchivadas.sortedBy { it.nombre }.forEach { categoria ->
+        estado.archivadas.forEach { categoria ->
             FilaCategoria(
                 categoria = categoria,
                 onEditar = null,
@@ -324,11 +322,11 @@ internal fun ContenidoCategorias(viewModel: MovimientosViewModel = viewModel(fac
     editor?.let { actual ->
         DialogoCategoria(
             editor = actual,
-            onCambio = viewModel::editarCategoria,
+            onCambio = viewModel::editar,
             onAgregarPalabra = viewModel::agregarPalabra,
             onQuitarPalabra = viewModel::quitarPalabra,
-            onGuardar = viewModel::guardarCategoria,
-            onCerrar = viewModel::cerrarEditorCategoria,
+            onGuardar = viewModel::guardar,
+            onCerrar = viewModel::cerrarEditor,
         )
     }
 }

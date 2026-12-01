@@ -1,7 +1,5 @@
 package io.github.joako601.finanzas.ui.metas
 
-import kotlinx.coroutines.flow.Flow
-import io.github.joako601.finanzas.core.domain.tarjetas.CalendarioBancario
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -10,25 +8,19 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.joako601.finanzas.FinanzasApp
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
 import io.github.joako601.finanzas.core.domain.disponible.LineaDeTiempo
-import io.github.joako601.finanzas.core.domain.libro.Cuenta
-import io.github.joako601.finanzas.core.domain.libro.CuentaId
 import io.github.joako601.finanzas.core.domain.libro.RepositorioLibro
-import io.github.joako601.finanzas.core.domain.libro.TipoCuenta
 import io.github.joako601.finanzas.core.domain.metas.AnalisisMetaAhorro
-import io.github.joako601.finanzas.core.domain.metas.AnalisisTope
 import io.github.joako601.finanzas.core.domain.metas.AnalizadorMetas
-import io.github.joako601.finanzas.core.domain.metas.AnalizadorTopes
+import io.github.joako601.finanzas.core.domain.metas.AporteMeta
 import io.github.joako601.finanzas.core.domain.metas.ErrorMeta
 import io.github.joako601.finanzas.core.domain.metas.ErrorMovimientoMeta
-import io.github.joako601.finanzas.core.domain.metas.ErrorTope
 import io.github.joako601.finanzas.core.domain.metas.MetaAhorro
 import io.github.joako601.finanzas.core.domain.metas.MetaAhorroId
 import io.github.joako601.finanzas.core.domain.metas.RepositorioMetas
 import io.github.joako601.finanzas.core.domain.metas.ResumenMetasAhorro
-import io.github.joako601.finanzas.core.domain.metas.ResumenTopesMes
 import io.github.joako601.finanzas.core.domain.metas.ServicioMetas
-import io.github.joako601.finanzas.core.domain.metas.SugerenciaTope
 import io.github.joako601.finanzas.core.domain.recurrentes.RepositorioRecurrentes
+import io.github.joako601.finanzas.core.domain.tarjetas.CalendarioBancario
 import io.github.joako601.finanzas.core.domain.tarjetas.RepositorioTarjetas
 import io.github.joako601.finanzas.core.domain.tarjetas.comprasAMeses
 import io.github.joako601.finanzas.core.domain.tarjetas.pagosATarjetas
@@ -38,16 +30,15 @@ import io.github.joako601.finanzas.ui.hoy
 import io.github.joako601.finanzas.ui.movimientos.textoEditable
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
-import io.github.joako601.finanzas.core.domain.metas.AporteMeta
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -56,42 +47,10 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
 
-/** Sub-pestañas dentro del apartado `Metas`. */
-enum class SubPestanaMetas {
-    TOPES,
-    AHORRO,
-}
-
-data class EstadoMetas(
+/** Lo que muestra la sub-pestaña Ahorro. */
+data class EstadoAhorro(
     val cargando: Boolean = true,
-    val resumenTopes: ResumenTopesMes? = null,
-    val resumenAhorro: ResumenMetasAhorro? = null,
-    /** Categorías activas de gasto que aún no tienen un tope configurado, ordenadas por gasto reciente. */
-    val categoriasSinTope: List<Cuenta> = emptyList(),
-    /** Sugerencias de límite basadas en el historial real de gasto por categoría. */
-    val sugerenciasPorCategoria: Map<CuentaId, SugerenciaTope> = emptyMap(),
-)
-
-/** Diálogo abierto para crear o editar un tope mensual de categoría. */
-data class EditorTope(
-    val categoriaId: CuentaId?,
-    val montoTexto: String = "",
-    /** Categoría fija al editar un tope existente (bloquea el cambio de categoría incluso si fue archivada). */
-    val categoriaEditada: Cuenta? = null,
-    /** `true` en cuanto el usuario edita el monto manualmente; si es `false`, cambiar categoría actualiza la sugerencia. */
-    val montoEditadoManualmente: Boolean = false,
-    val errores: Set<ErrorTope> = emptySet(),
-    val errorAlGuardar: Boolean = false,
-    val guardando: Boolean = false,
-) {
-    val editando: Boolean get() = categoriaEditada != null
-}
-
-/** Diálogo de confirmación para eliminar un tope mensual con estado de envío y error. */
-data class EliminacionTope(
-    val analisis: AnalisisTope,
-    val eliminando: Boolean = false,
-    val errorAlEliminar: Boolean = false,
+    val resumen: ResumenMetasAhorro? = null,
 )
 
 /** Diálogo abierto para crear o editar una meta / apartado de ahorro. */
@@ -140,12 +99,10 @@ data class AccionDetalleMeta(
 )
 
 /**
- * ViewModel del apartado `Metas` (Topes mensuales + Apartados de ahorro).
- *
- * Combina en `Dispatchers.Default` (100% puro, sin mutaciones laterales) el libro, los topes,
- * las metas de ahorro y un ticker de medianoche.
+ * Sub-pestaña Ahorro de Metas: apartados con aportes y retiros. Calcula la línea de tiempo
+ * (en `Dispatchers.Default`) para saber cuánto disponible real queda al reservar.
  */
-class MetasViewModel(
+class AhorroViewModel(
     libro: RepositorioLibro,
     tarjetas: RepositorioTarjetas,
     recurrentes: RepositorioRecurrentes,
@@ -155,14 +112,12 @@ class MetasViewModel(
     private val fechaDeHoy: () -> LocalDate,
 ) : ViewModel() {
 
-    private val dias = diasDesde(fechaDeHoy)
-
-    val estado: StateFlow<EstadoMetas> = combine(
+    val estado: StateFlow<EstadoAhorro> = combine(
         combine(libro.observarCuentas(), libro.observarSaldos(), libro.observarMovimientos(), ::Triple),
         combine(tarjetas.observarTarjetas(), tarjetas.observarEstadosDeCuenta(), recurrentes.observarRecurrentes(), ::Triple),
-        combine(repositorioMetas.observarTopes(), repositorioMetas.observarMetas(), dias, ::Triple),
+        combine(repositorioMetas.observarMetas(), diasDesde(fechaDeHoy), ::Pair),
         calendario,
-    ) { (cuentas, saldos, movimientos), (listaTarjetas, estados, listaRecurrentes), (topes, metas, hoy), calendarioBancario ->
+    ) { (cuentas, saldos, movimientos), (listaTarjetas, estados, listaRecurrentes), (metas, hoy), calendarioBancario ->
         val porId = cuentas.associateBy { it.id }
         val linea = LineaDeTiempo.calcular(
             cuentas = cuentas,
@@ -175,53 +130,19 @@ class MetasViewModel(
             compras = comprasAMeses(movimientos, porId, listaTarjetas),
             calendario = calendarioBancario,
         )
-        val resumenTopes = AnalizadorTopes.analizar(
-            topes = topes,
-            cuentas = cuentas,
-            movimientos = movimientos,
-            hoy = hoy,
-        )
-        val resumenAhorro = AnalizadorMetas.analizar(
-            metas = metas,
-            cuentas = cuentas,
-            saldos = saldos,
-            hoy = hoy,
-            disponibleReal = linea.disponible,
-        )
-        val sugerencias = AnalizadorTopes.sugerenciasPorCategoria(
-            cuentas = cuentas,
-            movimientos = movimientos,
-            hoy = hoy,
-        )
-        val idsConTope = topes.mapTo(HashSet()) { it.categoriaId }
-        val sinTope = cuentas
-            .filter { it.tipo == TipoCuenta.GASTO && !it.archivada && it.id !in idsConTope }
-            .sortedWith(
-                compareByDescending<Cuenta> { sugerencias[it.id]?.promedioMensual?.centavos ?: 0L }
-                    .thenBy { it.nombre },
-            )
-
-        EstadoMetas(
+        EstadoAhorro(
             cargando = false,
-            resumenTopes = resumenTopes,
-            resumenAhorro = resumenAhorro,
-            categoriasSinTope = sinTope,
-            sugerenciasPorCategoria = sugerencias,
+            resumen = AnalizadorMetas.analizar(
+                metas = metas,
+                cuentas = cuentas,
+                saldos = saldos,
+                hoy = hoy,
+                disponibleReal = linea.disponible,
+            ),
         )
     }
         .flowOn(Dispatchers.Default)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), EstadoMetas())
-
-    // ---- Flujos de Topes ----
-
-    private val _editorTope = MutableStateFlow<EditorTope?>(null)
-    val editorTope: StateFlow<EditorTope?> = _editorTope.asStateFlow()
-
-    private val _detalleTopeId = MutableStateFlow<CuentaId?>(null)
-    val detalleTopeId: StateFlow<CuentaId?> = _detalleTopeId.asStateFlow()
-
-    private val _topePorEliminar = MutableStateFlow<EliminacionTope?>(null)
-    val topePorEliminar: StateFlow<EliminacionTope?> = _topePorEliminar.asStateFlow()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), EstadoAhorro())
 
     // ---- Flujos de Ahorro ----
 
@@ -256,156 +177,11 @@ class MetasViewModel(
     private val _metaPorEliminar = MutableStateFlow<EliminacionMeta?>(null)
     val metaPorEliminar: StateFlow<EliminacionMeta?> = _metaPorEliminar.asStateFlow()
 
-    // ---- Acciones de Topes mensuales ----
-
-    fun abrirNuevoTope(categoriaPreseleccionada: CuentaId? = null) {
-        val actualEstado = estado.value
-        if (actualEstado.categoriasSinTope.isEmpty()) return
-        val elegida = categoriaPreseleccionada
-            ?.takeIf { id -> actualEstado.categoriasSinTope.any { it.id == id } }
-            ?: actualEstado.categoriasSinTope.first().id
-        val sugerido = actualEstado.sugerenciasPorCategoria[elegida]?.montoSugeridoRedondeado
-        _editorTope.value = EditorTope(
-            categoriaId = elegida,
-            montoTexto = sugerido?.textoEditable().orEmpty(),
-            categoriaEditada = null,
-            montoEditadoManualmente = false,
-        )
-    }
-
-    /**
-     * Desde Análisis: abre el detalle del tope de la categoría o, si aún no tiene, el editor de uno
-     * nuevo con ella elegida. Espera a que Metas cargue, porque se llama justo al cambiar de pestaña.
-     */
-    suspend fun abrirTopeDeCategoria(id: CuentaId) {
-        val listo = estado.first { !it.cargando }
-        when {
-            listo.resumenTopes?.topes?.any { it.categoria.id == id } == true -> abrirDetalleTope(id)
-            listo.categoriasSinTope.any { it.id == id } -> abrirNuevoTope(id)
-        }
-    }
-
-    fun abrirEditarTope(analisis: AnalisisTope) {
-        _detalleTopeId.value = null
-        _editorTope.value = EditorTope(
-            categoriaId = analisis.categoria.id,
-            montoTexto = analisis.tope.limiteMensual.textoEditable(),
-            categoriaEditada = analisis.categoria,
-            montoEditadoManualmente = true,
-        )
-    }
-
-    fun cerrarEditorTope() {
-        if (_editorTope.value?.guardando == true) return
-        _editorTope.value = null
-    }
-
-    fun elegirCategoriaTope(categoriaId: CuentaId) {
-        val sugerido = estado.value.sugerenciasPorCategoria[categoriaId]?.montoSugeridoRedondeado
-        _editorTope.update { actual ->
-            if (actual == null || actual.editando || actual.guardando) {
-                actual
-            } else {
-                val nuevoMonto = if (actual.montoEditadoManualmente) {
-                    actual.montoTexto
-                } else {
-                    sugerido?.textoEditable().orEmpty()
-                }
-                actual.copy(
-                    categoriaId = categoriaId,
-                    montoTexto = nuevoMonto,
-                    errores = actual.errores - ErrorTope.SIN_CATEGORIA - ErrorTope.CATEGORIA_NO_ES_GASTO,
-                    errorAlGuardar = false,
-                )
-            }
-        }
-    }
-
-    fun cambiarMontoTope(texto: String) {
-        _editorTope.update { actual ->
-            if (actual == null || actual.guardando) {
-                actual
-            } else {
-                actual.copy(
-                    montoTexto = limpiarMonto(texto),
-                    montoEditadoManualmente = true,
-                    errores = actual.errores - ErrorTope.MONTO_INVALIDO,
-                    errorAlGuardar = false,
-                )
-            }
-        }
-    }
-
-    fun aplicarSugerenciaTope(monto: Dinero) {
-        cambiarMontoTope(monto.textoEditable())
-    }
-
-    fun guardarTope() {
-        val actual = _editorTope.value ?: return
-        if (actual.guardando) return
-        val categoria = actual.categoriaEditada
-            ?: estado.value.categoriasSinTope.firstOrNull { it.id == actual.categoriaId }
-        val errores = servicio.validarTope(categoria, actual.montoTexto)
-        if (errores.isNotEmpty()) {
-            _editorTope.value = actual.copy(errores = errores)
-            return
-        }
-        val limite = Dinero.parsear(actual.montoTexto)!!
-        val categoriaValida = categoria!!
-        _editorTope.value = actual.copy(guardando = true, errorAlGuardar = false)
-        viewModelScope.launch {
-            try {
-                servicio.guardarTope(categoriaValida, limite)
-                _editorTope.update { vigente ->
-                    if (vigente?.guardando == true && vigente.categoriaId == categoriaValida.id) null else vigente
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _editorTope.update { it?.copy(guardando = false, errorAlGuardar = true) }
-            }
-        }
-    }
-
-    fun abrirDetalleTope(categoriaId: CuentaId) {
-        _detalleTopeId.value = categoriaId
-    }
-
-    fun cerrarDetalleTope() {
-        _detalleTopeId.value = null
-    }
-
-    fun pedirEliminarTope(analisis: AnalisisTope) {
-        _topePorEliminar.value = EliminacionTope(analisis)
-    }
-
-    fun cancelarEliminarTope() {
-        if (_topePorEliminar.value?.eliminando == true) return
-        _topePorEliminar.value = null
-    }
-
-    fun confirmarEliminarTope() {
-        val actual = _topePorEliminar.value ?: return
-        if (actual.eliminando) return
-        _topePorEliminar.value = actual.copy(eliminando = true, errorAlEliminar = false)
-        viewModelScope.launch {
-            try {
-                servicio.eliminarTope(actual.analisis.categoria.id)
-                _topePorEliminar.value = null
-                _detalleTopeId.value = null
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _topePorEliminar.update { it?.copy(eliminando = false, errorAlEliminar = true) }
-            }
-        }
-    }
-
     // ---- Acciones de Apartados / Metas de ahorro ----
 
     private fun analisisMetaActual(id: MetaAhorroId?): AnalisisMetaAhorro? {
         if (id == null) return null
-        val resumen = estado.value.resumenAhorro ?: return null
+        val resumen = estado.value.resumen ?: return null
         return (resumen.metasActivas + resumen.metasArchivadas).firstOrNull { it.meta.id == id }
     }
 
@@ -698,14 +474,14 @@ class MetasViewModel(
         val Fabrica: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val contenedor = (this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as FinanzasApp).contenedor
-                MetasViewModel(
+                AhorroViewModel(
                     libro = contenedor.repositorioLibro,
                     tarjetas = contenedor.repositorioTarjetas,
                     recurrentes = contenedor.repositorioRecurrentes,
                     repositorioMetas = contenedor.repositorioMetas,
                     servicio = contenedor.servicioMetas,
-                    fechaDeHoy = ::hoy,
                     calendario = contenedor.calendarioBancario,
+                    fechaDeHoy = ::hoy,
                 )
             }
         }

@@ -253,37 +253,57 @@ internal fun PantallaAdminCatalogo(
     }
 
     porEliminar?.let { producto ->
-        var eliminando by remember { mutableStateOf(false) }
-        AlertDialog(
-            onDismissRequest = { if (!eliminando) porEliminar = null },
-            title = { Text(stringResource(R.string.admin_eliminar_titulo, producto.nombre)) },
-            text = { Text(stringResource(R.string.admin_eliminar_texto)) },
-            confirmButton = {
-                TextButton(
-                    enabled = !eliminando,
-                    onClick = {
-                        alcance.launch {
-                            eliminando = true
-                            val error = try {
-                                aplicar(R.string.admin_eliminado_ok) { repositorio.eliminar(producto.id) }
-                            } finally {
-                                eliminando = false
-                            }
-                            porEliminar = null
-                            if (error != null) avisos.showSnackbar(recursos.getString(error))
-                        }
-                    },
-                ) {
-                    Text(stringResource(R.string.admin_eliminar), color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(enabled = !eliminando, onClick = { porEliminar = null }) {
-                    Text(stringResource(R.string.admin_cancelar))
-                }
+        DialogoEliminarProducto(
+            producto = producto,
+            onEliminar = { aplicar(R.string.admin_eliminado_ok) { repositorio.eliminar(producto.id) } },
+            onCerrar = { error ->
+                porEliminar = null
+                if (error != null) alcance.launch { avisos.showSnackbar(recursos.getString(error)) }
             },
         )
     }
+}
+
+/**
+ * Confirma el borrado lógico. Mientras borra no se puede cerrar; al terminar llama a
+ * [onCerrar] con el texto de error, o `null` si salió bien.
+ */
+@Composable
+private fun DialogoEliminarProducto(
+    producto: ProductoFinanciero,
+    onEliminar: suspend () -> Int?,
+    onCerrar: (error: Int?) -> Unit,
+) {
+    val alcance = rememberCoroutineScope()
+    var eliminando by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = { if (!eliminando) onCerrar(null) },
+        title = { Text(stringResource(R.string.admin_eliminar_titulo, producto.nombre)) },
+        text = { Text(stringResource(R.string.admin_eliminar_texto)) },
+        confirmButton = {
+            TextButton(
+                enabled = !eliminando,
+                onClick = {
+                    alcance.launch {
+                        eliminando = true
+                        val error = try {
+                            onEliminar()
+                        } finally {
+                            eliminando = false
+                        }
+                        onCerrar(error)
+                    }
+                },
+            ) {
+                Text(stringResource(R.string.admin_eliminar), color = MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = {
+            TextButton(enabled = !eliminando, onClick = { onCerrar(null) }) {
+                Text(stringResource(R.string.admin_cancelar))
+            }
+        },
+    )
 }
 
 @Composable

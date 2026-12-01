@@ -109,7 +109,6 @@ fun HojaCaptura(
     val estadoHoja = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val foco = remember { FocusRequester() }
     val sinAnimaciones = rememberAnimacionesDesactivadas()
-    var mostrarTodasCategorias by rememberSaveable(captura.clase) { mutableStateOf(false) }
     val dictado = rememberDictadoLocal { acciones.dictar?.invoke(it) ?: false }
 
     ModalBottomSheet(
@@ -170,98 +169,11 @@ fun HojaCaptura(
                     },
                 )
                 AvisoDictado(dictado, stringResource(R.string.captura_dictar_ejemplo))
-                // Aviso discreto del tope: solo cerca del límite o al pasarlo; TalkBack lo lee al cambiar.
-                avisoTope?.let { aviso ->
-                    Text(
-                        text = if (aviso.excedente != null) {
-                            stringResource(R.string.captura_tope_excede, aviso.excedente.formatear(), aviso.categoria)
-                        } else {
-                            stringResource(R.string.captura_tope_restante, aviso.restante?.formatear().orEmpty(), aviso.categoria)
-                        },
-                        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                        color = if (aviso.excedente != null) MaterialTheme.colorScheme.error else TemaFinanzas.colores.aviso,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    )
-                }
+                avisoTope?.let { AvisoTopeCaptura(it) }
 
-                val hayMasCategorias = categorias.size > CATEGORIAS_VISIBLES_INICIALES
-                val categoriasVisibles = remember(categorias, mostrarTodasCategorias, captura.categoriaId) {
-                    if (mostrarTodasCategorias || !hayMasCategorias) {
-                        categorias
-                    } else {
-                        val iniciales = categorias.take(CATEGORIAS_VISIBLES_INICIALES)
-                        val seleccionada = captura.categoriaId?.let { id ->
-                            categorias.firstOrNull { it.id == id }
-                        }
-                        if (seleccionada != null && iniciales.none { it.id == seleccionada.id }) {
-                            iniciales + seleccionada
-                        } else {
-                            iniciales
-                        }
-                    }
-                }
+                SeccionCategorias(captura, categorias, acciones.elegirCategoria, animar = !sinAnimaciones)
 
-                Seccion(
-                    titulo = stringResource(R.string.categoria),
-                    error = captura.errores.firstOrNull {
-                        it == ErrorRegistro.SIN_CATEGORIA || it == ErrorRegistro.CATEGORIA_NO_CORRESPONDE
-                    },
-                    modifier = if (sinAnimaciones) {
-                        Modifier
-                    } else {
-                        Modifier.animateContentSize(spring(dampingRatio = 0.88f, stiffness = 420f))
-                    },
-                ) {
-                    categoriasVisibles.forEach { categoria ->
-                        FilterChip(
-                            selected = captura.categoriaId == categoria.id,
-                            onClick = { acciones.elegirCategoria(categoria.id) },
-                            leadingIcon = {
-                                Icon(
-                                    painter = painterResource(iconoDeCategoria(categoria)),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            },
-                            label = { Text(categoria.nombre) },
-                        )
-                    }
-                    if (hayMasCategorias) {
-                        FilterChip(
-                            selected = false,
-                            onClick = { mostrarTodasCategorias = !mostrarTodasCategorias },
-                            label = {
-                                Text(
-                                    if (mostrarTodasCategorias) {
-                                        stringResource(R.string.ver_menos_categorias)
-                                    } else {
-                                        stringResource(R.string.ver_todas_categorias, categorias.size)
-                                    },
-                                )
-                            },
-                        )
-                    }
-                }
-
-                Seccion(
-                    titulo = stringResource(R.string.cuenta),
-                    error = captura.errores.firstOrNull { it == ErrorRegistro.SIN_CUENTA },
-                ) {
-                    cuentas.forEach { cuenta ->
-                        FilterChip(
-                            selected = captura.cuentaId == cuenta.id,
-                            onClick = { acciones.elegirCuenta(cuenta.id) },
-                            label = { Text(cuenta.nombre) },
-                        )
-                    }
-                    if (acciones.agregarCuenta != null) {
-                        FilterChip(
-                            selected = false,
-                            onClick = acciones.agregarCuenta,
-                            label = { Text(stringResource(R.string.chip_agregar_cuenta)) },
-                        )
-                    }
-                }
+                SeccionCuenta(captura, cuentas, acciones)
 
                 // Meses sin intereses: solo en un gasto con tarjeta (D-022).
                 if (captura.clase == ClaseRegistro.GASTO && cuentas.any { it.id == captura.cuentaId && it.tipo == TipoCuenta.PASIVO }) {
@@ -329,6 +241,99 @@ fun HojaCaptura(
             }
         } else if (captura.editando == null) {
             foco.requestFocus()
+        }
+    }
+}
+
+/** Aviso discreto del tope: solo cerca del límite o al pasarlo; TalkBack lo lee al cambiar. */
+@Composable
+private fun AvisoTopeCaptura(aviso: AvisoTope) {
+    Text(
+        text = if (aviso.excedente != null) {
+            stringResource(R.string.captura_tope_excede, aviso.excedente.formatear(), aviso.categoria)
+        } else {
+            stringResource(R.string.captura_tope_restante, aviso.restante?.formatear().orEmpty(), aviso.categoria)
+        },
+        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+        color = if (aviso.excedente != null) MaterialTheme.colorScheme.error else TemaFinanzas.colores.aviso,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    )
+}
+
+/** Chips de categoría: las primeras por uso y "Ver todas"; la elegida siempre se ve. */
+@Composable
+private fun SeccionCategorias(captura: Captura, categorias: List<Cuenta>, onElegir: (CuentaId) -> Unit, animar: Boolean) {
+    var mostrarTodasCategorias by rememberSaveable(captura.clase) { mutableStateOf(false) }
+    val hayMasCategorias = categorias.size > CATEGORIAS_VISIBLES_INICIALES
+    val categoriasVisibles = remember(categorias, mostrarTodasCategorias, captura.categoriaId) {
+        if (mostrarTodasCategorias) categorias else categoriasIniciales(categorias, captura.categoriaId)
+    }
+
+    Seccion(
+        titulo = stringResource(R.string.categoria),
+        error = captura.errores.firstOrNull {
+            it == ErrorRegistro.SIN_CATEGORIA || it == ErrorRegistro.CATEGORIA_NO_CORRESPONDE
+        },
+        modifier = if (animar) Modifier.animateContentSize(spring(dampingRatio = 0.88f, stiffness = 420f)) else Modifier,
+    ) {
+        categoriasVisibles.forEach { categoria ->
+            FilterChip(
+                selected = captura.categoriaId == categoria.id,
+                onClick = { onElegir(categoria.id) },
+                leadingIcon = {
+                    Icon(
+                        painter = painterResource(iconoDeCategoria(categoria)),
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                },
+                label = { Text(categoria.nombre) },
+            )
+        }
+        if (hayMasCategorias) {
+            FilterChip(
+                selected = false,
+                onClick = { mostrarTodasCategorias = !mostrarTodasCategorias },
+                label = {
+                    Text(
+                        if (mostrarTodasCategorias) {
+                            stringResource(R.string.ver_menos_categorias)
+                        } else {
+                            stringResource(R.string.ver_todas_categorias, categorias.size)
+                        },
+                    )
+                },
+            )
+        }
+    }
+}
+
+/** Las primeras [CATEGORIAS_VISIBLES_INICIALES] más la elegida, si quedó fuera. */
+internal fun categoriasIniciales(categorias: List<Cuenta>, elegida: CuentaId?): List<Cuenta> {
+    val iniciales = categorias.take(CATEGORIAS_VISIBLES_INICIALES)
+    val seleccionada = elegida?.let { id -> categorias.firstOrNull { it.id == id } }
+    return if (seleccionada != null && iniciales.none { it.id == seleccionada.id }) iniciales + seleccionada else iniciales
+}
+
+@Composable
+private fun SeccionCuenta(captura: Captura, cuentas: List<Cuenta>, acciones: AccionesCaptura) {
+    Seccion(
+        titulo = stringResource(R.string.cuenta),
+        error = captura.errores.firstOrNull { it == ErrorRegistro.SIN_CUENTA },
+    ) {
+        cuentas.forEach { cuenta ->
+            FilterChip(
+                selected = captura.cuentaId == cuenta.id,
+                onClick = { acciones.elegirCuenta(cuenta.id) },
+                label = { Text(cuenta.nombre) },
+            )
+        }
+        if (acciones.agregarCuenta != null) {
+            FilterChip(
+                selected = false,
+                onClick = acciones.agregarCuenta,
+                label = { Text(stringResource(R.string.chip_agregar_cuenta)) },
+            )
         }
     }
 }

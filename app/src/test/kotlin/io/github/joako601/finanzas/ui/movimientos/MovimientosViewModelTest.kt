@@ -1,5 +1,6 @@
 package io.github.joako601.finanzas.ui.movimientos
 
+import io.github.joako601.finanzas.ui.perfil.CategoriasViewModel
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
 import io.github.joako601.finanzas.core.domain.libro.ClaseMovimiento
 import io.github.joako601.finanzas.core.domain.libro.ClaseRegistro
@@ -46,6 +47,7 @@ class MovimientosViewModelTest {
     private val nu = Cuenta(CuentaId(6), "Nu", TipoCuenta.PASIVO)
 
     private val libro = LibroEnMemoria(listOf(efectivo, debito, super_, comida, gimnasio, nu))
+    private val palabras = PalabrasDictado.EnMemoria()
 
     @Before
     fun antes() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -55,7 +57,7 @@ class MovimientosViewModelTest {
 
     /** Suscribe el estado como lo haría la pantalla y espera a que cargue. */
     private suspend fun kotlinx.coroutines.test.TestScope.viewModel(): MovimientosViewModel {
-        val vm = MovimientosViewModel(libro, ServicioLibro(libro), fechaDeHoy = { hoy })
+        val vm = MovimientosViewModel(libro, ServicioLibro(libro), fechaDeHoy = { hoy }, palabrasDictado = palabras)
         backgroundScope.launch { vm.estado.collect {} }
         vm.estado.first { !it.cargando }
         return vm
@@ -204,14 +206,15 @@ class MovimientosViewModelTest {
     @Test
     fun las_palabras_propias_de_una_categoria_sirven_al_dictar() = runTest {
         val vm = viewModel()
-        vm.abrirEditarCategoria(super_)
-        assertTrue("walmart" in vm.editorCategoria.value!!.palabras)
-        vm.agregarPalabra("  La Comer ")
-        vm.agregarPalabra("la comer")
-        vm.quitarPalabra("walmart")
-        assertEquals(1, vm.editorCategoria.value!!.palabras.count { it == "la comer" })
-        vm.guardarCategoria()
-        vm.editorCategoria.first { it == null }
+        val categorias = CategoriasViewModel(libro, ServicioLibro(libro), palabras)
+        categorias.abrirEditar(super_)
+        assertTrue("walmart" in categorias.editor.value!!.palabras)
+        categorias.agregarPalabra("  La Comer ")
+        categorias.agregarPalabra("la comer")
+        categorias.quitarPalabra("walmart")
+        assertEquals(1, categorias.editor.value!!.palabras.count { it == "la comer" })
+        categorias.guardar()
+        categorias.editor.first { it == null }
 
         vm.abrirCaptura()
         vm.aplicarDictado("300 en la comer")
@@ -324,6 +327,18 @@ class MovimientosViewModelTest {
         assertEquals(AvisoTope("Comida fuera", restante = Dinero.pesos(100)), avisoTope(captura("900", editando = id), topes, dias, listOf(comida)))
         // Un ingreso nunca avisa.
         assertNull(avisoTope(captura("900").copy(clase = ClaseRegistro.INGRESO), topes, dias, listOf(comida)))
+    }
+
+    @Test
+    fun categorias_por_nombre_y_archivar_la_mueve_a_archivadas() = runTest {
+        val categorias = CategoriasViewModel(libro, ServicioLibro(libro), palabras)
+        backgroundScope.launch { categorias.estado.collect {} }
+        assertEquals(listOf(comida, super_), categorias.estado.first { it.deGasto.isNotEmpty() }.deGasto)
+        assertEquals(listOf(gimnasio), categorias.estado.value.archivadas)
+
+        categorias.cambiarArchivada(comida, archivada = true)
+        categorias.estado.first { it.deGasto == listOf(super_) }
+        assertEquals(listOf("Comida fuera", "Gimnasio"), categorias.estado.value.archivadas.map { it.nombre })
     }
 
     @Test

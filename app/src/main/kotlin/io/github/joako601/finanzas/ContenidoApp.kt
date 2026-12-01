@@ -3,12 +3,8 @@ package io.github.joako601.finanzas
 import android.app.Activity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
-import androidx.compose.ui.graphics.ImageBitmap
-import io.github.joako601.finanzas.nube.red.descargarImagen
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -17,13 +13,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.joako601.finanzas.nube.ContenedorNube
 import io.github.joako601.finanzas.nube.EntradaNube
 import io.github.joako601.finanzas.nube.SeccionNube
 import io.github.joako601.finanzas.nube.mercado.EstadoMercado
 import io.github.joako601.finanzas.nube.mercado.PantallaMercado
-import io.github.joako601.finanzas.nube.mercado.textoDisparo
-import io.github.joako601.finanzas.recordatorios.Avisos
 import io.github.joako601.finanzas.ui.tarjetas.recordarAvisos
 import io.github.joako601.finanzas.nube.recuperar.DialogoCerrarSesion
 import io.github.joako601.finanzas.nube.sesion.EstadoSesion
@@ -31,15 +26,8 @@ import io.github.joako601.finanzas.ui.componentes.DestinoLogoSplash
 import io.github.joako601.finanzas.ui.componentes.EstadoSplashKren
 import io.github.joako601.finanzas.ui.navegacion.ContenedorPrincipal
 import io.github.joako601.finanzas.ui.perfil.CuentaPerfil
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flowOn
-import io.github.joako601.finanzas.core.domain.mercado.calcularUsoPropio
 import io.github.joako601.finanzas.ui.componentes.LocalMontosOcultos
-import io.github.joako601.finanzas.ui.hoy
 
 private enum class ModoInicioNube {
     /** Primera pantalla sin sesión: el login es la entrada y ofrece usar la app sin cuenta. */
@@ -104,60 +92,31 @@ fun ContenidoApp() {
 
 /** Finanzas con el Perfil al tanto de la sesión: muestra la cuenta y deja cerrar sesión. */
 @Composable
-private fun FinanzasConPerfil(onAbrirNube: () -> Unit) {
-    val context = LocalContext.current
-    val repositorio = remember(context) { ContenedorNube.obtener(context).repositorioSesion }
-    // Sin Firebase configurado no hay sesión posible: el Perfil invita a entrar y la nube explica qué falta.
-    val estado by (repositorio?.estado ?: remember { MutableStateFlow(EstadoSesion.SinSesion) })
-        .collectAsStateWithLifecycle()
-    val usuario = (estado as? EstadoSesion.Autenticado)?.usuario
-    var confirmarCierre by rememberSaveable { mutableStateOf(false) }
-    var cerrando by remember { mutableStateOf(false) }
-    val alcance = rememberCoroutineScope()
-
-    val foto by produceState<ImageBitmap?>(null, usuario?.fotoUrl) {
-        value = usuario?.fotoUrl?.let { descargarImagen(context, it) }
-    }
+private fun FinanzasConPerfil(onAbrirNube: () -> Unit, viewModel: RaizViewModel = viewModel(factory = RaizViewModel.Fabrica)) {
+    val sesion by viewModel.sesion.collectAsStateWithLifecycle()
+    val usuario = (sesion as? EstadoSesion.Autenticado)?.usuario
+    val foto by viewModel.foto.collectAsStateWithLifecycle()
     val cuenta = remember(usuario, foto, onAbrirNube) {
         CuentaPerfil(
             correo = usuario?.correo,
             nombre = usuario?.nombre,
             onEntrar = onAbrirNube,
-            onCerrarSesion = { confirmarCierre = true },
+            onCerrarSesion = viewModel::pedirCierreDeSesion,
             uid = usuario?.uid,
             foto = foto,
             creadaEnMs = usuario?.creadaEnMs,
         )
     }
-    val repositorioMercado = remember(context) { ContenedorNube.obtener(context).repositorioMercado }
+    val repositorioMercado = viewModel.repositorioMercado
     val estadoMercado by repositorioMercado.estado.collectAsStateWithLifecycle()
     // Sin WorkManager: Mercado se actualiza solo con la app al frente (la espera de 15 min evita llamadas de más).
+    val alcance = rememberCoroutineScope()
     LifecycleStartEffect(repositorioMercado, usuario?.uid) {
         val tarea = alcance.launch { repositorioMercado.sincronizar() }
         onStopOrDispose { tarea.cancel() }
     }
-    // Las alertas se evalúan al sincronizar, que solo pasa con esta pantalla viva: aquí se publican.
-    LaunchedEffect(repositorioMercado) {
-        val avisos = Avisos(context.applicationContext)
-        repositorioMercado.alertas?.disparos?.collect { disparo ->
-            val (titulo, texto) = textoDisparo(context, disparo)
-            avisos.mostrarAlertaCambio(disparo.alerta.id, titulo, texto)
-        }
-    }
     val avisos = recordarAvisos()
-    // El comparador de Mercado necesita el uso propio; se calcula aquí porque :feature:nube no ve la base.
-    val usoPropio by remember(context) {
-        val contenedor = (context.applicationContext as FinanzasApp).contenedor
-        val libro = contenedor.repositorioLibro
-        combine(
-            contenedor.repositorioTarjetas.observarTarjetas(),
-            libro.observarSaldos(),
-            libro.observarMovimientos(),
-            libro.observarCuentas(),
-        ) { tarjetas, saldos, movimientos, cuentas ->
-            calcularUsoPropio(tarjetas, saldos, movimientos, cuentas.associateBy { it.id }, hoy())
-        }.flowOn(Dispatchers.Default)
-    }.collectAsStateWithLifecycle(initialValue = null)
+    val usoPropio by viewModel.usoPropio.collectAsStateWithLifecycle()
     ContenedorPrincipal(
         cuenta = cuenta,
         mercado = if (estadoMercado is EstadoMercado.Oculto) {
@@ -177,28 +136,13 @@ private fun FinanzasConPerfil(onAbrirNube: () -> Unit) {
         },
     )
 
-    // Si la sesión se cerró por fuera (token revocado, desde el catálogo), el diálogo ya no aplica
-    // y no debe reaparecer al volver a entrar.
-    LaunchedEffect(usuario) { if (usuario == null) confirmarCierre = false }
-    if (confirmarCierre && repositorio != null && usuario != null) {
+    val confirmarCierre by viewModel.confirmarCierre.collectAsStateWithLifecycle()
+    val cerrando by viewModel.cerrando.collectAsStateWithLifecycle()
+    if (confirmarCierre) {
         DialogoCerrarSesion(
             enCurso = cerrando,
-            onConfirmar = {
-                cerrando = true
-                alcance.launch {
-                    try {
-                        repositorio.cerrarSesion()
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (_: Exception) {
-                        // Igual que el catálogo: si falla, el diálogo se cierra y la sesión sigue visible.
-                    } finally {
-                        cerrando = false
-                        confirmarCierre = false
-                    }
-                }
-            },
-            onCancelar = { confirmarCierre = false },
+            onConfirmar = viewModel::cerrarSesion,
+            onCancelar = viewModel::cancelarCierreDeSesion,
         )
     }
 }

@@ -51,13 +51,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -72,8 +70,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.joako601.finanzas.core.domain.mercado.UsoPropio
-import io.github.joako601.finanzas.nube.ContenedorNube
 import io.github.joako601.finanzas.nube.R
 import io.github.joako601.finanzas.nube.catalogo.PantallaAdminCatalogo
 import io.github.joako601.finanzas.nube.catalogo.TarjetaProductoFinanciero
@@ -87,9 +85,7 @@ import io.github.joako601.finanzas.core.voz.AvisoDictado
 import io.github.joako601.finanzas.core.voz.BotonMicrofono
 import io.github.joako601.finanzas.core.voz.rememberDictadoLocal
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import java.math.BigDecimal
-import java.text.Normalizer
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -127,9 +123,9 @@ fun PantallaMercado(
     usoPropio: UsoPropio? = null,
     montosOcultos: Boolean = false,
 ) {
+    val viewModel: MercadoViewModel = viewModel(factory = remember(repositorio) { MercadoViewModel.factory(repositorio) })
     val estado by repositorio.estado.collectAsStateWithLifecycle()
-    val alcance = rememberCoroutineScope()
-    var jalando by remember { mutableStateOf(false) }
+    val jalando by viewModel.jalando.collectAsStateWithLifecycle()
     var vista by rememberSaveable { mutableStateOf(VistaMercado.DIVISAS) }
     // Reloj de minuto en minuto para que "hace X min" no se quede congelado.
     val ahora by produceState(System.currentTimeMillis()) {
@@ -138,16 +134,7 @@ fun PantallaMercado(
             value = System.currentTimeMillis()
         }
     }
-    val actualizar: () -> Unit = {
-        alcance.launch {
-            jalando = true
-            try {
-                repositorio.sincronizar(forzar = true)
-            } finally {
-                jalando = false
-            }
-        }
-    }
+    val actualizar: () -> Unit = viewModel::actualizar
     val actual = estado
     val actualizando = when (actual) {
         is EstadoMercado.Datos -> actual.actualizando
@@ -155,16 +142,13 @@ fun PantallaMercado(
         EstadoMercado.Oculto -> false
     }
 
-    // Administración del catálogo: se pregunta el rol una vez por cuenta.
-    val contexto = LocalContext.current
-    val admin = remember { ContenedorNube.obtener(contexto).repositorioAdminCatalogo }
-    val uid = (actual as? EstadoMercado.Datos)?.datos?.uid
-    val esAdmin by produceState(false, uid) { value = uid != null && admin.esAdmin() }
+    // Administración del catálogo.
+    val esAdmin by viewModel.esAdmin.collectAsStateWithLifecycle()
     var administrando by rememberSaveable { mutableStateOf(false) }
     if (administrando && esAdmin && actual is EstadoMercado.Datos) {
         PantallaAdminCatalogo(
             productos = actual.datos.productos,
-            repositorio = admin,
+            repositorio = viewModel.admin,
             margenInferior = margenInferior,
             onCambio = { repositorio.sincronizar(forzar = true) },
             onCerrar = { administrando = false },
@@ -752,17 +736,6 @@ private val GUARDAR_FILTROS = listSaver<FiltrosCatalogo, Any?>(
     save = { listOf(it.texto, it.categoria, it.entidad, it.costoMaximo, it.soloSinCosto, it.soloVerificados) },
     restore = { FiltrosCatalogo(it[0] as String, it[1] as String?, it[2] as String?, it[3] as Long?, it[4] as Boolean, it[5] as Boolean) },
 )
-
-/** Sin distinguir mayúsculas ni acentos: "credito" encuentra "Crédito". */
-internal fun coincideBusqueda(nombre: String, busqueda: String): Boolean {
-    val buscado = sinAcentos(busqueda.trim())
-    return buscado.isEmpty() || sinAcentos(nombre).contains(buscado)
-}
-
-internal fun sinAcentos(texto: String): String =
-    Normalizer.normalize(texto, Normalizer.Form.NFD).replace(MARCAS_DIACRITICAS, "").lowercase(Locale.ROOT)
-
-private val MARCAS_DIACRITICAS = Regex("\\p{Mn}+")
 
 // --- Piezas comunes ---
 

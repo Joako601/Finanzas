@@ -46,7 +46,7 @@ import org.junit.Before
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class MetasViewModelTest {
+class TopesYAhorroViewModelTest {
 
     private val hoy = LocalDate(2026, 11, 15)
     private val efectivo = Cuenta(CuentaId(1), "Efectivo", TipoCuenta.ACTIVO)
@@ -69,8 +69,15 @@ class MetasViewModelTest {
     @After
     fun despues() = Dispatchers.resetMain()
 
-    private suspend fun kotlinx.coroutines.test.TestScope.viewModel(): MetasViewModel {
-        val vm = MetasViewModel(libro, tarjetas, recurrentes, metas, ServicioMetas(metas)) { hoy }
+    private suspend fun kotlinx.coroutines.test.TestScope.topes(): TopesViewModel {
+        val vm = TopesViewModel(libro, metas, ServicioMetas(metas)) { hoy }
+        backgroundScope.launch { vm.estado.collect {} }
+        vm.estado.first { !it.cargando }
+        return vm
+    }
+
+    private suspend fun kotlinx.coroutines.test.TestScope.ahorro(): AhorroViewModel {
+        val vm = AhorroViewModel(libro, tarjetas, recurrentes, metas, ServicioMetas(metas)) { hoy }
         backgroundScope.launch { vm.estado.collect {} }
         vm.estado.first { !it.cargando }
         return vm
@@ -78,7 +85,7 @@ class MetasViewModelTest {
 
     @Test
     fun abrir_nuevo_tope_preselecciona_categoria_con_mas_gasto_y_sugiere_limite() = runTest {
-        val vm = viewModel()
+        val vm = topes()
         vm.abrirNuevoTope()
 
         val editor = vm.editorTope.value!!
@@ -93,7 +100,7 @@ class MetasViewModelTest {
 
     @Test
     fun tocar_categoria_en_analisis_crea_tope_nuevo_o_abre_el_existente() = runTest {
-        val vm = viewModel()
+        val vm = topes()
 
         // Sin tope: abre el editor con esa categoría (no la de más gasto).
         vm.abrirTopeDeCategoria(super_.id)
@@ -101,7 +108,7 @@ class MetasViewModelTest {
         vm.cambiarMontoTope("2000")
         vm.guardarTope()
         advanceUntilIdle()
-        vm.estado.first { it.resumenTopes?.topes?.size == 1 }
+        vm.estado.first { it.resumen?.topes?.size == 1 }
 
         // Con tope: abre su detalle.
         vm.abrirTopeDeCategoria(super_.id)
@@ -110,13 +117,13 @@ class MetasViewModelTest {
 
     @Test
     fun fallo_al_eliminar_tope_deja_dialogo_abierto_con_aviso_de_error() = runTest {
-        val vm = viewModel()
+        val vm = topes()
         vm.abrirNuevoTope(comida.id)
         vm.cambiarMontoTope("2000")
         vm.guardarTope()
         advanceUntilIdle()
 
-        val analisis = vm.estado.first { it.resumenTopes?.topes?.size == 1 }.resumenTopes!!.topes.single()
+        val analisis = vm.estado.first { it.resumen?.topes?.size == 1 }.resumen!!.topes.single()
         metas.fallarAlEliminar = true
         vm.pedirEliminarTope(analisis)
         vm.confirmarEliminarTope()
@@ -129,7 +136,7 @@ class MetasViewModelTest {
 
     @Test
     fun guardar_tope_invalido_muestra_error_y_no_persiste() = runTest {
-        val vm = viewModel()
+        val vm = topes()
         vm.abrirNuevoTope(super_.id)
         vm.cambiarMontoTope("0")
         vm.guardarTope()
@@ -141,15 +148,15 @@ class MetasViewModelTest {
 
     @Test
     fun guardar_y_eliminar_tope_actualiza_estado() = runTest {
-        val vm = viewModel()
+        val vm = topes()
         vm.abrirNuevoTope(comida.id)
         vm.cambiarMontoTope("2500")
         vm.guardarTope()
         advanceUntilIdle()
 
         assertNull(vm.editorTope.value)
-        val cargado = vm.estado.first { it.resumenTopes?.topes?.size == 1 }
-        val analisis = cargado.resumenTopes!!.topes.single()
+        val cargado = vm.estado.first { it.resumen?.topes?.size == 1 }
+        val analisis = cargado.resumen!!.topes.single()
         assertEquals(Dinero.pesos(2_500), analisis.tope.limiteMensual)
 
         vm.pedirEliminarTope(analisis)
@@ -161,15 +168,15 @@ class MetasViewModelTest {
 
     @Test
     fun crear_aportar_retirar_y_archivar_meta_de_ahorro() = runTest {
-        val vm = viewModel()
+        val vm = ahorro()
         vm.abrirNuevaMeta(nombreInicial = "Fondo de emergencia", objetivoInicial = Dinero.pesos(10_000))
         vm.editarMeta { copy(apartadoInicialTexto = "1000") }
         vm.guardarMeta()
         advanceUntilIdle()
 
         assertNull(vm.editorMeta.value)
-        val cargada = vm.estado.first { it.resumenAhorro?.metasActivas?.size == 1 }
-            .resumenAhorro!!.metasActivas.single()
+        val cargada = vm.estado.first { it.resumen?.metasActivas?.size == 1 }
+            .resumen!!.metasActivas.single()
         assertEquals(Dinero.pesos(1_000), cargada.meta.apartado)
         // El apartado inicial también queda en el historial, para que la suma cuadre con el saldo.
         assertEquals(listOf(AporteMeta(hoy, Dinero.pesos(1_000))), metas.observarAportes(cargada.meta.id!!).first())
@@ -180,8 +187,8 @@ class MetasViewModelTest {
         vm.confirmarMovimientoMeta()
         advanceUntilIdle()
 
-        val trasAporte = vm.estado.first { it.resumenAhorro?.totalApartado == Dinero.pesos(1_500) }
-            .resumenAhorro!!.metasActivas.single()
+        val trasAporte = vm.estado.first { it.resumen?.totalApartado == Dinero.pesos(1_500) }
+            .resumen!!.metasActivas.single()
 
         // Intentar retirar más de lo apartado -> error SUPERA_APARTADO
         vm.abrirMovimientoMeta(trasAporte, TipoMovimientoMeta.RETIRAR)
@@ -196,7 +203,7 @@ class MetasViewModelTest {
         advanceUntilIdle()
 
         assertNull(vm.movimientoMeta.value)
-        val final = vm.estado.first { it.resumenAhorro?.metasArchivadas?.size == 1 }.resumenAhorro!!
+        val final = vm.estado.first { it.resumen?.metasArchivadas?.size == 1 }.resumen!!
         assertTrue(final.metasActivas.isEmpty())
         assertEquals(Dinero.CERO, final.metasArchivadas.single().meta.apartado)
 
@@ -210,12 +217,12 @@ class MetasViewModelTest {
 
     @Test
     fun retirar_y_registrar_gasto_deja_el_monto_listo_para_inicio() = runTest {
-        val vm = viewModel()
+        val vm = ahorro()
         vm.abrirNuevaMeta(nombreInicial = "Viaje", objetivoInicial = Dinero.pesos(10_000))
         vm.editarMeta { copy(apartadoInicialTexto = "3000") }
         vm.guardarMeta()
         advanceUntilIdle()
-        val meta = vm.estado.first { it.resumenAhorro?.metasActivas?.size == 1 }.resumenAhorro!!.metasActivas.single()
+        val meta = vm.estado.first { it.resumen?.metasActivas?.size == 1 }.resumen!!.metasActivas.single()
 
         vm.abrirMovimientoMeta(meta, TipoMovimientoMeta.RETIRAR)
         vm.cambiarMontoMovimientoMeta("1200")
@@ -230,12 +237,12 @@ class MetasViewModelTest {
 
     @Test
     fun aportar_desde_detalle_cierra_la_hoja_y_chips_suman_incrementalmente() = runTest {
-        val vm = viewModel()
+        val vm = ahorro()
         vm.abrirNuevaMeta(nombreInicial = "Viaje", objetivoInicial = Dinero.pesos(5_000))
         vm.guardarMeta()
         advanceUntilIdle()
 
-        val meta = vm.estado.first { it.resumenAhorro?.metasActivas?.size == 1 }.resumenAhorro!!.metasActivas.single()
+        val meta = vm.estado.first { it.resumen?.metasActivas?.size == 1 }.resumen!!.metasActivas.single()
         vm.abrirDetalleMeta(meta.meta.id!!)
         assertEquals(meta.meta.id, vm.detalleMetaId.value)
 
@@ -271,7 +278,7 @@ class MetasViewModelTest {
                 proxima = LocalDate(2026, 11, 25),
             ),
         )
-        val vm = MetasViewModel(libroConSaldo, tarjetas, recurrentes, metas, ServicioMetas(metas)) { hoy }
+        val vm = AhorroViewModel(libroConSaldo, tarjetas, recurrentes, metas, ServicioMetas(metas)) { hoy }
         backgroundScope.launch { vm.estado.collect {} }
         vm.estado.first { !it.cargando }
 
@@ -280,7 +287,7 @@ class MetasViewModelTest {
         vm.guardarMeta()
         advanceUntilIdle()
 
-        val resumen = vm.estado.first { it.resumenAhorro?.metasActivas?.size == 1 }.resumenAhorro!!
+        val resumen = vm.estado.first { it.resumen?.metasActivas?.size == 1 }.resumen!!
         // $3,500 apartados - $2,000 disponible real = $1,500 de sobre-reserva (igual que en Inicio).
         assertEquals(Dinero.pesos(1_500), resumen.sobreReserva)
     }
