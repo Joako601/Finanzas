@@ -17,6 +17,6 @@
     <string name="asistente_ejemplo_2">Recomiéndame 3 productos de menos de $500</string>
     <string name="asistente_ejemplo_3">¿Qué cuenta tiene la tasa más alta?</string>
     <string name="asistente_tu">Tú</string>
-    <string name="asistente_kren">Asistente</string>
+    <string name="asistente_kren">Kren</string>
     <string name="asistente_nota">Respuestas generadas con IA a partir del catálogo de referencia. Compara antes de contratar.</string>
 </resources>
