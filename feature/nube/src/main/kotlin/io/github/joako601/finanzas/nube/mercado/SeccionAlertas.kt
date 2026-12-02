@@ -1,5 +1,7 @@
 package io.github.joako601.finanzas.nube.mercado
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,18 +12,14 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
+import io.github.joako601.finanzas.nube.componentes.SelectorSegmentadoSeda
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -95,17 +93,12 @@ internal fun SeccionAlertas(
         }
 
         SelectorMoneda(stringResource(R.string.mercado_alertas_moneda), moneda, MONEDAS_ALERTA) { moneda = it }
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            CondicionAlerta.entries.forEach { opcion ->
-                SegmentedButton(
-                    selected = opcion == condicion,
-                    onClick = { condicion = opcion },
-                    shape = SegmentedButtonDefaults.itemShape(opcion.ordinal, CondicionAlerta.entries.size),
-                    icon = {},
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) { Text(stringResource(opcion.etiqueta())) }
-            }
-        }
+        SelectorSegmentadoSeda(
+            opciones = CondicionAlerta.entries,
+            seleccionada = condicion,
+            etiqueta = { stringResource(it.etiqueta()) },
+            onSeleccionar = { condicion = it },
+        )
         OutlinedTextField(
             value = umbralTexto,
             onValueChange = { nuevo -> if (nuevo.length <= 12 && nuevo.all { it.isDigit() || it == '.' || it == ',' }) umbralTexto = nuevo },

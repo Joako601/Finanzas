@@ -697,8 +697,9 @@ private fun BotonLoginPrincipal(texto: String, cargando: Boolean, habilitado: Bo
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            disabledContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
-            disabledContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            // Gris claro con texto oscuro: se distingue del activo y se sigue leyendo (~13:1).
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+            disabledContentColor = MaterialTheme.colorScheme.onSurface,
         ),
     ) {
         if (cargando) {

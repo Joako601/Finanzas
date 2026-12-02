@@ -69,7 +69,7 @@ import io.github.joako601.finanzas.nube.componentes.CargandoKren
 import io.github.joako601.finanzas.ui.componentes.BotonPrincipal
 import io.github.joako601.finanzas.ui.componentes.BotonSecundario
 import io.github.joako601.finanzas.ui.componentes.IconoEnCirculo
-import io.github.joako601.finanzas.ui.componentes.SelectorSegmentadoSeda
+import io.github.joako601.finanzas.nube.componentes.SelectorSegmentadoSeda
 import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas
 import io.github.joako601.finanzas.ui.componentes.TextoMontoAnimado
 import io.github.joako601.finanzas.ui.componentes.iconoDeCategoria

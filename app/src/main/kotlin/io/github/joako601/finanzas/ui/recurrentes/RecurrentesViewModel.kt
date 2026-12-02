@@ -163,13 +163,16 @@ class RecurrentesViewModel(
 
     // ---- Alta ----
 
-    /** La bienvenida lo abre como ingreso quincenal: la forma más común de cobrar en México. */
-    fun abrirNuevo(clase: ClaseRegistro = ClaseRegistro.GASTO) {
-        _nuevo.value = NuevoRecurrente(
-            clase = clase,
-            frecuencia = if (clase == ClaseRegistro.INGRESO) Frecuencia.QUINCENAL else Frecuencia.MENSUAL,
-            inicio = fechaDeHoy(),
-        )
+    /**
+     * Un ingreso nace quincenal (la forma más común de cobrar en México) y un pago mensual.
+     * Los chips de la bienvenida ("Renta", "CFE"…) traen ya [nombre] y [frecuencia].
+     */
+    fun abrirNuevo(
+        clase: ClaseRegistro = ClaseRegistro.GASTO,
+        nombre: String = "",
+        frecuencia: Frecuencia = if (clase == ClaseRegistro.INGRESO) Frecuencia.QUINCENAL else Frecuencia.MENSUAL,
+    ) {
+        _nuevo.value = NuevoRecurrente(clase = clase, nombre = nombre, frecuencia = frecuencia, inicio = fechaDeHoy())
     }
 
     fun cerrarNuevo() {

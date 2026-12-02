@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -59,6 +61,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -338,6 +341,54 @@ fun PantallaMovimientos(
         )
     }
 
+    // Bienvenida del Día 1: una sola vez y solo con el historial vacío (quien actualiza no la ve).
+    // Va antes de las hojas y diálogos: así cada uno se abre encima y la vista previa sigue debajo.
+    val contexto = LocalContext.current
+    val privacidad = remember { PreferenciasPrivacidad(contexto) }
+    var pasoBienvenida by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(estado.cargando) {
+        if (!estado.cargando && pasoBienvenida == 0) {
+            pasoBienvenida = if (!privacidad.bienvenidaVista && estado.dias.isEmpty()) 1 else -1
+        }
+    }
+    val terminarBienvenida = {
+        privacidad.bienvenidaVista = true
+        pasoBienvenida = -1
+    }
+    if (pasoBienvenida in 1..3) {
+        val recursos = LocalResources.current
+        val fijos = estadoRecurrentes.recurrentes.map { it.recurrente }
+        PantallaBienvenida(
+            paso = pasoBienvenida,
+            linea = estadoLinea.linea,
+            renglones = when (pasoBienvenida) {
+                1 -> estado.cuentasDeDinero.map { RenglonBienvenida(it.cuenta.nombre, it.saldo) }
+                2 -> fijos.map { RenglonBienvenida(it.nombre, it.montoEstimado, it.clase) }
+                else -> estadoTarjetas.tarjetas.map { RenglonBienvenida(it.tarjeta.cuenta.nombre, it.deuda, apagado = true) }
+            },
+            // Un chip ya usado desaparece: evita agregar dos veces la renta.
+            sugerencias = SugerenciaFijo.entries.filter { sugerencia ->
+                val nombre = stringResource(sugerencia.nombre)
+                fijos.none { it.nombre.equals(nombre, ignoreCase = true) }
+            },
+            acciones = AccionesBienvenida(
+                saldoEfectivo = estado.cuentasDeDinero.firstOrNull()?.let { { viewModel.abrirEditarCuenta(it) } },
+                agregarDebito = viewModel::abrirNuevaCuenta,
+                agregarFijo = { sugerencia ->
+                    if (sugerencia == null) {
+                        recurrentesViewModel.abrirNuevo()
+                    } else {
+                        recurrentesViewModel.abrirNuevo(sugerencia.clase, recursos.getString(sugerencia.nombre), sugerencia.frecuencia)
+                    }
+                },
+                agregarTarjeta = tarjetasViewModel::abrirNuevaTarjeta,
+                anterior = { if (pasoBienvenida > 1) pasoBienvenida-- else terminarBienvenida() },
+                siguiente = { if (pasoBienvenida < 3) pasoBienvenida++ else terminarBienvenida() },
+                saltar = terminarBienvenida,
+            ),
+        )
+    }
+
     nuevoRecurrente?.let { actual ->
         DialogoNuevoRecurrente(
             nuevo = actual,
@@ -484,7 +535,8 @@ fun PantallaMovimientos(
             onCancelarArchivar = viewModel::cancelarArchivarCuenta,
             onArchivar = viewModel::archivarCuenta,
             puedeArchivar = actual.editando?.let { viewModel.puedeArchivar(it.cuenta) } ?: true,
-            onVerMovimientos = actual.editando?.let { { viewModel.verMovimientosDe(it.cuenta.id) } },
+            // Durante la bienvenida la lista está tapada: filtrarla desde aquí no se vería.
+            onVerMovimientos = actual.editando?.takeIf { pasoBienvenida !in 1..3 }?.let { { viewModel.verMovimientosDe(it.cuenta.id) } },
             onGuardar = {
                 viewModel.guardarNuevaCuenta { cuentaId ->
                     tarjetasViewModel.seleccionarCuentaPago(cuentaId)
@@ -492,35 +544,6 @@ fun PantallaMovimientos(
                 }
             },
             onCerrar = viewModel::cerrarNuevaCuenta,
-        )
-    }
-
-    // Bienvenida del Día 1: una sola vez y solo con el historial vacío (quien actualiza no la ve).
-    val contexto = LocalContext.current
-    val privacidad = remember { PreferenciasPrivacidad(contexto) }
-    var pasoBienvenida by remember { mutableIntStateOf(0) }
-    LaunchedEffect(estado.cargando) {
-        if (!estado.cargando && pasoBienvenida == 0) {
-            pasoBienvenida = if (!privacidad.bienvenidaVista && estado.dias.isEmpty()) 1 else -1
-        }
-    }
-    val terminarBienvenida = {
-        privacidad.bienvenidaVista = true
-        pasoBienvenida = -1
-    }
-    // Mientras el diálogo de un paso está abierto, la bienvenida espera debajo.
-    if (pasoBienvenida in 1..3 && nuevaCuenta == null && nuevoRecurrente == null && nuevaTarjeta == null) {
-        DialogoBienvenida(
-            paso = pasoBienvenida,
-            cuentas = estado.cuentasDeDinero,
-            acciones = AccionesBienvenida(
-                saldoEfectivo = estado.cuentasDeDinero.firstOrNull()?.let { { viewModel.abrirEditarCuenta(it) } },
-                agregarDebito = viewModel::abrirNuevaCuenta,
-                agregarIngresoFijo = { recurrentesViewModel.abrirNuevo(ClaseRegistro.INGRESO) },
-                agregarTarjeta = tarjetasViewModel::abrirNuevaTarjeta,
-                siguiente = { if (pasoBienvenida < 3) pasoBienvenida++ else terminarBienvenida() },
-                saltar = terminarBienvenida,
-            ),
         )
     }
 
@@ -617,6 +640,10 @@ fun ContenidoMovimientos(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
+                // Centrada y a 480 dp en pantallas anchas, como las demás pestañas.
+                .wrapContentWidth(Alignment.CenterHorizontally)
+                .widthIn(max = 480.dp)
+                .fillMaxWidth()
                 .consumeWindowInsets(margenes),
             // Espacio extra abajo para que el botón flotante y la barra inferior no tapen el último movimiento.
             contentPadding = PaddingValues(

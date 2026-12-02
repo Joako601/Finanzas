@@ -1,9 +1,16 @@
 package io.github.joako601.finanzas.ui.perfil
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import android.content.ClipData
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Icon
 import androidx.annotation.DrawableRes
+import io.github.joako601.finanzas.ui.componentes.HojaFormulario
 import io.github.joako601.finanzas.ui.componentes.BotonSecundario
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -13,18 +20,15 @@ import android.content.Intent
 import android.util.Log
 import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
@@ -37,11 +41,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -61,7 +63,7 @@ import io.github.joako601.finanzas.R
 import io.github.joako601.finanzas.recordatorios.dispararProgramadorAvisos
 import io.github.joako601.finanzas.recordatorios.abrirAjustesDeAvisos
 import io.github.joako601.finanzas.ui.tarjetas.recordarAvisos
-import io.github.joako601.finanzas.ui.componentes.SelectorSegmentadoSeda
+import io.github.joako601.finanzas.nube.componentes.SelectorSegmentadoSeda
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.material3.FilterChip
 import io.github.joako601.finanzas.ui.componentes.iconosPorNombre
@@ -74,10 +76,8 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.clickable
@@ -372,59 +372,49 @@ private fun DialogoCategoria(
     onGuardar: () -> Unit,
     onCerrar: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = { if (!editor.guardando) onCerrar() },
-        title = {
-            Text(
-                stringResource(
-                    when {
-                        editor.editando != null -> R.string.categorias_editar
-                        editor.tipo == TipoCuenta.GASTO -> R.string.categorias_nueva_gasto
-                        else -> R.string.categorias_nueva_ingreso
-                    },
-                ),
-            )
-        },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Campo(
-                    valor = editor.nombre,
-                    onCambio = { texto -> onCambio { copy(nombre = texto.take(Cuenta.LARGO_MAXIMO_NOMBRE)) } },
-                    etiqueta = stringResource(R.string.categorias_nombre),
-                    error = when (editor.error) {
-                        ErrorCategoria.NOMBRE_VACIO -> stringResource(R.string.error_nombre_vacio)
-                        ErrorCategoria.NOMBRE_REPETIDO -> stringResource(R.string.categorias_error_repetida)
-                        null -> null
-                    },
-                    teclado = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-                )
-                Text(stringResource(R.string.categorias_icono), style = MaterialTheme.typography.labelLarge)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    iconosElegibles.forEach { (clave, icono) ->
-                        val elegido = (editor.icono ?: claveDeIconoPorNombre(editor.editando?.nombre)) == clave
-                        val nombre = nombreDeIcono(clave)
-                        Box(
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clip(CircleShape)
-                                .then(if (elegido) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CircleShape) else Modifier)
-                                .selectable(selected = elegido, role = Role.RadioButton) { onCambio { copy(icono = clave) } }
-                                .semantics { contentDescription = nombre },
-                            contentAlignment = Alignment.Center,
-                        ) { IconoEnCirculo(icono, tamano = 36.dp) }
-                    }
-                }
-                PalabrasDeCategoria(editor, onCambio, onAgregarPalabra, onQuitarPalabra)
-                if (editor.errorAlGuardar) Text(stringResource(R.string.error_al_guardar), color = MaterialTheme.colorScheme.error)
+    HojaFormulario(
+        titulo = stringResource(
+            when {
+                editor.editando != null -> R.string.categorias_editar
+                editor.tipo == TipoCuenta.GASTO -> R.string.categorias_nueva_gasto
+                else -> R.string.categorias_nueva_ingreso
+            },
+        ),
+        textoAccion = stringResource(if (editor.editando != null) R.string.guardar else R.string.crear),
+        onAccion = onGuardar,
+        onCerrar = onCerrar,
+        trabajando = editor.guardando,
+    ) {
+        Campo(
+            valor = editor.nombre,
+            onCambio = { texto -> onCambio { copy(nombre = texto.take(Cuenta.LARGO_MAXIMO_NOMBRE)) } },
+            etiqueta = stringResource(R.string.categorias_nombre),
+            error = when (editor.error) {
+                ErrorCategoria.NOMBRE_VACIO -> stringResource(R.string.error_nombre_vacio)
+                ErrorCategoria.NOMBRE_REPETIDO -> stringResource(R.string.categorias_error_repetida)
+                null -> null
+            },
+            teclado = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+        )
+        Text(stringResource(R.string.categorias_icono), style = MaterialTheme.typography.labelLarge)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            iconosElegibles.forEach { (clave, icono) ->
+                val elegido = (editor.icono ?: claveDeIconoPorNombre(editor.editando?.nombre)) == clave
+                val nombre = nombreDeIcono(clave)
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .then(if (elegido) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CircleShape) else Modifier)
+                        .selectable(selected = elegido, role = Role.RadioButton) { onCambio { copy(icono = clave) } }
+                        .semantics { contentDescription = nombre },
+                    contentAlignment = Alignment.Center,
+                ) { IconoEnCirculo(icono, tamano = 36.dp) }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onGuardar, enabled = !editor.guardando) {
-                Text(stringResource(if (editor.editando != null) R.string.guardar else R.string.crear))
-            }
-        },
-        dismissButton = { TextButton(onClick = onCerrar, enabled = !editor.guardando) { Text(stringResource(R.string.cancelar)) } },
-    )
+        }
+        PalabrasDeCategoria(editor, onCambio, onAgregarPalabra, onQuitarPalabra)
+        if (editor.errorAlGuardar) Text(stringResource(R.string.error_al_guardar), color = MaterialTheme.colorScheme.error)
+    }
 }
 
 /**
@@ -662,9 +652,9 @@ private fun SelectorHora(opciones: List<Int>, elegida: Int, onElegir: (Int) -> U
     }
 }
 
-/** Acerca de Kren: cómo se calcula el Disponible real, la privacidad local y la versión. */
+/** Acerca de Kren: cómo se calcula el Disponible real, la privacidad local, la versión y el UID. */
 @Composable
-internal fun ContenidoAcerca() {
+internal fun ContenidoAcerca(uid: String? = null) {
     val contexto = LocalContext.current
     val version = remember { contexto.packageManager.getPackageInfo(contexto.packageName, 0).versionName.orEmpty() }
     Encabezado(R.string.acerca_disponible_titulo)
@@ -682,6 +672,34 @@ internal fun ContenidoAcerca() {
         style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+    if (!uid.isNullOrBlank()) FilaUid(uid)
+}
+
+/** Identificador de la cuenta para soporte: se puede seleccionar o copiar con un toque. */
+@Composable
+private fun FilaUid(uid: String) {
+    val portapapeles = LocalClipboard.current
+    val alcance = rememberCoroutineScope()
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                stringResource(R.string.perfil_gafete_uid),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            SelectionContainer {
+                Text(
+                    uid,
+                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        TextButton(
+            onClick = { alcance.launch { portapapeles.setClipEntry(ClipEntry(ClipData.newPlainText("UID", uid))) } },
+            modifier = Modifier.heightIn(min = 48.dp),
+        ) { Text(stringResource(R.string.copiar_uid)) }
+    }
 }
 
 @Composable

@@ -17,6 +17,9 @@ las versiones siguen [Versionado Semántico 2.0.0](https://semver.org/lang/es/).
 - Palabras para el dictado en cada categoría (Perfil → Categorías): la app sugiere unas
   ("uber" → Transporte) y se pueden quitar o agregar propias.
 - Mercado → Catálogo: búsqueda por voz ("tarjetas de crédito sin anualidad").
+- Bienvenida del Día 1 a pantalla completa: el Disponible real queda arriba y cambia con cada
+  cuenta, pago fijo o tarjeta que se guarda. En pagos fijos, "Quincena", "Renta", "CFE" e
+  "Internet" abren la hoja ya con nombre y frecuencia.
 
 ### Cambiado
 
@@ -25,6 +28,12 @@ las versiones siguen [Versionado Semántico 2.0.0](https://semver.org/lang/es/).
 - El bloqueo pide la huella o el PIN en una hoja encima del logo, sin salir de Kren; el punto
   verde respira mientras espera.
 - Atrás predictivo de Android 14 en adelante.
+- Pago y alta de tarjeta, estado de cuenta, pagos fijos, transferencias y categorías se
+  capturan en una hoja inferior con Guardar fijo sobre el teclado; los diálogos quedan solo para
+  confirmar algo que borra o archiva.
+- Las 5 pestañas tienen el mismo encabezado y ancho máximo; Mercado usa el selector deslizante
+  de la app y botones con el mismo contorno. Un botón principal deshabilitado se ve gris claro
+  con texto oscuro. El UID de la cuenta pasa de Perfil a Acerca de, con botón para copiarlo.
 - Inicio: el botón "Registrar" es ahora un círculo con +. Si el teléfono puede dictar sin red,
   ofrece "Por voz" (la hoja abre escuchando) o "Escribir"; si no, abre la hoja directo.
 - Permiso `RECORD_AUDIO` en las dos distribuciones, pedido solo al tocar el micrófono.

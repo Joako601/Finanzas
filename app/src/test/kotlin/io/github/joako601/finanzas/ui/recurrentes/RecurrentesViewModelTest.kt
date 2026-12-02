@@ -141,6 +141,22 @@ class RecurrentesViewModelTest {
     }
 
     @Test
+    fun una_sugerencia_de_la_bienvenida_prellena_nombre_y_frecuencia() = runTest {
+        val vm = viewModel()
+        cargar(vm)
+        vm.abrirNuevo(ClaseRegistro.GASTO, nombre = "CFE", frecuencia = Frecuencia.BIMESTRAL)
+
+        assertEquals("CFE", vm.nuevo.value?.nombre)
+        assertEquals(Frecuencia.BIMESTRAL, vm.nuevo.value?.frecuencia)
+        assertEquals(ClaseRegistro.GASTO, vm.nuevo.value?.clase)
+
+        // Sin sugerencia sigue igual: un ingreso nace quincenal y sin nombre.
+        vm.abrirNuevo(ClaseRegistro.INGRESO)
+        assertEquals("", vm.nuevo.value?.nombre)
+        assertEquals(Frecuencia.QUINCENAL, vm.nuevo.value?.frecuencia)
+    }
+
+    @Test
     fun cambiar_de_pago_a_ingreso_borra_la_categoria_elegida() = runTest {
         val vm = viewModel()
         cargar(vm)

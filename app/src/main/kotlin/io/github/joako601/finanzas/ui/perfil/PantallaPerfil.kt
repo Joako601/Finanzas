@@ -1,5 +1,7 @@
 package io.github.joako601.finanzas.ui.perfil
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -14,7 +16,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -46,10 +47,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -254,7 +253,7 @@ fun PantallaPerfil(
                 estado = estado,
                 onVolver = volver,
                 margenInferiorExtra = margenInferiorExtra,
-            ) { ContenidoAcerca() }
+            ) { ContenidoAcerca(uid = cuenta.uid) }
 
             SubpantallaPerfil.EXPORTAR -> Subpantalla(
                 titulo = stringResource(R.string.exportar_csv),
@@ -295,6 +294,7 @@ fun PantallaPerfil(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RaizPerfil(
     cuenta: CuentaPerfil,
@@ -305,7 +305,20 @@ private fun RaizPerfil(
 ) {
     val avisos = recordarAvisos()
 
-    Scaffold(containerColor = MaterialTheme.colorScheme.background) { margenes ->
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = stringResource(R.string.nav_perfil),
+                        style = MaterialTheme.typography.headlineSmall,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                },
+            )
+        },
+    ) { margenes ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -321,17 +334,10 @@ private fun RaizPerfil(
                     .padding(
                         start = 20.dp,
                         end = 20.dp,
-                        top = 32.dp,
+                        top = 12.dp,
                         bottom = margenes.calculateBottomPadding() + margenInferiorExtra + 28.dp,
                     ),
             ) {
-                Text(
-                    text = stringResource(R.string.nav_perfil),
-                    style = MaterialTheme.typography.headlineLarge,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Spacer(Modifier.height(24.dp))
-
                 EncabezadoPerfil(cuenta)
                 if (cuenta.conSesion) {
                     GafeteCuenta(cuenta)
@@ -506,17 +512,14 @@ private fun EncabezadoPerfil(cuenta: CuentaPerfil) {
 }
 
 /**
- * Gafete de la cuenta nube: correo, UID y fecha de alta en Firebase. El UID se puede
- * seleccionar para copiarlo; cerrar sesión vive en la lista de ajustes de abajo.
+ * Gafete de la cuenta nube: correo y fecha de alta en Firebase. El UID vive en "Acerca de"
+ * (solo hace falta para soporte); cerrar sesión vive en la lista de ajustes de abajo.
  */
 @Composable
 private fun GafeteCuenta(cuenta: CuentaPerfil) {
     TarjetaFinanzas(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             DatoGafete(stringResource(R.string.perfil_gafete_correo), cuenta.correo.orEmpty())
-            SelectionContainer {
-                DatoGafete(stringResource(R.string.perfil_gafete_uid), cuenta.uid.orEmpty())
-            }
             cuenta.creadaEnMs?.let { ms ->
                 DatoGafete(stringResource(R.string.perfil_gafete_desde), formatoFechaLarga(ms))
             }
