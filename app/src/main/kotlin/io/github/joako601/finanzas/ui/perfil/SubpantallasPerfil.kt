@@ -3,6 +3,8 @@ package io.github.joako601.finanzas.ui.perfil
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Icon
+import androidx.annotation.DrawableRes
+import io.github.joako601.finanzas.ui.componentes.BotonSecundario
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.ui.res.painterResource
@@ -53,6 +55,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.joako601.finanzas.ETIQUETA_LOG
 import io.github.joako601.finanzas.FinanzasApp
+import io.github.joako601.finanzas.core.domain.aviso.LectorAvisos
 import io.github.joako601.finanzas.MainActivity
 import io.github.joako601.finanzas.R
 import io.github.joako601.finanzas.recordatorios.dispararProgramadorAvisos
@@ -91,7 +94,7 @@ import kotlinx.coroutines.launch
 
 /** Privacidad y seguridad: modo discreto, pantalla segura, bloqueo y borrar los datos locales. */
 @Composable
-internal fun ContenidoPrivacidad() {
+internal fun ContenidoPrivacidad(onLecturaBancos: () -> Unit = {}) {
     val contexto = LocalContext.current
     val actividad = LocalActivity.current
     val alcance = rememberCoroutineScope()
@@ -106,8 +109,11 @@ internal fun ContenidoPrivacidad() {
     fun aplicarSegura() {
         actividad?.window?.let { ventana -> aplicarPantallaSegura(ventana, recientes || (bloqueo && seguro)) }
     }
+    val lectura = remember { (contexto.applicationContext as FinanzasApp).contenedor.preferenciasLectura }
+    var accesoLectura by remember { mutableStateOf(lectura.accesoConcedido()) }
     LifecycleResumeEffect(Unit) {
         seguro = dispositivoSeguro(contexto)
+        accesoLectura = lectura.accesoConcedido()
         aplicarSegura()
         onPauseOrDispose {}
     }
@@ -137,6 +143,13 @@ internal fun ContenidoPrivacidad() {
         aplicarSegura()
     }
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    FilaAjuste(
+        icono = R.drawable.ic_banco,
+        titulo = stringResource(R.string.lectura_bancos_titulo),
+        estado = stringResource(if (accesoLectura) R.string.lectura_bancos_insignia_activa else R.string.lectura_bancos_insignia_inactiva),
+        colorEstado = if (accesoLectura) TemaFinanzas.colores.ingreso else MaterialTheme.colorScheme.onSurfaceVariant,
+        onClick = onLecturaBancos,
+    )
     Text(
         stringResource(R.string.privacidad_borrar_texto),
         style = MaterialTheme.typography.bodySmall,
@@ -547,6 +560,93 @@ internal fun ContenidoAvisos() {
         preferencias.horaNoche = it
         dispararProgramadorAvisos(contexto)
     }
+
+}
+
+/**
+ * Apartado de Privacidad: leer los avisos de los bancos. Estado del acceso (se concede en los
+ * ajustes de Android), qué guarda Kren y qué apps se leen. Nu siempre; las demás que han
+ * avisado se pueden activar, sin verificar.
+ */
+@Composable
+internal fun ContenidoLecturaBancos() {
+    val contexto = LocalContext.current
+    val lectura = remember { (contexto.applicationContext as FinanzasApp).contenedor.preferenciasLectura }
+    var concedido by remember { mutableStateOf(lectura.accesoConcedido()) }
+    LifecycleResumeEffect(Unit) {
+        concedido = lectura.accesoConcedido()
+        onPauseOrDispose { }
+    }
+    val apps by lectura.apps.collectAsStateWithLifecycle()
+
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        IconoEnCirculo(R.drawable.ic_banco, tamano = 48.dp)
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.lectura_bancos_encabezado), style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(if (concedido) R.string.lectura_bancos_activa else R.string.lectura_bancos_sin_acceso),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (concedido) TemaFinanzas.colores.ingreso else TemaFinanzas.colores.aviso,
+            )
+        }
+    }
+    Text(
+        stringResource(R.string.lectura_bancos_explicacion),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    if (concedido) {
+        BotonSecundario(texto = stringResource(R.string.lectura_bancos_quitar_acceso), onClick = { contexto.startActivity(lectura.intentAcceso()) })
+    } else {
+        BotonPrincipal(texto = stringResource(R.string.lectura_bancos_dar_acceso), onClick = { contexto.startActivity(lectura.intentAcceso()) })
+    }
+
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    Encabezado(R.string.lectura_bancos_que_guarda)
+    PuntoLectura(R.drawable.ic_candado, R.string.lectura_bancos_punto_datos)
+    PuntoLectura(R.drawable.ic_ojo_tachado, R.string.lectura_bancos_punto_texto)
+    PuntoLectura(R.drawable.ic_escribir, R.string.lectura_bancos_punto_confirmar)
+
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    Encabezado(R.string.lectura_bancos_apps)
+    Text(
+        stringResource(R.string.lectura_bancos_apps_ayuda),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    apps.forEach { app ->
+        if (app.paquete == LectorAvisos.PAQUETE_NU) {
+            // Nu siempre se lee: en lugar de interruptor, la insignia de verificado.
+            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(app.nombre, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Insignia(stringResource(R.string.lectura_bancos_verificado), TemaFinanzas.colores.ingreso)
+            }
+        } else {
+            FilaInterruptor(
+                titulo = app.nombre,
+                texto = stringResource(R.string.lectura_bancos_sin_verificar),
+                activo = app.leida,
+                onCambiar = { lectura.cambiarLectura(app.paquete, it) },
+            )
+        }
+    }
+    if (apps.size == 1) {
+        Text(
+            stringResource(R.string.lectura_bancos_sin_apps),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun PuntoLectura(@DrawableRes icono: Int, @StringRes texto: Int) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(painterResource(icono), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(12.dp))
+        Text(stringResource(texto), style = MaterialTheme.typography.bodyMedium)
+    }
 }
 
 @Composable
@@ -589,11 +689,20 @@ private fun Encabezado(@StringRes texto: Int) {
     Text(stringResource(texto), style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
 }
 
-/** Toda la fila es el interruptor (≥ 56 dp), como en Ajustes de Android. */
 @Composable
 private fun FilaInterruptor(
     @StringRes titulo: Int,
     @StringRes texto: Int,
+    activo: Boolean,
+    habilitado: Boolean = true,
+    onCambiar: (Boolean) -> Unit,
+) = FilaInterruptor(stringResource(titulo), stringResource(texto), activo, habilitado, onCambiar)
+
+/** Toda la fila es el interruptor (≥ 56 dp), como en Ajustes de Android. */
+@Composable
+private fun FilaInterruptor(
+    titulo: String,
+    texto: String,
     activo: Boolean,
     habilitado: Boolean = true,
     onCambiar: (Boolean) -> Unit,
@@ -606,9 +715,9 @@ private fun FilaInterruptor(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(stringResource(titulo), style = MaterialTheme.typography.bodyLarge)
+            Text(titulo, style = MaterialTheme.typography.bodyLarge)
             Text(
-                stringResource(texto),
+                texto,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

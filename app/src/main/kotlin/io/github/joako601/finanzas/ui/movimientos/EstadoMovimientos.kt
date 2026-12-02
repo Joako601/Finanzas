@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.Flow
 import io.github.joako601.finanzas.core.domain.metas.TopeCategoria
+import io.github.joako601.finanzas.core.domain.aviso.AvisoPendiente
 import io.github.joako601.finanzas.core.domain.voz.MovimientoDictado
 import io.github.joako601.finanzas.core.domain.voz.interpretarMovimiento
 import kotlinx.coroutines.flow.SharingStarted
@@ -196,6 +197,8 @@ data class Captura(
     val archivadas: List<Cuenta> = emptyList(),
     /** Plazo a meses sin intereses; solo cuenta en un gasto con tarjeta (D-022). */
     val meses: Int? = null,
+    /** Sugerencia de un aviso bancario que se está confirmando; al guardar se quita de pendientes. */
+    val aviso: AvisoPendiente? = null,
 )
 
 /** Diálogo de transferencia entre cuentas propias abierto. */

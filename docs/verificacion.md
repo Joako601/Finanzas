@@ -198,3 +198,4 @@ Instalada `1.0.0-nube-debug` en el S24 FE. Respaldo previo en
 `evidencia/privado/respaldo-nube-mercado-f6-20261126-213537` (10 tablas); base idéntica tras
 instalar. Sin pruebas instrumentadas ni capturas. Con el catálogo de ejemplo el comparador no
 aparece (solo compara tarjetas verificadas).
+| 2026-12-02 | Captura automática desde los avisos del banco (D-027): base versión 8 con `aviso_pendiente`, servicio de lectura, tarjeta en Inicio y sección en Perfil → Avisos | S24 FE | `check` en verde; 12 pruebas del lector y 28 del ViewModel en la JVM; `:core:data` 49/49 en el teléfono (migración 7→8 incluida); instalada encima con respaldo, integridad ok y las 10 tablas con las mismas filas; sin crash. Pendiente: el autor concede el acceso y prueba con una compra real de Nu | Claude |

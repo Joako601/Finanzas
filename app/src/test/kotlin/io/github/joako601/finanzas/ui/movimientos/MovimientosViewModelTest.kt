@@ -1,5 +1,12 @@
 package io.github.joako601.finanzas.ui.movimientos
 
+import io.github.joako601.finanzas.core.domain.aviso.AvisoBancario
+import io.github.joako601.finanzas.core.domain.aviso.AvisoPendiente
+import io.github.joako601.finanzas.core.domain.aviso.LectorAvisos
+import io.github.joako601.finanzas.core.domain.aviso.RepositorioAvisos
+import io.github.joako601.finanzas.lectura.CuentasPorBanco
+import kotlinx.datetime.LocalDateTime
+import kotlinx.coroutines.flow.update
 import io.github.joako601.finanzas.ui.perfil.CategoriasViewModel
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
 import io.github.joako601.finanzas.core.domain.libro.ClaseMovimiento
@@ -181,6 +188,48 @@ class MovimientosViewModelTest {
         assertTrue(vm.captura.value!!.porVoz)
         vm.abrirCaptura()
         assertFalse(vm.captura.value!!.porVoz)
+    }
+
+    @Test
+    fun un_aviso_del_banco_llena_la_hoja_y_al_guardarlo_se_quita_y_recuerda_la_cuenta() = runTest {
+        val compra = AvisoPendiente(
+            id = 7,
+            paquete = LectorAvisos.PAQUETE_NU,
+            aviso = AvisoBancario(
+                ClaseRegistro.GASTO,
+                Dinero.pesos(114),
+                detalle = "TACOS EL GUERO",
+                fecha = LocalDateTime(2026, 11, 17, 14, 17),
+                verificado = true,
+            ),
+            recibidoMillis = 0,
+        )
+        val avisos = AvisosEnMemoria(listOf(compra))
+        val cuentasPorBanco = CuentasPorBanco.EnMemoria()
+        val vm = MovimientosViewModel(
+            libro, ServicioLibro(libro), fechaDeHoy = { hoy }, palabrasDictado = palabras,
+            avisosBancarios = avisos, cuentasPorBanco = cuentasPorBanco,
+        )
+        backgroundScope.launch { vm.estado.collect {} }
+        vm.estado.first { !it.cargando }
+
+        vm.revisarAviso(compra)
+        val c = vm.captura.value!!
+        assertEquals("114", c.montoTexto)
+        assertEquals(comida.id, c.categoriaId)
+        assertEquals(LocalDate(2026, 11, 17), c.fecha)
+        assertEquals("TACOS EL GUERO", c.nota)
+        assertTrue(libro.observarMovimientos().first().isEmpty())
+
+        vm.elegirCuenta(debito.id)
+        vm.guardarCaptura()
+        assertEquals(1, libro.observarMovimientos().first().size)
+        assertTrue(avisos.observarPendientes().first().isEmpty())
+        assertEquals(debito.id, cuentasPorBanco.de(LectorAvisos.PAQUETE_NU))
+
+        // La siguiente sugerencia de Nu ya llega con esa cuenta.
+        vm.revisarAviso(compra.copy(id = 8))
+        assertEquals(debito.id, vm.captura.value!!.cuentaId)
     }
 
     @Test
@@ -540,4 +589,11 @@ private class LibroEnMemoria(cuentas: List<Cuenta>) : RepositorioLibro {
     }
     override suspend fun cuentaDeSaldosIniciales(): Cuenta = capital
     override suspend fun <T> enTransaccion(bloque: suspend () -> T): T = bloque()
+}
+
+private class AvisosEnMemoria(iniciales: List<AvisoPendiente>) : RepositorioAvisos {
+    private val lista = MutableStateFlow(iniciales)
+    override fun observarPendientes(): Flow<List<AvisoPendiente>> = lista
+    override suspend fun agregar(clave: String, paquete: String, aviso: AvisoBancario, recibidoMillis: Long) = Unit
+    override suspend fun quitar(id: Long) = lista.update { l -> l.filterNot { it.id == id } }
 }

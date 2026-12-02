@@ -3,6 +3,8 @@ package io.github.joako601.finanzas
 import android.content.Context
 import android.util.Log
 import io.github.joako601.finanzas.core.data.Datos
+import io.github.joako601.finanzas.core.domain.aviso.RepositorioAvisos
+import io.github.joako601.finanzas.lectura.PreferenciasLectura
 import io.github.joako601.finanzas.core.data.respaldo.Respaldo
 import io.github.joako601.finanzas.core.domain.libro.Movimiento
 import io.github.joako601.finanzas.core.domain.libro.RepositorioLibro
@@ -86,6 +88,10 @@ class Contenedor(context: Context) {
 
     val repositorioRecordatorios: RepositorioRecordatorios = datos.repositorioRecordatorios
     val avisos: Avisos = Avisos(context.applicationContext)
+
+    /** Movimientos sugeridos por avisos bancarios y qué apps se leen. */
+    val repositorioAvisos: RepositorioAvisos = datos.repositorioAvisos
+    val preferenciasLectura: PreferenciasLectura = PreferenciasLectura(context.applicationContext)
 
     /** Días inhábiles y CETES desde Mercado; vacíos sin sesión ni datos. */
     val datosPublicos: StateFlow<DatosPublicos> = fuenteDatosPublicos(context.applicationContext, alcance)

@@ -253,6 +253,38 @@
         <item quantity="many">Faltan %d días para la fecha límite. Así no generas intereses.</item>
         <item quantity="other">Faltan %d días para la fecha límite. Así no generas intereses.</item>
     </plurals>
+    <!-- Movimientos sugeridos por avisos de bancos -->
+    <string name="lectura_bancos_titulo">Leer avisos de bancos</string>
+    <string name="lectura_bancos_encabezado">Registro desde tus avisos</string>
+    <string name="lectura_bancos_insignia_activa">Activa</string>
+    <string name="lectura_bancos_insignia_inactiva">Desactivada</string>
+    <string name="lectura_bancos_activa">Activa · leyendo tus avisos</string>
+    <string name="lectura_bancos_sin_acceso">Sin acceso a notificaciones</string>
+    <string name="lectura_bancos_explicacion">Cuando tu banco te avisa de una compra o transferencia, Kren te la deja lista en Inicio para que la confirmes con un toque.</string>
+    <string name="lectura_bancos_quitar_acceso">Cambiar acceso en Ajustes</string>
+    <string name="lectura_bancos_que_guarda">Qué guarda Kren</string>
+    <string name="lectura_bancos_punto_datos">Solo el monto, el comercio y la fecha</string>
+    <string name="lectura_bancos_punto_texto">Nunca el texto del aviso ni el de otras apps</string>
+    <string name="lectura_bancos_punto_confirmar">Nada se registra sin que lo confirmes</string>
+    <string name="lectura_bancos_apps">Bancos</string>
+    <string name="lectura_bancos_apps_ayuda">Nu se lee siempre. Abajo aparecen otras apps que te han mandado avisos con montos; si activas una, sus sugerencias llegan marcadas para que las revises.</string>
+    <string name="lectura_bancos_sin_apps">Cuando otra app te mande un aviso con un monto, aparecerá aquí para que decidas si leerla.</string>
+    <string name="lectura_bancos_verificado">Verificado</string>
+    <string name="lectura_bancos_sin_verificar">Sin verificar</string>
+    <string name="lectura_bancos_dar_acceso">Dar acceso a notificaciones</string>
+    <plurals name="avisos_bancos_titulo">
+        <item quantity="one">%d movimiento por confirmar</item>
+        <item quantity="other">%d movimientos por confirmar</item>
+    </plurals>
+    <plurals name="avisos_bancos_mas">
+        <item quantity="one">y %d más</item>
+        <item quantity="other">y %d más</item>
+    </plurals>
+    <string name="avisos_bancos_pago">Pago</string>
+    <string name="avisos_bancos_recibido">Dinero recibido</string>
+    <string name="avisos_bancos_sin_verificar">sin verificar</string>
+    <string name="avisos_bancos_revisar">Revisar y guardar</string>
+    <string name="avisos_bancos_descartar">Descartar</string>
     <string name="activar_avisos_titulo">Activa los avisos</string>
     <string name="activar_avisos_texto">Te avisamos antes de tus fechas límite de tarjeta y de tus pagos fijos para que no se te pase ninguno.</string>
     <string name="activar_avisos_boton">Activar avisos</string>

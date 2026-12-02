@@ -855,6 +855,50 @@ la revisión y la guardia de `:core:*` lo cubren. Se verifica con
 
 ---
 
+## D-027 Captura automática desde los avisos del banco
+
+**Fecha:** 2026-12-02
+
+**Contexto:** el registrador de la fase 0 juntó 35 avisos reales en 12 días (2026-11-20 a
+2026-12-02) sin que el ahorro de batería cortara el servicio. El autor confirmó que todos
+sus movimientos llegaron como aviso. Por banco:
+- **Nu:** compras, transferencias recibidas y enviadas, todas en el canal
+  `NUBANK_NOTIFICATION_CHANNEL_TRANSACTION_UPDATES` con texto fijo. Las promociones van por
+  otros canales. Hay resúmenes de grupo sin texto. Una compra se avisó una hora después,
+  pero el texto trae la fecha y hora de la compra.
+- **Mercado Pago:** la cuenta del autor es argentina (montos `$ 200.000`); promociones y
+  depósitos llegan por el mismo canal.
+- **BBVA:** no está instalada en el teléfono; sin datos.
+- No hubo rechazos ni devoluciones, así que no se conoce su formato.
+
+**Decisión:**
+- `LectorAvisos` (`:core:domain`) convierte un aviso en `AvisoBancario`. Nu se lee con los
+  formatos verificados y solo en su canal de movimientos; un texto que no cuadra no se
+  adivina. Cualquier otra app que el usuario active se lee de forma genérica, **sin
+  verificar**: pide un monto en formato mexicano y una palabra de movimiento, y descarta
+  promociones, rechazos y códigos.
+- `ServicioLecturaBancos` (`NotificationListenerService`) guarda la sugerencia en la tabla
+  `aviso_pendiente` (base versión 8, migración automática). Del aviso solo se guardan monto,
+  comercio, fecha y si está verificado, nunca el texto. De las apps que no se leen solo se
+  recuerda el nombre, y solo si su aviso menciona un monto en pesos, para poder activarlas
+  en Perfil → Privacidad → Leer avisos de bancos. Nu aparece siempre.
+- Nada entra al libro sin confirmar: Inicio muestra los pendientes; tocar uno abre la hoja
+  de registro llena (categoría adivinada por el comercio con el mismo intérprete de la voz)
+  y la ✕ lo descarta. La cuenta con que se guarda se recuerda para ese banco.
+- Kren no manda una notificación propia por cada sugerencia: el banco ya avisó.
+
+**Descartado:** guardar el movimiento directo (un error en el formato ensuciaría el libro);
+una lista fija de paquetes de bancos mexicanos (nombres sin verificar; el usuario elige de
+las apps que de verdad le mandan avisos); Mercado Pago como banco verificado (la cuenta
+observada no es mexicana).
+
+**Consecuencias:** si Nu cambia su texto, sus avisos dejan de sugerir movimientos, pero no
+se registra nada falso. Rechazos y devoluciones quedan pendientes hasta ver su formato.
+Pruebas: 12 del lector con los avisos reales (nombres cambiados), 1 del ViewModel y la
+migración 7→8.
+
+---
+
 ## Dependencias y su razón
 
 | Dependencia | Para qué | Alternativa descartada |

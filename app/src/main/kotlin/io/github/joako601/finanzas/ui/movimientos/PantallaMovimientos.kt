@@ -184,6 +184,7 @@ fun PantallaMovimientos(
     val nuevaCuenta by viewModel.nuevaCuenta.collectAsStateWithLifecycle()
     val transferencia by viewModel.transferencia.collectAsStateWithLifecycle()
     val avisoGuardado by viewModel.avisoGuardado.collectAsStateWithLifecycle()
+    val avisosPendientes by viewModel.avisosPendientes.collectAsStateWithLifecycle()
     val estadoTarjetas by tarjetasViewModel.estado.collectAsStateWithLifecycle()
     val nuevaTarjeta by tarjetasViewModel.nuevaTarjeta.collectAsStateWithLifecycle()
     val edicionTarjeta by tarjetasViewModel.edicionTarjeta.collectAsStateWithLifecycle()
@@ -219,6 +220,7 @@ fun PantallaMovimientos(
             onAgregarCuenta = viewModel::abrirNuevaCuenta,
             onEditarCuenta = viewModel::abrirEditarCuenta,
             onTransferir = viewModel::abrirTransferencia,
+            avisosBancos = AvisosBancos(avisosPendientes, viewModel::revisarAviso, viewModel::descartarAviso),
             lineaDeTiempo = estadoLinea.linea,
             desgloseMetas = estadoLinea.desgloseMetas,
             onVerLineaDeTiempo = { verLineaDeTiempo = true },
@@ -578,6 +580,7 @@ fun ContenidoMovimientos(
     onRegistrarPorVoz: (() -> Unit)? = null,
     busqueda: Busqueda = Busqueda(),
     onAlternarMontos: () -> Unit = {},
+    avisosBancos: AvisosBancos = AvisosBancos(),
 ) {
     val montosOcultos = LocalMontosOcultos.current
     Scaffold(
@@ -641,6 +644,12 @@ fun ContenidoMovimientos(
                         onTransferir = onTransferir,
                         onVerLineaDeTiempo = onVerLineaDeTiempo,
                     )
+                }
+
+                if (avisosBancos.pendientes.isNotEmpty()) {
+                    item(key = "avisos-bancos", contentType = "avisos-bancos") {
+                        TarjetaAvisosBancos(avisosBancos, Modifier.padding(bottom = 16.dp))
+                    }
                 }
 
                 val tieneRecordatoriosProgramables = estadoTarjetas.tarjetas.isNotEmpty() ||

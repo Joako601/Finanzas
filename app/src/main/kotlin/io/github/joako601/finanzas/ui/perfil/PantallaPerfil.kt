@@ -95,7 +95,7 @@ import kotlinx.datetime.daysUntil
 private const val DIAS_RESPALDO_RECIENTE = 30
 
 /** Pantallas que se abren desde una fila de "Ajustes" del Perfil. */
-enum class SubpantallaPerfil { NINGUNA, CUENTAS, CATEGORIAS, PRIVACIDAD, APARIENCIA, AVISOS, RESPALDO, EXPORTAR, ACERCA }
+enum class SubpantallaPerfil { NINGUNA, CUENTAS, CATEGORIAS, PRIVACIDAD, APARIENCIA, AVISOS, RESPALDO, EXPORTAR, ACERCA, LECTURA_BANCOS }
 
 /**
  * Pestaña 4 ("Perfil"): encabezado con la cuenta (si la hay) y una lista de ajustes a la que
@@ -139,13 +139,14 @@ fun PantallaPerfil(
     LaunchedEffect(subpantalla) { viewModel.limpiarAviso() }
 
     // Registrado después del de ContenedorPrincipal: Atrás cierra primero la subpantalla.
-    BackHandler(enabled = subpantalla != SubpantallaPerfil.NINGUNA) {
-        onSubpantalla(SubpantallaPerfil.NINGUNA)
+    // La lectura de bancos vive dentro de Privacidad: Atrás regresa ahí.
+    val volver = {
+        onSubpantalla(if (subpantalla == SubpantallaPerfil.LECTURA_BANCOS) SubpantallaPerfil.PRIVACIDAD else SubpantallaPerfil.NINGUNA)
     }
+    BackHandler(enabled = subpantalla != SubpantallaPerfil.NINGUNA, onBack = volver)
 
     val sinAnimaciones = rememberAnimacionesDesactivadas()
     val desplazamientoPx = with(LocalDensity.current) { 24.dp.roundToPx() }
-    val volver = { onSubpantalla(SubpantallaPerfil.NINGUNA) }
 
     AnimatedContent(
         targetState = subpantalla,
@@ -239,7 +240,14 @@ fun PantallaPerfil(
                 estado = estado,
                 onVolver = volver,
                 margenInferiorExtra = margenInferiorExtra,
-            ) { ContenidoPrivacidad() }
+            ) { ContenidoPrivacidad(onLecturaBancos = { onSubpantalla(SubpantallaPerfil.LECTURA_BANCOS) }) }
+
+            SubpantallaPerfil.LECTURA_BANCOS -> Subpantalla(
+                titulo = stringResource(R.string.lectura_bancos_titulo),
+                estado = estado,
+                onVolver = volver,
+                margenInferiorExtra = margenInferiorExtra,
+            ) { ContenidoLecturaBancos() }
 
             SubpantallaPerfil.ACERCA -> Subpantalla(
                 titulo = stringResource(R.string.perfil_acerca),
@@ -541,7 +549,7 @@ private fun formatoFechaLarga(epochMs: Long): String =
  * botón (≥ 56 dp), con divisor `outlineVariant` debajo.
  */
 @Composable
-private fun FilaAjuste(
+internal fun FilaAjuste(
     @DrawableRes icono: Int,
     titulo: String,
     onClick: () -> Unit,
@@ -679,7 +687,7 @@ private fun Subpantalla(
  * WCAG AA >= 4.5:1.
  */
 @Composable
-private fun Insignia(texto: String, color: Color) {
+internal fun Insignia(texto: String, color: Color) {
     Surface(
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerLowest,

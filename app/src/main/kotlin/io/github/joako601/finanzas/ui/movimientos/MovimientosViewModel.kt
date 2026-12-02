@@ -42,9 +42,13 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import io.github.joako601.finanzas.core.domain.aviso.AvisoPendiente
+import io.github.joako601.finanzas.core.domain.aviso.RepositorioAvisos
+import io.github.joako601.finanzas.lectura.CuentasPorBanco
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
+import kotlinx.datetime.toKotlinLocalDate
 
 /**
  * ViewModel de la pantalla principal.
@@ -60,7 +64,41 @@ class MovimientosViewModel(
     private val ultimaCuentaUsada: UltimaCuentaUsada = UltimaCuentaUsada.EnMemoria(),
     private val palabrasDictado: PalabrasDictado = PalabrasDictado.EnMemoria(),
     topes: Flow<List<TopeCategoria>> = flowOf(emptyList()),
+    private val avisosBancarios: RepositorioAvisos? = null,
+    private val cuentasPorBanco: CuentasPorBanco = CuentasPorBanco.EnMemoria(),
 ) : ViewModel() {
+
+    /** Movimientos que sugirieron los avisos de los bancos, del más reciente al más viejo. */
+    val avisosPendientes: StateFlow<List<AvisoPendiente>> = avisosBancarios?.observarPendientes()
+        ?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        ?: MutableStateFlow(emptyList())
+
+    /**
+     * Abre la hoja llena con lo que dijo el aviso; el usuario confirma o corrige. La cuenta es
+     * la que se usó la última vez con ese banco; la categoría se adivina por el comercio.
+     */
+    fun revisarAviso(pendiente: AvisoPendiente) {
+        abrirCaptura()
+        val aviso = pendiente.aviso
+        cambiarClase(aviso.clase)
+        cambiarMonto(aviso.monto.textoEditable())
+        val e = estado.value
+        val cuentas = e.cuentasDeDinero.map { it.cuenta.id } + e.tarjetas.map { it.id }
+        cuentasPorBanco.de(pendiente.paquete)?.takeIf { it in cuentas }?.let(::elegirCuenta)
+        aviso.detalle?.let { detalle ->
+            val categorias = if (aviso.clase == ClaseRegistro.GASTO) e.categoriasDeGasto else e.categoriasDeIngreso
+            interpretarMovimiento(detalle, categorias, emptyList(), categorias.associate { it.id to palabrasDictado.de(it.nombre) })
+                .categoriaId?.let(::elegirCategoria)
+            cambiarNota(detalle)
+        }
+        cambiarFecha(aviso.fecha?.date ?: fechaLocal(pendiente.recibidoMillis))
+        _captura.update { it?.copy(aviso = pendiente) }
+    }
+
+    fun descartarAviso(pendiente: AvisoPendiente) {
+        viewModelScope.launch { avisosBancarios?.quitar(pendiente.id) }
+    }
+
 
     val estado: StateFlow<EstadoMovimientos> = combine(
         repositorio.observarCuentas(),
@@ -332,6 +370,10 @@ class MovimientosViewModel(
                     try {
                         guardarOActualizar(resultado.movimiento, actual.editando)
                         ultimaCuenta = actual.cuentaId
+                        actual.aviso?.let { pendiente ->
+                            actual.cuentaId?.let { cuentasPorBanco.guardar(pendiente.paquete, it) }
+                            avisosBancarios?.quitar(pendiente.id)
+                        }
                         _captura.value = null
                         if (actual.editando == null) {
                             secuenciaAviso += 1L
@@ -587,6 +629,8 @@ class MovimientosViewModel(
                     ultimaCuentaUsada = PreferenciaUltimaCuenta(app),
                     palabrasDictado = PreferenciaPalabrasDictado(app),
                     topes = app.contenedor.repositorioMetas.observarTopes(),
+                    avisosBancarios = app.contenedor.repositorioAvisos,
+                    cuentasPorBanco = app.contenedor.preferenciasLectura,
                 )
             }
         }
@@ -601,3 +645,7 @@ internal fun Dinero.textoEditable(): String {
     val centavos = absoluto % 100
     return if (centavos == 0L) "${absoluto / 100}" else "${absoluto / 100}.${centavos.toString().padStart(2, '0')}"
 }
+
+/** Día local de un instante en milisegundos (la hora de un aviso). */
+private fun fechaLocal(millis: Long): LocalDate =
+    java.time.Instant.ofEpochMilli(millis).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toKotlinLocalDate()

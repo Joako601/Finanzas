@@ -66,6 +66,21 @@
         </activity>
 
         <!-- Alarma del siguiente aviso. Solo la invoca nuestra propia PendingIntent. -->
+        <!--
+          Lee los avisos de los bancos (Nu y los que el usuario active) para sugerir
+          movimientos. Solo el sistema puede conectarse a él, y solo si el usuario concede el
+          acceso a notificaciones en los ajustes de Android.
+        -->
+        <service
+            android:name=".lectura.ServicioLecturaBancos"
+            android:exported="false"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
         <receiver
             android:name=".recordatorios.ReceptorAlarma"
             android:exported="false" />
