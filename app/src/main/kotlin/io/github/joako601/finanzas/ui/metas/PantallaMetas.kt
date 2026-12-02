@@ -23,7 +23,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -57,12 +56,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.joako601.finanzas.R
-import io.github.joako601.finanzas.core.domain.libro.MovimientoId
 import io.github.joako601.finanzas.core.domain.libro.Cuenta
 import io.github.joako601.finanzas.core.domain.libro.CuentaId
+import io.github.joako601.finanzas.core.domain.libro.MovimientoId
 import io.github.joako601.finanzas.core.domain.metas.AnalisisTope
 import io.github.joako601.finanzas.core.domain.metas.EstadoRitmoTope
 import io.github.joako601.finanzas.core.domain.metas.ResumenTopesMes
+import io.github.joako601.finanzas.nube.componentes.CargandoKren
 import io.github.joako601.finanzas.ui.componentes.BotonPrincipal
 import io.github.joako601.finanzas.ui.componentes.BotonSecundario
 import io.github.joako601.finanzas.ui.componentes.IconoEnCirculo
@@ -147,7 +147,7 @@ fun PantallaMetas(
                     .padding(margenes),
                 contentAlignment = Alignment.Center,
             ) {
-                CircularProgressIndicator()
+                CargandoKren()
             }
             return@Scaffold
         }

@@ -1,20 +1,5 @@
 package io.github.joako601.finanzas.ui.movimientos
 
-import androidx.compose.foundation.shape.CircleShape
-import io.github.joako601.finanzas.core.voz.dictadoDisponible
-import io.github.joako601.finanzas.core.voz.R as RVoz
-import io.github.joako601.finanzas.ui.perfil.PreferenciasPrivacidad
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.ui.platform.LocalContext
-import io.github.joako601.finanzas.ui.formatoMes
-import kotlinx.datetime.LocalDate
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.IconButton
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.spring
@@ -25,11 +10,13 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,17 +26,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -59,6 +46,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -67,8 +55,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -81,23 +71,25 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.airbnb.lottie.compose.LottieConstants
-import io.github.joako601.finanzas.ui.componentes.LocalMontosOcultos
-import io.github.joako601.finanzas.ui.componentes.enPantalla
-import io.github.joako601.finanzas.ui.componentes.fundidoAlOcultar
 import io.github.joako601.finanzas.R
-import io.github.joako601.finanzas.core.domain.libro.MovimientoId
-import io.github.joako601.finanzas.core.domain.libro.Registro
-import io.github.joako601.finanzas.ui.metas.GastoDesdeRetiro
 import io.github.joako601.finanzas.core.domain.disponible.LineaDeTiempo
 import io.github.joako601.finanzas.core.domain.libro.ClaseMovimiento
 import io.github.joako601.finanzas.core.domain.libro.ClaseRegistro
+import io.github.joako601.finanzas.core.domain.libro.MovimientoId
 import io.github.joako601.finanzas.core.domain.libro.MovimientoResumido
+import io.github.joako601.finanzas.core.domain.libro.Registro
 import io.github.joako601.finanzas.core.domain.libro.TipoCuenta
 import io.github.joako601.finanzas.core.domain.metas.DesgloseDisponibleMetas
+import io.github.joako601.finanzas.core.voz.R as RVoz
+import io.github.joako601.finanzas.core.voz.dictadoDisponible
+import io.github.joako601.finanzas.nube.componentes.CargandoKren
 import io.github.joako601.finanzas.ui.componentes.AnimacionLottie
 import io.github.joako601.finanzas.ui.componentes.IconoEnCirculo
+import io.github.joako601.finanzas.ui.componentes.LocalMontosOcultos
 import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas
 import io.github.joako601.finanzas.ui.componentes.TextoMontoAnimado
+import io.github.joako601.finanzas.ui.componentes.enPantalla
+import io.github.joako601.finanzas.ui.componentes.fundidoAlOcultar
 import io.github.joako601.finanzas.ui.componentes.iconoDe
 import io.github.joako601.finanzas.ui.componentes.rememberAnimacionesDesactivadas
 import io.github.joako601.finanzas.ui.diasDesde
@@ -107,7 +99,10 @@ import io.github.joako601.finanzas.ui.disponible.LineaDeTiempoViewModel
 import io.github.joako601.finanzas.ui.disponible.ResumenDisponible
 import io.github.joako601.finanzas.ui.formatoCorto
 import io.github.joako601.finanzas.ui.formatoEncabezado
+import io.github.joako601.finanzas.ui.formatoMes
 import io.github.joako601.finanzas.ui.hoy
+import io.github.joako601.finanzas.ui.metas.GastoDesdeRetiro
+import io.github.joako601.finanzas.ui.perfil.PreferenciasPrivacidad
 import io.github.joako601.finanzas.ui.recurrentes.AccionesRegistroRecurrente
 import io.github.joako601.finanzas.ui.recurrentes.DialogoNuevoRecurrente
 import io.github.joako601.finanzas.ui.recurrentes.DialogoRegistroRecurrente
@@ -128,6 +123,7 @@ import io.github.joako601.finanzas.ui.tarjetas.TarjetasViewModel
 import io.github.joako601.finanzas.ui.tema.TemaFinanzas
 import kotlinx.coroutines.delay
 import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
 
 /** Acciones de la sección de pagos y cobros fijos que la lista principal necesita disparar. */
@@ -612,7 +608,7 @@ fun ContenidoMovimientos(
     ) { margenes ->
         if (estado.cargando) {
             Box(Modifier.fillMaxSize().padding(margenes), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
+                CargandoKren()
             }
             return@Scaffold
         }
@@ -778,7 +774,7 @@ private fun TarjetaSaldos(
             } else if (linea == null) {
                 // Solo esta tarjeta espera a la línea de tiempo; la lista de movimientos ya se ve.
                 // No se muestra otra cifra mientras tanto, para que la principal no cambie de significado.
-                CircularProgressIndicator(Modifier.padding(vertical = 8.dp))
+                CargandoKren(Modifier.padding(vertical = 8.dp), tamano = 32.dp)
             } else {
                 ResumenDisponible(linea, desgloseMetas)
             }

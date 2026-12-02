@@ -13,6 +13,7 @@
     <string name="nube_registro_titulo">Crear cuenta</string>
     <string name="nube_recuperar_titulo">Recuperar contraseña</string>
     <string name="nube_cerrar_sesion">Cerrar sesión</string>
+    <string name="nube_cargando">Cargando</string>
     <string name="mercado_alertas_titulo">Alertas de tipo de cambio</string>
     <string name="mercado_alertas_vacio">Sin alertas. Elige una divisa y un valor, y te avisamos cuando lo cruce.</string>
     <string name="mercado_alertas_sin_permiso">Las notificaciones están apagadas: tus alertas no podrán avisarte.</string>

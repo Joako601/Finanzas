@@ -26,7 +26,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -58,6 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.joako601.finanzas.nube.R
+import io.github.joako601.finanzas.nube.componentes.CargandoKren
 import io.github.joako601.finanzas.nube.componentes.toqueTactil
 import io.github.joako601.finanzas.nube.mercado.TextoSecundario
 import io.github.joako601.finanzas.nube.mercado.coincideBusqueda
@@ -355,7 +355,7 @@ private fun FilaAdmin(
                 )
             }
             when {
-                ocupado -> CircularProgressIndicator(Modifier.padding(horizontal = 14.dp).size(20.dp), strokeWidth = 2.dp)
+                ocupado -> CargandoKren(Modifier.padding(horizontal = 12.dp), tamano = 24.dp)
                 !producto.verificado -> TextButton(
                     onClick = { onVerificado(true) },
                     modifier = Modifier.heightIn(min = 48.dp),

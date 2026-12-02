@@ -29,7 +29,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -72,27 +71,28 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.joako601.finanzas.core.domain.mercado.UsoPropio
+import io.github.joako601.finanzas.core.voz.AvisoDictado
+import io.github.joako601.finanzas.core.voz.BotonMicrofono
+import io.github.joako601.finanzas.core.voz.rememberDictadoLocal
 import io.github.joako601.finanzas.nube.R
 import io.github.joako601.finanzas.nube.asistente.HojaAsistente
 import io.github.joako601.finanzas.nube.asistente.RepositorioAsistente
 import io.github.joako601.finanzas.nube.catalogo.PantallaAdminCatalogo
 import io.github.joako601.finanzas.nube.catalogo.TarjetaProductoFinanciero
+import io.github.joako601.finanzas.nube.componentes.CargandoKren
 import io.github.joako601.finanzas.nube.componentes.ColoresSemanticosNube
 import io.github.joako601.finanzas.nube.componentes.IconoAlerta
 import io.github.joako601.finanzas.nube.componentes.toqueTactil
 import io.github.joako601.finanzas.nube.divisas.TipoCambio
 import io.github.joako601.finanzas.nube.divisas.formatearMontoDivisa
 import io.github.joako601.finanzas.nube.divisas.formatearTasaDivisa
-import io.github.joako601.finanzas.core.voz.AvisoDictado
-import io.github.joako601.finanzas.core.voz.BotonMicrofono
-import io.github.joako601.finanzas.core.voz.rememberDictadoLocal
-import kotlinx.coroutines.delay
 import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.delay
 
 private enum class VistaMercado(val etiquetaRes: Int) {
     DIVISAS(R.string.mercado_vista_divisas),
@@ -413,11 +413,7 @@ private fun IconoServidorCaido(tamano: Dp) {
 @Composable
 private fun IconoReintentar(actualizando: Boolean) {
     if (actualizando) {
-        CircularProgressIndicator(
-            modifier = Modifier.size(18.dp),
-            color = LocalContentColor.current,
-            strokeWidth = 2.dp,
-        )
+        CargandoKren(tamano = 24.dp, color = LocalContentColor.current)
     } else {
         Icon(painterResource(R.drawable.ic_actualizar), contentDescription = null, modifier = Modifier.size(18.dp))
     }

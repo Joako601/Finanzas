@@ -12,7 +12,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -37,6 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.joako601.finanzas.nube.R
 import io.github.joako601.finanzas.nube.componentes.AnimacionLottie
+import io.github.joako601.finanzas.nube.componentes.CargandoKren
 import io.github.joako601.finanzas.nube.sesion.RepositorioSesion
 
 /**
@@ -187,13 +187,7 @@ fun DialogoRecuperar(
                     modifier = Modifier.defaultMinSize(minHeight = 48.dp),
                 ) {
                     if (estado.enviando) {
-                        CircularProgressIndicator(
-                            modifier = Modifier
-                                .size(18.dp)
-                                .semantics { contentDescription = descripcionEnviando },
-                            strokeWidth = 2.dp,
-                            color = LocalContentColor.current,
-                        )
+                        CargandoKren(tamano = 24.dp, color = LocalContentColor.current, descripcion = descripcionEnviando)
                     } else {
                         Text(stringResource(R.string.nube_recuperar_enviar))
                     }

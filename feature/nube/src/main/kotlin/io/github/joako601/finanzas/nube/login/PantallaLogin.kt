@@ -41,7 +41,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
@@ -117,6 +116,7 @@ import io.github.joako601.finanzas.nube.EntradaNube
 import io.github.joako601.finanzas.nube.R
 import io.github.joako601.finanzas.nube.componentes.AnimacionLottie
 import io.github.joako601.finanzas.nube.componentes.BannerAvisoNube
+import io.github.joako601.finanzas.nube.componentes.CargandoKren
 import io.github.joako601.finanzas.nube.componentes.ColoresSemanticosNube
 import io.github.joako601.finanzas.nube.componentes.IconoVisibilidad
 import io.github.joako601.finanzas.nube.componentes.TransformacionContrasena
@@ -701,11 +701,7 @@ private fun BotonLoginPrincipal(texto: String, cargando: Boolean, habilitado: Bo
         ),
     ) {
         if (cargando) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(20.dp),
-                strokeWidth = 2.dp,
-                color = LocalContentColor.current,
-            )
+            CargandoKren(tamano = 24.dp, color = LocalContentColor.current)
             Spacer(modifier = Modifier.width(10.dp))
             Text(text = stringResource(R.string.login_cargando), style = MaterialTheme.typography.labelLarge)
         } else {
