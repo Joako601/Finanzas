@@ -241,6 +241,20 @@ class TarjetasTest {
     }
 
     @Test
+    fun el_acabado_se_guarda_al_crear_y_cambia_al_editar_en_la_misma_transaccion() = runTest {
+        val libro = RepositorioEnMemoria()
+        val servicio = ServicioTarjetas(libro, RepositorioTarjetasEnMemoria())
+
+        val tarjeta = servicio.crearTarjeta("Nu", Dinero.pesos(30_000), 15, 5, Dinero.CERO, fecha("2026-11-18"), acabado = "burdeos")
+        assertEquals("burdeos", libro.observarCuentas().first().single { it.id == tarjeta.id }.icono)
+        assertEquals(1, libro.transacciones)
+
+        servicio.actualizarTarjeta(tarjeta, "Nu", Dinero.pesos(30_000), 15, 5, acabado = "bronce")
+        assertEquals("bronce", libro.observarCuentas().first().single { it.id == tarjeta.id }.icono)
+        assertEquals(2, libro.transacciones)
+    }
+
+    @Test
     fun validar_alta_junta_los_errores() {
         val servicio = ServicioTarjetas(RepositorioEnMemoria(), RepositorioTarjetasEnMemoria())
         assertEquals(

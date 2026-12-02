@@ -129,6 +129,7 @@ fun DialogoNuevaTarjeta(
                     teclado = TECLADO_MONTO,
                 )
                 Text(stringResource(R.string.ayuda_dias_tarjeta), style = MaterialTheme.typography.bodySmall)
+                SelectorAcabado(nueva.acabado) { a -> onEditar { copy(acabado = a) } }
                 ErrorAlGuardar(nueva.errorAlGuardar)
             }
         },
@@ -139,7 +140,7 @@ fun DialogoNuevaTarjeta(
     )
 }
 
-/** Edición de nombre, línea de crédito y días de corte/límite de una tarjeta existente. */
+/** Edición de nombre, línea de crédito, días de corte/límite y acabado de una tarjeta existente. */
 @Composable
 fun DialogoEditarTarjeta(
     edicion: EdicionTarjeta,
@@ -199,6 +200,7 @@ fun DialogoEditarTarjeta(
                     teclado = TECLADO_DIA.copy(imeAction = ImeAction.Done),
                 )
                 Text(stringResource(R.string.ayuda_dias_tarjeta), style = MaterialTheme.typography.bodySmall)
+                SelectorAcabado(edicion.acabado) { a -> onEditar { copy(acabado = a) } }
                 TextButton(
                     onClick = onPedirArchivar,
                     enabled = !edicion.guardando,

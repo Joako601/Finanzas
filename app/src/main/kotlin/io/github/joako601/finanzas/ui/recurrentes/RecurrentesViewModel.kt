@@ -65,6 +65,8 @@ data class ResumenRecurrente(
 )
 
 data class EstadoRecurrentes(
+    /** `true` hasta la primera lectura de la base: Inicio no dibuja la sección vacía antes de tiempo. */
+    val cargando: Boolean = true,
     val recurrentes: List<ResumenRecurrente> = emptyList(),
     val categoriasDeGasto: List<Cuenta> = emptyList(),
     val categoriasDeIngreso: List<Cuenta> = emptyList(),
@@ -142,6 +144,7 @@ class RecurrentesViewModel(
         val tarjetasActivas = activas.filter { it.tipo == TipoCuenta.PASIVO }
 
         EstadoRecurrentes(
+            cargando = false,
             recurrentes = recurrentes.map { ResumenRecurrente(it, porId[it.categoria], hoy.daysUntil(it.proxima)) },
             categoriasDeGasto = activas.filter { it.tipo == TipoCuenta.GASTO },
             categoriasDeIngreso = activas.filter { it.tipo == TipoCuenta.INGRESO },

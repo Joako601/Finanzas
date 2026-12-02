@@ -77,7 +77,7 @@ class AccesibilidadTest {
             TemaFinanzas {
                 ContenidoMovimientos(
                     estado = estado,
-                    estadoTarjetas = EstadoTarjetas(),
+                    estadoTarjetas = EstadoTarjetas(cargando = false),
                     onRegistrar = {},
                     onRegistrarPorVoz = onRegistrarPorVoz,
                     onAgregarCuenta = {},
@@ -85,7 +85,7 @@ class AccesibilidadTest {
                     lineaDeTiempo = linea,
                     onVerLineaDeTiempo = {},
                     accionesTarjetas = AccionesTarjetas(agregar = {}, pagar = {}, capturar = {}),
-                    estadoRecurrentes = EstadoRecurrentes(),
+                    estadoRecurrentes = EstadoRecurrentes(cargando = false),
                     accionesRecurrentes = AccionesRecurrentes(agregar = {}, tocar = {}),
                     onTocarMovimiento = {},
                 )
@@ -104,12 +104,14 @@ class AccesibilidadTest {
     }
 
     @Test
-    fun el_mas_ofrece_por_voz_o_escribir_como_opciones_tocables() {
+    fun registrar_y_registrar_por_voz_son_dos_botones_separados() {
         mostrarPantalla(onRegistrarPorVoz = {})
 
-        regla.onNode(hasContentDescription("Registrar") and hasClickAction()).performClick()
-        regla.onNode(hasText("Por voz") and hasClickAction()).assertExists()
-        regla.onNode(hasText("Escribir") and hasClickAction()).assertExists()
+        // Cada uno en un toque, sin menú: TalkBack los anuncia por separado.
+        regla.onNode(hasContentDescription("Registrar") and hasClickAction())
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+        regla.onNode(hasContentDescription("Registrar por voz") and hasClickAction())
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
     }
 
     private var raizActual: AccessibilityNodeInfo? = null

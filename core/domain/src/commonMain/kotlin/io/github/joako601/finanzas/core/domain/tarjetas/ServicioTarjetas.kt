@@ -76,6 +76,8 @@ public class ServicioTarjetas(
         diaLimite: Int,
         deudaActual: Dinero,
         hoy: LocalDate,
+        /** Clave del acabado visual del plástico; vive en `cuenta.icono`. `null` = el de siempre. */
+        acabado: String? = null,
     ): Tarjeta {
         val nombreLimpio = nombre.trim()
         require(nombreLimpio.isNotEmpty()) { "La tarjeta necesita nombre" }
@@ -83,7 +85,8 @@ public class ServicioTarjetas(
         require(!deudaActual.esNegativo) { "La deuda no puede ser negativa" }
         return libro.enTransaccion {
             val cuenta = libro.crearCuenta(nombreLimpio, TipoCuenta.PASIVO)
-            val tarjeta = tarjetas.guardarTarjeta(cuenta, lineaDeCredito, diaDeCorte, diaLimite)
+            if (acabado != null) libro.actualizarIcono(cuenta.id, acabado)
+            val tarjeta = tarjetas.guardarTarjeta(cuenta.copy(icono = acabado), lineaDeCredito, diaDeCorte, diaLimite)
             if (deudaActual.esPositivo) {
                 // Deber dinero es un saldo negativo en una cuenta de pasivo.
                 libro.registrar(Registro.saldoInicial(hoy, cuenta, -deudaActual, libro.cuentaDeSaldosIniciales()))
@@ -92,19 +95,21 @@ public class ServicioTarjetas(
         }
     }
 
-    /** Actualiza nombre, línea de crédito y días de corte/límite de una tarjeta existente. */
+    /** Actualiza nombre, línea de crédito, días de corte/límite y acabado de una tarjeta existente. */
     public suspend fun actualizarTarjeta(
         actual: Tarjeta,
         nombre: String,
         lineaDeCredito: Dinero,
         diaDeCorte: Int,
         diaLimite: Int,
+        acabado: String? = actual.cuenta.icono,
     ): Tarjeta {
         val nombreLimpio = nombre.trim()
         require(nombreLimpio.isNotEmpty()) { "La tarjeta necesita nombre" }
         require(lineaDeCredito.esPositivo) { "La línea de crédito debe ser mayor a cero" }
         return libro.enTransaccion {
-            val cuentaActualizada = actual.cuenta.copy(nombre = nombreLimpio)
+            if (acabado != actual.cuenta.icono) libro.actualizarIcono(actual.cuenta.id, acabado)
+            val cuentaActualizada = actual.cuenta.copy(nombre = nombreLimpio, icono = acabado)
             tarjetas.actualizarTarjeta(cuentaActualizada, lineaDeCredito, diaDeCorte, diaLimite)
         }
     }

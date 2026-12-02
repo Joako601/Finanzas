@@ -71,6 +71,8 @@ data class ResumenTarjeta(
 data class FechaInhabil(val nominal: LocalDate, val ajustada: LocalDate?)
 
 data class EstadoTarjetas(
+    /** `true` hasta la primera lectura de la base: Inicio no dibuja la sección vacía antes de tiempo. */
+    val cargando: Boolean = true,
     val tarjetas: List<ResumenTarjeta> = emptyList(),
     /** Cuentas desde las que se puede pagar una tarjeta (efectivo y débito). */
     val cuentasParaPagar: List<Cuenta> = emptyList(),
@@ -85,6 +87,7 @@ data class NuevaTarjeta(
     val diaCorte: String = "",
     val diaLimite: String = "",
     val deuda: String = "",
+    val acabado: AcabadoTarjeta = AcabadoTarjeta.ONIX,
     val errores: Set<ErrorTarjeta> = emptySet(),
     val errorAlGuardar: Boolean = false,
     val guardando: Boolean = false,
@@ -97,6 +100,7 @@ data class EdicionTarjeta(
     val linea: String,
     val diaCorte: String,
     val diaLimite: String,
+    val acabado: AcabadoTarjeta = AcabadoTarjeta.de(actual.cuenta.icono),
     val errores: Set<ErrorTarjeta> = emptySet(),
     val errorAlGuardar: Boolean = false,
     val guardando: Boolean = false,
@@ -172,6 +176,7 @@ class TarjetasViewModel(
         val saldosActivas = cuentasActivas.associate { it.id to (saldos[it.id] ?: Dinero.CERO) }
 
         EstadoTarjetas(
+            cargando = false,
             tarjetas = tarjetas.filterNot { it.cuenta.archivada }.map { tarjeta ->
                 val deuda = deudaDe(tarjeta, saldos)
                 val analisis = AnalizadorTarjeta.analizar(
@@ -287,6 +292,7 @@ class TarjetasViewModel(
                     lineaDeCredito = Dinero.parsear(actual.linea)!!,
                     diaDeCorte = actual.diaCorte.trim().toInt(),
                     diaLimite = actual.diaLimite.trim().toInt(),
+                    acabado = actual.acabado.claveGuardada,
                 )
                 _edicionTarjeta.value = null
             } catch (e: CancellationException) {
@@ -329,6 +335,7 @@ class TarjetasViewModel(
                     diaLimite = actual.diaLimite.trim().toInt(),
                     deudaActual = if (actual.deuda.isBlank()) Dinero.CERO else Dinero.parsear(actual.deuda)!!,
                     hoy = fechaDeHoy(),
+                    acabado = actual.acabado.claveGuardada,
                 )
                 _nuevaTarjeta.value = null
             } catch (e: CancellationException) {

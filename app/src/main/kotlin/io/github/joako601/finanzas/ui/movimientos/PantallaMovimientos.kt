@@ -1,6 +1,7 @@
 package io.github.joako601.finanzas.ui.movimientos
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -31,6 +32,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -660,22 +663,32 @@ fun ContenidoMovimientos(
                     }
                 }
 
-                item(key = "tarjetas", contentType = "tarjetas") {
-                    SeccionTarjetas(
-                        estado = estadoTarjetas,
-                        onAgregar = accionesTarjetas.agregar,
-                        onPagar = accionesTarjetas.pagar,
-                        onCapturar = accionesTarjetas.capturar,
-                        onVerDetalle = accionesTarjetas.verDetalle,
-                    )
-                }
+                // Sin tarjetas ni pagos fijos: una fila de chips en vez de dos secciones vacías.
+                // Mientras cargan no se dibuja ninguna de las dos, para que no salten.
+                if (estadoTarjetas.cargando || estadoRecurrentes.cargando) {
+                    Unit
+                } else if (estadoTarjetas.tarjetas.isEmpty() && estadoRecurrentes.recurrentes.isEmpty()) {
+                    item(key = "agregar-rapido", contentType = "agregar-rapido") {
+                        FilaAgregarRapido(onTarjeta = accionesTarjetas.agregar, onPagoFijo = accionesRecurrentes.agregar)
+                    }
+                } else {
+                    item(key = "tarjetas", contentType = "tarjetas") {
+                        SeccionTarjetas(
+                            estado = estadoTarjetas,
+                            onAgregar = accionesTarjetas.agregar,
+                            onPagar = accionesTarjetas.pagar,
+                            onCapturar = accionesTarjetas.capturar,
+                            onVerDetalle = accionesTarjetas.verDetalle,
+                        )
+                    }
 
-                item(key = "recurrentes", contentType = "recurrentes") {
-                    SeccionRecurrentes(
-                        estado = estadoRecurrentes,
-                        onAgregar = accionesRecurrentes.agregar,
-                        onTocar = accionesRecurrentes.tocar,
-                    )
+                    item(key = "recurrentes", contentType = "recurrentes") {
+                        SeccionRecurrentes(
+                            estado = estadoRecurrentes,
+                            onAgregar = accionesRecurrentes.agregar,
+                            onTocar = accionesRecurrentes.tocar,
+                        )
+                    }
                 }
 
                 if (estado.dias.isEmpty()) {
@@ -1030,4 +1043,27 @@ private fun FilaFiltro(titulo: String, chips: @Composable () -> Unit) {
         Text(titulo, style = MaterialTheme.typography.labelLarge)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { chips() }
     }
+}
+
+/** Invitación ligera para empezar: agregar una tarjeta o un pago fijo sin ocupar media pantalla. */
+@Composable
+private fun FilaAgregarRapido(onTarjeta: () -> Unit, onPagoFijo: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        ChipAgregar(R.string.chip_agregar_tarjeta, R.string.agregar_tarjeta, onTarjeta)
+        ChipAgregar(R.string.chip_agregar_pago_fijo, R.string.chip_agregar_pago_fijo_hablado, onPagoFijo)
+    }
+}
+
+@Composable
+private fun ChipAgregar(@StringRes texto: Int, @StringRes hablado: Int, onClick: () -> Unit) {
+    val descripcion = stringResource(hablado)
+    AssistChip(
+        onClick = onClick,
+        label = { Text(stringResource(texto)) },
+        leadingIcon = { Icon(painterResource(R.drawable.ic_agregar), contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize)) },
+        modifier = Modifier.semantics { contentDescription = descripcion },
+    )
 }

@@ -82,6 +82,9 @@
     <!-- Tarjetas -->
     <string name="tarjetas_de_credito">Tarjetas de crédito</string>
     <string name="agregar_tarjeta">Agregar tarjeta</string>
+    <string name="chip_agregar_tarjeta">Tarjeta</string>
+    <string name="chip_agregar_pago_fijo">Pago fijo</string>
+    <string name="chip_agregar_pago_fijo_hablado">Agregar pago fijo</string>
     <string name="sin_tarjetas">Agrega tus tarjetas para saber cuánto pagar y antes de cuándo.</string>
     <string name="credito">Crédito</string>
     <string name="debes">Debes</string>
@@ -253,6 +256,14 @@
         <item quantity="many">Faltan %d días para la fecha límite. Así no generas intereses.</item>
         <item quantity="other">Faltan %d días para la fecha límite. Así no generas intereses.</item>
     </plurals>
+    <!-- Acabado del plástico de cada tarjeta -->
+    <string name="acabado_titulo">Acabado</string>
+    <string name="acabado_onix">Ónix</string>
+    <string name="acabado_titanio">Titanio</string>
+    <string name="acabado_grafito_azul">Grafito azul</string>
+    <string name="acabado_verde_bosque">Verde bosque</string>
+    <string name="acabado_burdeos">Burdeos</string>
+    <string name="acabado_bronce">Bronce</string>
     <!-- Movimientos sugeridos por avisos de bancos -->
     <string name="lectura_bancos_titulo">Leer avisos de bancos</string>
     <string name="lectura_bancos_encabezado">Registro desde tus avisos</string>
@@ -661,8 +672,7 @@
 
     <!-- Registrar hablando -->
     <string name="captura_dictar">Registrar hablando</string>
-    <string name="registrar_por_voz">Por voz</string>
-    <string name="registrar_escribiendo">Escribir</string>
+    <string name="registrar_por_voz">Registrar por voz</string>
     <string name="registrar_cerrar_opciones">Cerrar</string>
     <string name="captura_dictar_ejemplo">Prueba: "gasté 150 en comida" o "120 de uber con la tarjeta". Revisa y toca Guardar.</string>
     <string name="categorias_palabras_titulo">Palabras para registrar hablando</string>

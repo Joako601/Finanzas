@@ -67,6 +67,8 @@ internal data class TarjetaConCuenta(
     val nombre: String,
     val tipo: String,
     val archivada: Boolean,
+    /** Acabado visual del plástico (`cuenta.icono`); `null` = el de siempre. */
+    val icono: String?,
     @ColumnInfo(name = "linea_centavos") val lineaCentavos: Long,
     @ColumnInfo(name = "dia_corte") val diaCorte: Int,
     @ColumnInfo(name = "dia_limite") val diaLimite: Int,

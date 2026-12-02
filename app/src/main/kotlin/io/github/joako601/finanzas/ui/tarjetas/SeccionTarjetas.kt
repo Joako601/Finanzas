@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -36,7 +37,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.testTag
@@ -66,13 +66,7 @@ import io.github.joako601.finanzas.ui.tema.TemaFinanzas
 /** Días para la fecha límite a partir de los cuales el aviso se pinta de color de error. */
 private const val DIAS_URGENTE = 3
 
-/** Degradado monocromático del "plástico" de la tarjeta ("Tinta & Papel" / Apple Card oscura). */
-private val DegradadoTarjeta = Brush.linearGradient(listOf(Color(0xFF18181B), Color(0xFF2C2C2E)))
 private val BordePlasticoTarjeta = Color(0xFF3A3A3C)
-private val TextoSobreTarjeta = Color.White
-private val TextoSecundarioPlastico = Color(0xFFD1D1D6)
-private val AvisoSobrePlastico = Color(0xFFFFB340)
-private val ErrorSobrePlastico = Color(0xFFFF6961)
 
 /** Encabezado y lista de tarjetas en la pantalla principal. */
 @Composable
@@ -107,6 +101,8 @@ fun SeccionTarjetas(
                 modifier = Modifier.padding(start = 20.dp, end = 16.dp),
             )
         }
+        // Si una pide atención, todas van completas: el carrusel mide igual en cada página.
+        val compacta = estado.tarjetas.none { requiereAtencion(it.analisis) }
         when (estado.tarjetas.size) {
             0 -> Unit
             1 -> estado.tarjetas.single().let { resumen ->
@@ -116,6 +112,7 @@ fun SeccionTarjetas(
                     onCapturar = { onCapturar(resumen) },
                     onVerDetalle = { onVerDetalle(resumen) },
                     modifier = Modifier.padding(horizontal = 16.dp),
+                    compacta = compacta,
                 )
             }
             else -> CarruselTarjetas(
@@ -123,9 +120,23 @@ fun SeccionTarjetas(
                 onPagar = onPagar,
                 onCapturar = onCapturar,
                 onVerDetalle = onVerDetalle,
+                compacta = compacta,
             )
         }
     }
+}
+
+/**
+ * Una tarjeta pide atención (y se muestra completa en Inicio) si tiene un pago vencido, un
+ * estado de cuenta sin capturar o le quedan [DIAS_URGENTE] días o menos para pagar.
+ */
+internal fun requiereAtencion(analisis: AnalisisTarjeta): Boolean =
+    requiereAtencion(analisis.situacion, vencido = analisis.vencidoPendiente != null)
+
+internal fun requiereAtencion(situacion: SituacionTarjeta, vencido: Boolean): Boolean = vencido || when (situacion) {
+    is SituacionTarjeta.CapturaPendiente -> true
+    is SituacionTarjeta.PagoPendiente -> situacion.diasParaLimite <= DIAS_URGENTE
+    is SituacionTarjeta.Pagado, is SituacionTarjeta.EnCiclo -> false
 }
 
 /** Etiqueta para encontrar el carrusel en las pruebas. */
@@ -154,6 +165,7 @@ private fun CarruselTarjetas(
     onPagar: (ResumenTarjeta) -> Unit,
     onCapturar: (ResumenTarjeta) -> Unit,
     onVerDetalle: (ResumenTarjeta) -> Unit,
+    compacta: Boolean,
 ) {
     SubcomposeLayout(Modifier.fillMaxWidth()) { restricciones ->
         val anchoPagina = (restricciones.maxWidth - (MargenInicioCarrusel + MargenFinCarrusel).roundToPx()).coerceAtLeast(0)
@@ -166,6 +178,7 @@ private fun CarruselTarjetas(
                     alto = null,
                     onVerDetalle = null,
                     modifier = Modifier.clearAndSetSemantics {},
+                    compacta = compacta,
                 )
             }
         }.maxOf { it.measure(medida).height }
@@ -177,6 +190,7 @@ private fun CarruselTarjetas(
                     onCapturar = {},
                     alto = null,
                     modifier = Modifier.clearAndSetSemantics {},
+                    compacta = compacta,
                 )
             }
         }.maxOf { it.measure(medida).height }
@@ -189,6 +203,7 @@ private fun CarruselTarjetas(
                 onVerDetalle = onVerDetalle,
                 altoPlastico = altoPlastico.toDp(),
                 altoCuerpo = altoCuerpo.toDp(),
+                compacta = compacta,
             )
         }.map { it.measure(restricciones.copy(minHeight = 0)) }
         layout(restricciones.maxWidth, contenido.maxOf { it.height }) {
@@ -205,6 +220,7 @@ private fun CarruselIgualado(
     onVerDetalle: (ResumenTarjeta) -> Unit,
     altoPlastico: Dp,
     altoCuerpo: Dp,
+    compacta: Boolean,
 ) {
     val estadoCarrusel = rememberPagerState { tarjetas.size }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -224,6 +240,7 @@ private fun CarruselIgualado(
                 onVerDetalle = { onVerDetalle(resumen) },
                 altoPlastico = altoPlastico,
                 altoCuerpo = altoCuerpo,
+                compacta = compacta,
             )
         }
         Indicador(actual = estadoCarrusel.currentPage, total = tarjetas.size)
@@ -266,6 +283,7 @@ private fun TarjetaCredito(
     modifier: Modifier = Modifier,
     altoPlastico: Dp? = null,
     altoCuerpo: Dp? = null,
+    compacta: Boolean = false,
 ) {
     TarjetaFinanzas(modifier.fillMaxWidth().testTag(etiquetaTarjeta(resumen))) {
         PlasticoTarjeta(
@@ -273,8 +291,9 @@ private fun TarjetaCredito(
             alto = altoPlastico,
             onVerDetalle = onVerDetalle,
             modifier = Modifier.testTag(etiquetaPlastico(resumen)),
+            compacta = compacta,
         )
-        CuerpoTarjeta(resumen, onPagar, onCapturar, altoCuerpo)
+        CuerpoTarjeta(resumen, onPagar, onCapturar, altoCuerpo, compacta = compacta)
     }
 }
 
@@ -288,6 +307,8 @@ private fun PlasticoTarjeta(
     alto: Dp?,
     onVerDetalle: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    /** Compacta: nombre y corte en una línea, sin el ícono, y menos aire (Inicio sin urgencias). */
+    compacta: Boolean = false,
 ) {
     val formaPlastico = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
     val desglose = resumen.analisis.desglose
@@ -321,33 +342,50 @@ private fun PlasticoTarjeta(
             .fillMaxWidth()
             .then(if (alto != null) Modifier.height(alto) else Modifier)
             .then(modificadorClick)
-            .background(DegradadoTarjeta, formaPlastico)
+            .background(AcabadoTarjeta.de(resumen.tarjeta.cuenta.icono).degradado, formaPlastico)
             .border(1.dp, BordePlasticoTarjeta, formaPlastico)
-            .padding(20.dp),
+            .padding(if (compacta) 16.dp else 20.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        if (compacta) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = resumen.tarjeta.cuenta.nombre,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = TextoSobreTarjeta,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    text = stringResource(R.string.tarjeta_credito_corte_dia, resumen.tarjeta.diaDeCorte),
+                    style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                    color = TextoSecundarioPlastico,
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.tarjeta_credito_corte_dia, resumen.tarjeta.diaDeCorte),
+                    style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                    color = TextoSecundarioPlastico,
+                    modifier = Modifier.weight(1f),
+                )
+                Icon(
+                    painterResource(R.drawable.ic_cat_tarjeta),
+                    contentDescription = null,
+                    tint = TextoSobreTarjeta,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+
+            Spacer(Modifier.height(2.dp))
             Text(
-                text = stringResource(R.string.tarjeta_credito_corte_dia, resumen.tarjeta.diaDeCorte),
-                style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-                color = TextoSecundarioPlastico,
-                modifier = Modifier.weight(1f),
+                text = resumen.tarjeta.cuenta.nombre,
+                style = MaterialTheme.typography.titleLarge,
+                color = TextoSobreTarjeta,
             )
-            Icon(
-                painterResource(R.drawable.ic_cat_tarjeta),
-                contentDescription = null,
-                tint = TextoSobreTarjeta,
-                modifier = Modifier.size(24.dp),
-            )
+
+            Spacer(Modifier.height(14.dp))
         }
-
-        Spacer(Modifier.height(2.dp))
-        Text(
-            text = resumen.tarjeta.cuenta.nombre,
-            style = MaterialTheme.typography.titleLarge,
-            color = TextoSobreTarjeta,
-        )
-
-        Spacer(Modifier.height(14.dp))
         if (alto != null) Spacer(Modifier.weight(1f))
 
         // Medidor 1D de utilización de línea de crédito
@@ -420,9 +458,40 @@ private fun CuerpoTarjeta(
     onCapturar: () -> Unit,
     alto: Dp?,
     modifier: Modifier = Modifier,
+    /** Compacta: lo que debes y "Pagar" en una sola fila; el resto vive en el detalle. */
+    compacta: Boolean = false,
 ) {
     val desglose = resumen.analisis.desglose
     val aFavor = resumen.deuda.esNegativo
+
+    if (compacta) {
+        Row(
+            modifier
+                .then(if (alto != null) Modifier.height(alto) else Modifier)
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(if (aFavor) R.string.saldo_a_favor else R.string.debes),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Spacer(Modifier.width(8.dp))
+            TextoMontoAnimado(
+                monto = resumen.deuda.absoluto(),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f),
+            )
+            Button(
+                onClick = onPagar,
+                shape = MaterialTheme.shapes.small,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                ),
+            ) { Text(stringResource(R.string.pagar)) }
+        }
+        return
+    }
 
     Column(
         modifier

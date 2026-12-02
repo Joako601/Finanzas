@@ -54,6 +54,16 @@ class RepositorioTarjetasRoomTest {
     }
 
     @Test
+    fun el_acabado_se_lee_con_la_tarjeta_y_se_puede_cambiar() = runTest {
+        val creada = servicio.crearTarjeta("Nu", Dinero.pesos(30_000), 15, 5, Dinero.CERO, hoy, acabado = "titanio")
+        assertEquals("titanio", tarjetas.observarTarjetas().first().single().cuenta.icono)
+
+        servicio.actualizarTarjeta(tarjetas.observarTarjetas().first().single(), "Nu", Dinero.pesos(30_000), 15, 5, acabado = null)
+        assertEquals(null, tarjetas.observarTarjetas().first().single().cuenta.icono)
+        assertEquals(creada.id, tarjetas.observarTarjetas().first().single().id)
+    }
+
+    @Test
     fun si_falla_la_tarjeta_no_queda_la_cuenta() = runTest {
         // Día de corte inválido: el dominio lo rechaza dentro de la transacción.
         assertFailsWith<IllegalArgumentException> {
