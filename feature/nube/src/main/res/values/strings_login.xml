@@ -36,4 +36,5 @@
     <string name="login_mascota_cargando">Símbolo de Kren verificando tu acceso</string>
     <string name="login_mascota_exito">Símbolo de Kren con una palomita: acceso correcto</string>
     <string name="login_mascota_error">Símbolo de Kren indicando un error al iniciar sesión</string>
+    <string name="login_mascota_triste">Kren, triste porque te vas</string>
 </resources>

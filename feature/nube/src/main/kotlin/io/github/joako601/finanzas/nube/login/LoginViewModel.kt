@@ -21,6 +21,9 @@ enum class EstadoMascotaLogin {
     Cargando,
     Exito,
     Error,
+
+    /** Al despedirse: ceja caída, ojo gris mirando abajo y párpados a media asta. */
+    Triste,
 }
 
 /** El login va en dos pasos: primero el correo y luego la contraseña. */
