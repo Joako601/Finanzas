@@ -1,5 +1,6 @@
 package io.github.joako601.finanzas.ui.analisis
 
+import io.github.joako601.finanzas.ui.componentes.enPantalla
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
@@ -109,8 +110,8 @@ fun GraficoLiquidez(
     val descripcionGrafico = stringResource(
         R.string.analisis_grafico_cd,
         corte.diasHistoricos,
-        linea.enCuentas.formatear(),
-        linea.disponible.formatear(),
+        linea.enCuentas.enPantalla(),
+        linea.disponible.enPantalla(),
     )
     val accionesAccesibilidad = recordarAccionesAccesibilidad(corte, indiceInspeccionado, onInspeccionarIndice)
 

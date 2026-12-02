@@ -1,5 +1,8 @@
 package io.github.joako601.finanzas.ui.metas
 
+import io.github.joako601.finanzas.ui.componentes.fundidoAlOcultar
+import io.github.joako601.finanzas.ui.componentes.enPantalla
+import io.github.joako601.finanzas.ui.componentes.BotonModoDiscreto
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
@@ -94,6 +97,7 @@ fun PantallaMetas(
     onCategoriaAtendida: () -> Unit = {},
     /** "Retirar y registrar gasto": lleva el monto y la nota a la captura de Inicio. */
     onRegistrarGasto: (GastoDesdeRetiro) -> Unit = {},
+    onAlternarMontos: () -> Unit = {},
     /** Abre un movimiento del detalle de un tope para editarlo en Inicio. */
     onEditarMovimiento: (MovimientoId) -> Unit = {},
 ) {
@@ -136,6 +140,7 @@ fun PantallaMetas(
                         modifier = Modifier.semantics { heading() },
                     )
                 },
+                actions = { BotonModoDiscreto(onAlternarMontos) },
             )
         },
     ) { margenes ->
@@ -156,7 +161,9 @@ fun PantallaMetas(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = margenes.calculateTopPadding())
-                .consumeWindowInsets(margenes),
+                .consumeWindowInsets(margenes)
+                // Con el ojo, los montos de toda la pantalla cambian con un solo fundido.
+                .fundidoAlOcultar(),
             contentAlignment = Alignment.TopCenter,
         ) {
             Column(
@@ -435,7 +442,7 @@ private fun TarjetaResumenTopes(
                         },
                     )
                     Text(
-                        text = stringResource(R.string.metas_topes_de_limite, resumen.totalLimite.formatear()),
+                        text = stringResource(R.string.metas_topes_de_limite, resumen.totalLimite.enPantalla()),
                         style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(bottom = 3.dp),
@@ -456,17 +463,17 @@ private fun TarjetaResumenTopes(
             val textoResumen = when {
                 resumen.totalExcedente.esPositivo -> stringResource(
                     R.string.metas_topes_excedido_por,
-                    resumen.totalExcedente.formatear(),
+                    resumen.totalExcedente.enPantalla(),
                 )
                 !resumen.totalRestante.esPositivo -> stringResource(R.string.metas_topes_sin_margen)
                 resumen.diasRestantes == 0 -> stringResource(
                     R.string.metas_topes_restante_ultimo_dia,
-                    resumen.totalRestante.formatear(),
+                    resumen.totalRestante.enPantalla(),
                 )
                 else -> pluralStringResource(
                     R.plurals.metas_topes_restante_dias,
                     resumen.diasRestantes,
-                    resumen.totalRestante.formatear(),
+                    resumen.totalRestante.enPantalla(),
                     resumen.diasRestantes,
                 )
             }
@@ -503,7 +510,7 @@ private fun TarjetaResumenTopes(
             // Lo que ningún tope vigila: ayuda a decidir si falta uno.
             if (resumen.gastadoSinTope.esPositivo) {
                 Text(
-                    text = stringResource(R.string.metas_fuera_de_topes, resumen.gastadoSinTope.formatear()),
+                    text = stringResource(R.string.metas_fuera_de_topes, resumen.gastadoSinTope.enPantalla()),
                     style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -568,7 +575,7 @@ private fun TarjetaTopeCategoria(
                 itemVerticalAlignment = Alignment.Bottom,
             ) {
                 Text(
-                    text = analisis.gastadoMesActual.formatear(),
+                    text = analisis.gastadoMesActual.enPantalla(),
                     style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
                     color = if (analisis.ritmo == EstadoRitmoTope.EXCEDIDO) {
                         MaterialTheme.colorScheme.error
@@ -577,7 +584,7 @@ private fun TarjetaTopeCategoria(
                     },
                 )
                 Text(
-                    text = stringResource(R.string.metas_topes_de_limite, analisis.tope.limiteMensual.formatear()),
+                    text = stringResource(R.string.metas_topes_de_limite, analisis.tope.limiteMensual.enPantalla()),
                     style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -716,12 +723,12 @@ internal fun InsigniaRitmoTope(ritmo: EstadoRitmoTope) {
 internal fun textoEstadoTope(analisis: AnalisisTope): String = when {
     analisis.excedente.esPositivo -> stringResource(
         R.string.metas_topes_excedido_por,
-        analisis.excedente.formatear(),
+        analisis.excedente.enPantalla(),
     )
     !analisis.restante.esPositivo -> stringResource(R.string.metas_topes_sin_margen)
     else -> stringResource(
         R.string.metas_topes_restante_por_dia,
-        analisis.restante.formatear(),
-        analisis.disponiblePorDiaRestante.formatear(),
+        analisis.restante.enPantalla(),
+        analisis.disponiblePorDiaRestante.enPantalla(),
     )
 }

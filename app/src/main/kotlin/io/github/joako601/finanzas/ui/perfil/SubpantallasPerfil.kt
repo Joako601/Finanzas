@@ -272,7 +272,7 @@ internal fun ContenidoCuentas(viewModel: MovimientosViewModel = viewModel(factor
                         Text(
                             stringResource(
                                 if (cuenta.tipo == TipoCuenta.PASIVO) R.string.cuentas_aviso_deuda else R.string.cuentas_aviso_saldo,
-                                monto.formatear(),
+                                monto.enPantalla(),
                             ),
                             color = TemaFinanzas.colores.aviso,
                         )

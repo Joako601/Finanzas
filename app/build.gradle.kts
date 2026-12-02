@@ -79,6 +79,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.lottie.compose)
+    // Desbloqueo con huella o PIN en una hoja del sistema encima del splash (BiometricPrompt).
+    implementation(libs.androidx.biometric)
 
     // Pruebas de la interfaz en el teléfono (accesibilidad). ui-test-manifest declara la
     // Activity vacía donde corre la prueba; solo va en el APK de pruebas, nunca en debug ni release.
@@ -154,6 +156,8 @@ androidComponents {
             // que firebase-auth declara para saber si hay conexión antes de intentar.
             // RECORD_AUDIO: registrar hablando y buscar en el Catálogo. Se pide al tocar el
             // micrófono y el audio se procesa en el teléfono (createOnDeviceSpeechRecognizer).
+            // USE_BIOMETRIC y USE_FINGERPRINT (androidx.biometric): el bloqueo de la app con huella;
+            // son permisos normales y no dan acceso a la huella misma, solo a pedir la hoja del sistema.
             permitidos.set(
                 variant.applicationId.map {
                     listOf(
@@ -163,6 +167,8 @@ androidComponents {
                         "android.permission.RECORD_AUDIO",
                         "android.permission.INTERNET",
                         "android.permission.ACCESS_NETWORK_STATE",
+                        "android.permission.USE_BIOMETRIC",
+                        "android.permission.USE_FINGERPRINT",
                     )
                 },
             )

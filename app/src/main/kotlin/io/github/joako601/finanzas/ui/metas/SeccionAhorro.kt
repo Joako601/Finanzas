@@ -1,5 +1,6 @@
 package io.github.joako601.finanzas.ui.metas
 
+import io.github.joako601.finanzas.ui.componentes.enPantalla
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
@@ -229,7 +230,7 @@ private fun TarjetaResumenAhorro(
                 Text(
                     text = stringResource(
                         R.string.metas_ahorro_reservado_disponible,
-                        resumen.totalReservadoDeDisponible.formatear(),
+                        resumen.totalReservadoDeDisponible.enPantalla(),
                     ),
                     style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                     color = MaterialTheme.colorScheme.onSurface,
@@ -238,7 +239,7 @@ private fun TarjetaResumenAhorro(
 
             if (resumen.sobreReserva.esPositivo) {
                 Text(
-                    text = stringResource(R.string.metas_ahorro_sobre_reserva, resumen.sobreReserva.formatear()),
+                    text = stringResource(R.string.metas_ahorro_sobre_reserva, resumen.sobreReserva.enPantalla()),
                     style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                     color = TemaFinanzas.colores.aviso,
                 )
@@ -310,7 +311,7 @@ private fun TarjetaMetaAhorro(
                 itemVerticalAlignment = Alignment.Bottom,
             ) {
                 Text(
-                    text = meta.apartado.formatear(),
+                    text = meta.apartado.enPantalla(),
                     style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
                     color = if (!meta.archivada && analisis.estado == EstadoMetaAhorro.COMPLETADA) {
                         TemaFinanzas.colores.ingreso
@@ -321,7 +322,7 @@ private fun TarjetaMetaAhorro(
                 Text(
                     text = stringResource(
                         R.string.metas_ahorro_de_objetivo_pct,
-                        meta.objetivo.formatear(),
+                        meta.objetivo.enPantalla(),
                         analisis.porcentajeEntero,
                     ),
                     style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
@@ -452,26 +453,26 @@ internal fun InsigniaEstadoMeta(
 @Composable
 internal fun textoSubtituloMeta(analisis: AnalisisMetaAhorro): String = when (analisis.estado) {
     EstadoMetaAhorro.COMPLETADA -> if (analisis.excedente.esPositivo) {
-        stringResource(R.string.metas_ahorro_meta_alcanzada_extra, analisis.excedente.formatear())
+        stringResource(R.string.metas_ahorro_meta_alcanzada_extra, analisis.excedente.enPantalla())
     } else {
         stringResource(R.string.metas_ahorro_meta_alcanzada)
     }
     EstadoMetaAhorro.FECHA_ALCANZADA -> stringResource(
         R.string.metas_ahorro_fecha_alcanzada_falta,
-        analisis.faltante.formatear(),
+        analisis.faltante.enPantalla(),
     )
     EstadoMetaAhorro.EN_CURSO -> when {
         analisis.cuotaQuincenal != null -> stringResource(
             R.string.metas_ahorro_falta_y_quincena,
-            analisis.faltante.formatear(),
-            analisis.cuotaQuincenal!!.formatear(),
+            analisis.faltante.enPantalla(),
+            analisis.cuotaQuincenal!!.enPantalla(),
         )
         analisis.diasRestantes != null && analisis.diasRestantes!! > 0 -> pluralStringResource(
             R.plurals.metas_ahorro_falta_dias,
             analisis.diasRestantes!!,
-            analisis.faltante.formatear(),
+            analisis.faltante.enPantalla(),
             analisis.diasRestantes!!,
         )
-        else -> stringResource(R.string.metas_ahorro_solo_falta, analisis.faltante.formatear())
+        else -> stringResource(R.string.metas_ahorro_solo_falta, analisis.faltante.enPantalla())
     }
 }

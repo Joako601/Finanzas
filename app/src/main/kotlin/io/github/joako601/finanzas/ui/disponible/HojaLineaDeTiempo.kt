@@ -2,6 +2,7 @@ package io.github.joako601.finanzas.ui.disponible
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -24,6 +25,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -50,14 +54,32 @@ import kotlinx.coroutines.launch
  * El disponible real con su cuenta a la vista: cuánto hay en cuentas, cuánto se aparta
  * para pagos, qué día llega el saldo más bajo y, si algún día no alcanzaría, el aviso.
  * TalkBack lo lee como un solo bloque.
+ *
+ * [onDobleToque]: atajo del ojo en Inicio. Solo gesto: TalkBack ya tiene el botón del ojo
+ * y un clic accesible aquí haría que leer la cifra la ocultara.
  */
 @Composable
 fun ResumenDisponible(
     linea: LineaDeTiempo,
     desgloseMetas: DesgloseDisponibleMetas? = null,
+    onDobleToque: (() -> Unit)? = null,
 ) {
+    val haptica = LocalHapticFeedback.current
     Column(
-        modifier = Modifier.semantics(mergeDescendants = true) {},
+        modifier = Modifier
+            .semantics(mergeDescendants = true) {}
+            .then(
+                if (onDobleToque == null) {
+                    Modifier
+                } else {
+                    Modifier.pointerInput(onDobleToque) {
+                        detectTapGestures(onDoubleTap = {
+                            haptica.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onDobleToque()
+                        })
+                    }
+                },
+            ),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(

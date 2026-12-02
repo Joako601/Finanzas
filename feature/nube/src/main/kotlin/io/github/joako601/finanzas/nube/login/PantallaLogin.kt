@@ -151,7 +151,8 @@ fun PantallaLogin(
     val estado by viewModel.estado.collectAsStateWithLifecycle()
 
     // Atrás del sistema: en la contraseña regresa al correo; en el correo sale y limpia todo.
-    BackHandler {
+    // En la entrada de la app, desde el correo lo atiende el sistema (cierra con Atrás predictivo).
+    BackHandler(enabled = entrada == null || estado.paso == PasoLogin.Contrasena) {
         if (estado.paso == PasoLogin.Contrasena) {
             viewModel.cambiarCorreo()
         } else {

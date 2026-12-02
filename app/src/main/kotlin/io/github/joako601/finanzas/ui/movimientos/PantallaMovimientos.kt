@@ -88,7 +88,7 @@ import io.github.joako601.finanzas.core.voz.dictadoDisponible
 import io.github.joako601.finanzas.nube.componentes.CargandoKren
 import io.github.joako601.finanzas.ui.componentes.AnimacionLottie
 import io.github.joako601.finanzas.ui.componentes.IconoEnCirculo
-import io.github.joako601.finanzas.ui.componentes.LocalMontosOcultos
+import io.github.joako601.finanzas.ui.componentes.BotonModoDiscreto
 import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas
 import io.github.joako601.finanzas.ui.componentes.TextoMontoAnimado
 import io.github.joako601.finanzas.ui.componentes.enPantalla
@@ -585,19 +585,12 @@ fun ContenidoMovimientos(
     onAlternarMontos: () -> Unit = {},
     avisosBancos: AvisosBancos = AvisosBancos(),
 ) {
-    val montosOcultos = LocalMontosOcultos.current
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall) },
                 actions = {
-                    // Modo discreto para usar la app en público: "$ ••••" en lugar de montos.
-                    IconButton(onClick = onAlternarMontos) {
-                        Icon(
-                            painterResource(if (montosOcultos) R.drawable.ic_ojo_tachado else R.drawable.ic_ojo),
-                            contentDescription = stringResource(if (montosOcultos) R.string.mostrar_montos else R.string.ocultar_montos),
-                        )
-                    }
+                    BotonModoDiscreto(onAlternarMontos)
                     if (busqueda.filtro == null) {
                         IconButton(onClick = busqueda.abrir) {
                             Icon(painterResource(R.drawable.ic_buscar), contentDescription = stringResource(R.string.buscar_movimientos))
@@ -646,6 +639,7 @@ fun ContenidoMovimientos(
                         onEditarCuenta = onEditarCuenta,
                         onTransferir = onTransferir,
                         onVerLineaDeTiempo = onVerLineaDeTiempo,
+                        onAlternarMontos = onAlternarMontos,
                     )
                 }
 
@@ -783,6 +777,7 @@ private fun TarjetaSaldos(
     onEditarCuenta: (SaldoCuenta) -> Unit,
     onTransferir: () -> Unit,
     onVerLineaDeTiempo: () -> Unit,
+    onAlternarMontos: () -> Unit,
 ) {
     TarjetaFinanzas(Modifier.fillMaxWidth().padding(16.dp)) {
         Column(Modifier.padding(20.dp)) {
@@ -798,7 +793,7 @@ private fun TarjetaSaldos(
                 // No se muestra otra cifra mientras tanto, para que la principal no cambie de significado.
                 CargandoKren(Modifier.padding(vertical = 8.dp), tamano = 32.dp)
             } else {
-                ResumenDisponible(linea, desgloseMetas)
+                ResumenDisponible(linea, desgloseMetas, onDobleToque = onAlternarMontos)
             }
             TextButton(onClick = onVerLineaDeTiempo, contentPadding = PaddingValues(0.dp), enabled = linea != null) {
                 Text(stringResource(R.string.ver_proximos_30_dias))

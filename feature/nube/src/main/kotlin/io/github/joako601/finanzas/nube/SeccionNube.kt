@@ -166,7 +166,8 @@ fun SeccionNube(
         }
     }
 
-    BackHandler {
+    // En la entrada de la app, salir es cerrarla: eso lo hace el sistema, con su Atrás predictivo.
+    BackHandler(enabled = entrada == null || mostrarRecuperar || rutaEfectiva == RutaNube.REGISTRO) {
         when {
             mostrarRecuperar -> mostrarRecuperar = false
             rutaEfectiva == RutaNube.REGISTRO -> rutaActual = RutaNube.LOGIN

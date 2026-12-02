@@ -20,6 +20,11 @@ las versiones siguen [Versionado Semántico 2.0.0](https://semver.org/lang/es/).
 
 ### Cambiado
 
+- El modo discreto oculta los montos en todas las pestañas, con el ojo también en Análisis y
+  Metas. En Inicio, doble toque sobre el disponible lo activa o lo quita.
+- El bloqueo pide la huella o el PIN en una hoja encima del logo, sin salir de Kren; el punto
+  verde respira mientras espera.
+- Atrás predictivo de Android 14 en adelante.
 - Inicio: el botón "Registrar" es ahora un círculo con +. Si el teléfono puede dictar sin red,
   ofrece "Por voz" (la hoja abre escuchando) o "Escribir"; si no, abre la hoja directo.
 - Permiso `RECORD_AUDIO` en las dos distribuciones, pedido solo al tocar el micrófono.

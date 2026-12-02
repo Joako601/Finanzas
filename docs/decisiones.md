@@ -899,6 +899,37 @@ migración 7→8.
 
 ---
 
+## D-028 Desbloqueo con BiometricPrompt y modo discreto en toda la app
+
+**Fecha:** 2026-12-02
+
+**Contexto:** el bloqueo de la 1.0 usaba `KeyguardManager.createConfirmDeviceCredentialIntent`
+para no sumar dependencias ni permisos. Esa pantalla es otra Activity: tapa el splash y
+manda al usuario fuera de Kren para confirmar. `androidx.biometric` 1.1.0 ya llegaba como
+transitiva de `credentials-play-services-auth`, y sus permisos se quitaban del manifiesto.
+El modo discreto solo cubría Inicio y Mercado: Análisis, Metas y el diálogo de archivar una
+cuenta mostraban los montos con el ojo cerrado.
+
+**Decisión:**
+- `MainActivity` pasa a `FragmentActivity` y pide `BiometricPrompt` con
+  `BIOMETRIC_STRONG or DEVICE_CREDENTIAL` (en Android 9 y 10, `BIOMETRIC_WEAK or
+  DEVICE_CREDENTIAL`, porque el sistema rechaza la otra combinación). La hoja aparece encima
+  del splash. Se declara la misma versión 1.1.0 que ya estaba verificada. En Android 8 sigue
+  la pantalla de `KeyguardManager`: ahí la librería muestra su propio diálogo de huella, que
+  exige un tema AppCompat que Kren no usa. Si la app se va al fondo antes de pedir la huella,
+  no se llama a `authenticate` (la librería la ignoraría sin avisar) y tocar el logo la pide.
+- Se aceptan `USE_BIOMETRIC` y `USE_FINGERPRINT` en la guardia de permisos: son permisos
+  normales que permiten pedir la hoja del sistema, no leer la huella.
+- `LocalMontosOcultos` se provee una vez para todas las pestañas y el ojo está en Inicio,
+  Análisis y Metas (`BotonModoDiscreto`). Doble toque sobre el disponible de Inicio también
+  lo alterna (solo gesto; TalkBack usa el botón).
+- Atrás predictivo activado (`enableOnBackInvokedCallback`): cada `BackHandler` se activa solo
+  cuando hay algo que cerrar; salir de la app lo hace el sistema.
+
+**Consecuencias:** un permiso más en el APK que se explica arriba. Con el ojo cerrado aún se
+ve el color de error de un monto negativo y el signo "−" del patrimonio neto, igual que en
+Inicio desde la 1.0.
+
 ## Dependencias y su razón
 
 | Dependencia | Para qué | Alternativa descartada |
@@ -921,5 +952,6 @@ migración 7→8.
 | androidx.credentials 1.5.0, credentials-play-services-auth y googleid 1.1.1 (solo `:feature:nube`) | "Entrar con Google" en el login: el teléfono entrega el ID token y Firebase lo verifica. Vigiladas por la guardia de dependencias para que nunca lleguen a la distribución privada | Google Sign-In clásico (`play-services-auth`): obsoleto y reemplazado por Credential Manager |
 | kotlinx-serialization-json 1.13.0 (solo `:feature:nube`) | Leer las respuestas del backend y escribir la caché de Mercado y el cuerpo del catálogo. Las tasas pasan por `DecimalJson`, que lee y escribe el número exacto sin `Double` | El lector JSON propio (`JsonLector`, 272 líneas): era código nuestro para escapes, unicode y números. `org.json` del sistema: sin tipos y con `Double` para los decimales |
 | Coil 3.6.3 con OkHttp (solo `:feature:nube`) | Imágenes del catálogo y foto de la cuenta: caché en memoria y disco, ajuste al tamaño en pantalla y cancelación al salir | La descarga propia con `HttpURLConnection` y `BitmapFactory`, que decodificaba la imagen completa y no guardaba nada en disco |
+| androidx.biometric 1.1.0 (`:app`) | Bloqueo con huella o PIN en una hoja del sistema encima del splash (D-028). Ya llegaba como transitiva de credentials-play-services-auth | `KeyguardManager.createConfirmDeviceCredentialIntent`: abre otra Activity que tapa el splash y está obsoleta |
 | lottie-compose 6.7.1 (`:app` y `:feature:nube`) | Animaciones vectoriales geométricas 100% locales desde `res/raw/` (éxito, error, carga y estados vacíos) respetando movimiento reducido, sin pedir permiso `INTERNET` ni arrastrar librerías de red (verificado en `privadaRelease`) | Animaciones dibujadas a mano en `Canvas` para cada estado: más código de mantenimiento para secuencias con Trim Paths y curvas cubic-bezier |
 | material-icons | **No se usa**: el único ícono se copió como vector XML | — |

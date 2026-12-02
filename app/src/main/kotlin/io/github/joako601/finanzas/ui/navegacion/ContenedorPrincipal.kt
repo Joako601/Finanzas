@@ -80,9 +80,10 @@ fun ContenedorPrincipal(
     // Movimiento tocado en el detalle de un tope que Inicio debe abrir para editar.
     var movimientoParaEditar by remember { mutableStateOf<MovimientoId?>(null) }
     val guardadorEstado = rememberSaveableStateHolder()
-    // Modo discreto: arranca como diga Perfil → Privacidad y el ojo de Inicio lo cambia en la sesión.
+    // Modo discreto: arranca como diga Perfil → Privacidad y el ojo lo cambia en la sesión.
     val contexto = LocalContext.current
     var montosOcultos by rememberSaveable { mutableStateOf(PreferenciasPrivacidad(contexto).iniciarOculto) }
+    val alternarMontos = { montosOcultos = !montosOcultos }
 
     // Si el usuario está en las pestañas 2, 3 o 4, el botón Atrás regresa primero a Inicio.
     BackHandler(enabled = pestanaActual != PestanaPrincipal.INICIO) {
@@ -92,92 +93,92 @@ fun ContenedorPrincipal(
     val sinAnimaciones = rememberAnimacionesDesactivadas()
     val desplazamientoPx = with(LocalDensity.current) { 18.dp.roundToPx() }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        AnimatedContent(
-            targetState = pestanaActual,
-            transitionSpec = {
-                if (sinAnimaciones) {
-                    fadeIn(tween(120)) togetherWith fadeOut(tween(120))
-                } else {
-                    val direccion = if (targetState.ordinal >= initialState.ordinal) 1 else -1
-                    (slideInHorizontally(tween(260)) { direccion * desplazamientoPx } + fadeIn(tween(240))) togetherWith
-                        (slideOutHorizontally(tween(200)) { -direccion * desplazamientoPx } + fadeOut(tween(180)))
-                }
-            },
-            label = "navegacionInferior",
-            modifier = Modifier
-                .fillMaxSize()
-                .semantics {
-                    isTraversalGroup = true
-                    traversalIndex = 0f
+    // Modo discreto en todas las pestañas: ninguna deja ver montos si el ojo está cerrado.
+    CompositionLocalProvider(LocalMontosOcultos provides montosOcultos) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            AnimatedContent(
+                targetState = pestanaActual,
+                transitionSpec = {
+                    if (sinAnimaciones) {
+                        fadeIn(tween(120)) togetherWith fadeOut(tween(120))
+                    } else {
+                        val direccion = if (targetState.ordinal >= initialState.ordinal) 1 else -1
+                        (slideInHorizontally(tween(260)) { direccion * desplazamientoPx } + fadeIn(tween(240))) togetherWith
+                            (slideOutHorizontally(tween(200)) { -direccion * desplazamientoPx } + fadeOut(tween(180)))
+                    }
                 },
-        ) { pestana ->
-            guardadorEstado.SaveableStateProvider(key = pestana) {
-                when (pestana) {
-                    // El modo discreto es de Inicio: lo que se ve en público al abrir la app.
-                    PestanaPrincipal.INICIO -> CompositionLocalProvider(LocalMontosOcultos provides montosOcultos) {
-                        PantallaMovimientos(
+                label = "navegacionInferior",
+                modifier = Modifier
+                    .fillMaxSize()
+                    .semantics {
+                        isTraversalGroup = true
+                        traversalIndex = 0f
+                    },
+            ) { pestana ->
+                guardadorEstado.SaveableStateProvider(key = pestana) {
+                    when (pestana) {
+                        PestanaPrincipal.INICIO -> PantallaMovimientos(
                             margenInferiorExtra = AlturaTotalBarraInferior,
-                            onAlternarMontos = { montosOcultos = !montosOcultos },
+                            onAlternarMontos = alternarMontos,
                             gastoPedido = gastoParaInicio,
                             onGastoAtendido = { gastoParaInicio = null },
                             movimientoPedido = movimientoParaEditar,
                             onMovimientoAtendido = { movimientoParaEditar = null },
                         )
+
+                        PestanaPrincipal.ANALISIS -> PantallaAnalisis(
+                            margenInferiorExtra = AlturaTotalBarraInferior,
+                            onAlternarMontos = alternarMontos,
+                            onTocarCategoria = {
+                                categoriaParaMetas = it
+                                pestanaActual = PestanaPrincipal.METAS
+                            },
+                        )
+
+                        PestanaPrincipal.METAS -> PantallaMetas(
+                            margenInferiorExtra = AlturaTotalBarraInferior,
+                            categoriaPedida = categoriaParaMetas,
+                            onAlternarMontos = alternarMontos,
+                            onCategoriaAtendida = { categoriaParaMetas = null },
+                            onRegistrarGasto = {
+                                gastoParaInicio = it
+                                pestanaActual = PestanaPrincipal.INICIO
+                            },
+                            onEditarMovimiento = {
+                                movimientoParaEditar = it
+                                pestanaActual = PestanaPrincipal.INICIO
+                            },
+                        )
+
+                        PestanaPrincipal.MERCADO -> mercado?.invoke(AlturaTotalBarraInferior)
+
+                        PestanaPrincipal.PERFIL -> PantallaPerfil(
+                            cuenta = cuenta,
+                            subpantalla = subpantallaPerfil,
+                            onSubpantalla = { subpantallaPerfil = it },
+                            margenInferiorExtra = AlturaTotalBarraInferior,
+                        )
                     }
-
-                    PestanaPrincipal.ANALISIS -> PantallaAnalisis(
-                        margenInferiorExtra = AlturaTotalBarraInferior,
-                        onTocarCategoria = {
-                            categoriaParaMetas = it
-                            pestanaActual = PestanaPrincipal.METAS
-                        },
-                    )
-
-                    PestanaPrincipal.METAS -> PantallaMetas(
-                        margenInferiorExtra = AlturaTotalBarraInferior,
-                        categoriaPedida = categoriaParaMetas,
-                        onCategoriaAtendida = { categoriaParaMetas = null },
-                        onRegistrarGasto = {
-                            gastoParaInicio = it
-                            pestanaActual = PestanaPrincipal.INICIO
-                        },
-                        onEditarMovimiento = {
-                            movimientoParaEditar = it
-                            pestanaActual = PestanaPrincipal.INICIO
-                        },
-                    )
-
-                    PestanaPrincipal.MERCADO -> CompositionLocalProvider(LocalMontosOcultos provides montosOcultos) {
-                        mercado?.invoke(AlturaTotalBarraInferior)
-                    }
-
-                    PestanaPrincipal.PERFIL -> PantallaPerfil(
-                        cuenta = cuenta,
-                        subpantalla = subpantallaPerfil,
-                        onSubpantalla = { subpantallaPerfil = it },
-                        margenInferiorExtra = AlturaTotalBarraInferior,
-                    )
                 }
             }
-        }
 
-        BarraNavegacionInferior(
-            seleccionada = pestanaActual,
-            pestanas = pestanas,
-            onSeleccionar = {
-                // Salir de Perfil, o volver a tocarlo, lo deja en su raíz (patrón de pestañas iOS).
-                if (it != PestanaPrincipal.PERFIL || pestanaActual == PestanaPrincipal.PERFIL) {
-                    subpantallaPerfil = SubpantallaPerfil.NINGUNA
-                }
-                pestanaActual = it
-            },
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .semantics {
-                    isTraversalGroup = true
-                    traversalIndex = 1f
+            BarraNavegacionInferior(
+                seleccionada = pestanaActual,
+                pestanas = pestanas,
+                onSeleccionar = {
+                    // Salir de Perfil, o volver a tocarlo, lo deja en su raíz (patrón de pestañas iOS).
+                    if (it != PestanaPrincipal.PERFIL || pestanaActual == PestanaPrincipal.PERFIL) {
+                        subpantallaPerfil = SubpantallaPerfil.NINGUNA
+                    }
+                    pestanaActual = it
                 },
-        )
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .semantics {
+                        isTraversalGroup = true
+                        traversalIndex = 1f
+                    },
+            )
+        }
     }
 }

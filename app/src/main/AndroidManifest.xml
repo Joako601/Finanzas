@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Permisos: los dos de los recordatorios (D-015) e INTERNET para Firebase, el backend y
-  Mercado (D-026). La tarea verificarPermisos* de app/build.gradle.kts falla si aparece
-  cualquier otro en el manifiesto fusionado.
+  Permisos: los dos de los recordatorios (D-015), INTERNET para Firebase, el backend y
+  Mercado (D-026), y los de biometría que agrega androidx.biometric para el bloqueo. La tarea
+  verificarPermisos* de app/build.gradle.kts falla si aparece cualquier otro en el manifiesto
+  fusionado.
 
   Red: HTTPS en release; HTTP solo a 10.0.2.2 y localhost en debug (network_security_config).
   FirebaseInitProvider va desactivado porque Firebase se inicializa a mano con FirebaseOptions
@@ -32,16 +33,7 @@
     <uses-permission
         android:name="com.google.android.providers.gsf.permission.READ_GSERVICES"
         tools:node="remove" />
-    <!--
-      androidx.biometric (lo trae credentials-play-services-auth para passkeys) agrega huella y
-      biometría. "Continuar con Google" no los usa: la hoja de cuentas corre en Play Services.
-    -->
-    <uses-permission
-        android:name="android.permission.USE_BIOMETRIC"
-        tools:node="remove" />
-    <uses-permission
-        android:name="android.permission.USE_FINGERPRINT"
-        tools:node="remove" />
+    <!-- USE_BIOMETRIC y USE_FINGERPRINT llegan de androidx.biometric: el bloqueo de la app. -->
 
     <application
         android:name=".FinanzasApp"
@@ -53,6 +45,7 @@
         android:networkSecurityConfig="@xml/network_security_config"
         android:supportsRtl="true"
         android:theme="@style/Theme.Finanzas"
+        android:enableOnBackInvokedCallback="true"
         tools:targetApi="36">
 
         <activity

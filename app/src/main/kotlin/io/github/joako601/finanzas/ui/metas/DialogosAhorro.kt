@@ -1,5 +1,6 @@
 package io.github.joako601.finanzas.ui.metas
 
+import io.github.joako601.finanzas.ui.componentes.enPantalla
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -431,7 +432,7 @@ private fun HistorialAportes(aportes: List<AporteMeta>) {
             ) {
                 Text(aporte.fecha.formatoCorto(), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                 Text(
-                    text = if (aporte.monto.esNegativo) "−" + (-aporte.monto).formatear() else "+" + aporte.monto.formatear(),
+                    text = if (aporte.monto.esNegativo) "−" + (-aporte.monto).enPantalla() else "+" + aporte.monto.enPantalla(),
                     style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
                     color = if (aporte.monto.esNegativo) MaterialTheme.colorScheme.onSurfaceVariant else TemaFinanzas.colores.ingreso,
                 )
@@ -587,7 +588,7 @@ private fun TarjetaAvanceMeta(analisis: AnalisisMetaAhorro) {
                 itemVerticalAlignment = Alignment.Bottom,
             ) {
                 Text(
-                    text = meta.apartado.formatear(),
+                    text = meta.apartado.enPantalla(),
                     style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
                     color = if (!meta.archivada && analisis.estado == EstadoMetaAhorro.COMPLETADA) {
                         TemaFinanzas.colores.ingreso
@@ -598,7 +599,7 @@ private fun TarjetaAvanceMeta(analisis: AnalisisMetaAhorro) {
                 Text(
                     text = stringResource(
                         R.string.metas_ahorro_de_objetivo_pct,
-                        meta.objetivo.formatear(),
+                        meta.objetivo.enPantalla(),
                         analisis.porcentajeEntero,
                     ),
                     style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
@@ -624,7 +625,7 @@ private fun TarjetaAvanceMeta(analisis: AnalisisMetaAhorro) {
 
             analisis.cuotaMensual?.let { mensual ->
                 Text(
-                    text = stringResource(R.string.metas_ahorro_falta_y_mes, mensual.formatear()),
+                    text = stringResource(R.string.metas_ahorro_falta_y_mes, mensual.enPantalla()),
                     style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

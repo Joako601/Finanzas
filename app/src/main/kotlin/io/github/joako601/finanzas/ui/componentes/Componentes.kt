@@ -165,6 +165,18 @@ val LocalMontosOcultos = staticCompositionLocalOf { false }
 
 const val MONTO_OCULTO = "$ ••••"
 
+/** El ojo del modo discreto, para usar la app en público: "$ ••••" en lugar de montos. */
+@Composable
+fun BotonModoDiscreto(onAlternar: () -> Unit) {
+    val oculto = LocalMontosOcultos.current
+    androidx.compose.material3.IconButton(onClick = onAlternar) {
+        Icon(
+            painterResource(if (oculto) R.drawable.ic_ojo_tachado else R.drawable.ic_ojo),
+            contentDescription = stringResource(if (oculto) R.string.mostrar_montos else R.string.ocultar_montos),
+        )
+    }
+}
+
 /** El monto formateado, o [MONTO_OCULTO] en modo discreto. */
 @Composable
 fun Dinero.enPantalla(): String = if (LocalMontosOcultos.current) MONTO_OCULTO else formatear()
