@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -247,6 +248,20 @@ private const val CARACTERES_CIERRE = 8
 
 /** Cuánto se desplaza el punto hacia cada lado al seguir el texto (unidades del logo). */
 private const val MIRADA_X = 6f
+
+/** Kren como adorno fuera del login (invitaciones de la app): el texto de al lado ya dice qué pasa. */
+@Composable
+fun KrenMascota(estado: EstadoMascotaLogin, modifier: Modifier = Modifier) {
+    SimboloKren(
+        estado = estado,
+        contrasenaVisible = false,
+        intentoError = 0,
+        avanceCorreo = 0f,
+        largoContrasena = 0,
+        mayusculas = false,
+        modifier = modifier.clearAndSetSemantics {},
+    )
+}
 
 private fun mezcla(a: Offset, b: Offset, t: Float) = Offset(lerp(a.x, b.x, t), lerp(a.y, b.y, t))
 

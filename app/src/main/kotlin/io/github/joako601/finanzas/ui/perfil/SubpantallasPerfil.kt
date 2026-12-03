@@ -532,7 +532,10 @@ internal fun ContenidoAvisos() {
             Text(stringResource(R.string.perfil_abrir_ajustes_avisos))
         }
     } else {
-        BotonPrincipal(texto = stringResource(R.string.activar_avisos_boton), onClick = avisos.activar)
+        BotonPrincipal(
+            texto = stringResource(if (avisos.abreAjustes) R.string.activar_avisos_abrir_ajustes else R.string.activar_avisos_boton),
+            onClick = avisos.activar,
+        )
     }
 
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

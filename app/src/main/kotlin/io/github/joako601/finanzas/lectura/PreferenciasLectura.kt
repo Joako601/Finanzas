@@ -71,6 +71,11 @@ class PreferenciasLectura(context: Context) : CuentasPorBanco {
         preferencias.edit { putLong(CUENTA + paquete, id.valor) }
     }
 
+    /** Si ya se mostró la invitación de Inicio a leer los avisos; desde Perfil se activa igual. */
+    var invitacionDescartada: Boolean
+        get() = preferencias.getBoolean(INVITACION_DESCARTADA, false)
+        set(valor) = preferencias.edit { putBoolean(INVITACION_DESCARTADA, valor) }
+
     /** Si el usuario concedió a Kren el acceso a notificaciones en los ajustes de Android. */
     fun accesoConcedido(): Boolean =
         contexto.packageName in NotificationManagerCompat.getEnabledListenerPackages(contexto)
@@ -105,5 +110,6 @@ class PreferenciasLectura(context: Context) : CuentasPorBanco {
         const val CUENTA = "cuenta_"
         const val SEPARADOR = '\t'
         const val SIN_VALOR = Long.MIN_VALUE
+        const val INVITACION_DESCARTADA = "invitacion_descartada"
     }
 }

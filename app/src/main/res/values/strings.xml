@@ -296,11 +296,16 @@
     <string name="avisos_bancos_sin_verificar">sin verificar</string>
     <string name="avisos_bancos_revisar">Revisar y guardar</string>
     <string name="avisos_bancos_descartar">Descartar</string>
-    <string name="activar_avisos_titulo">Activa los avisos</string>
-    <string name="activar_avisos_texto">Te avisamos antes de tus fechas límite de tarjeta y de tus pagos fijos para que no se te pase ninguno.</string>
+    <string name="activar_avisos_titulo">Que no se te pase ningún pago</string>
+    <string name="activar_avisos_texto">Te avisamos antes de la fecha límite de tu tarjeta y de tus pagos fijos.</string>
     <string name="activar_avisos_boton">Activar avisos</string>
     <string name="activar_avisos_ahora_no">Ahora no</string>
-    <string name="activar_avisos_desde_perfil">Puedes activarlos después en Perfil › Recordatorios.</string>
+    <string name="activar_avisos_desde_perfil">Puedes cambiarlo en Perfil › Recordatorios.</string>
+    <string name="activar_avisos_abrir_ajustes">Abrir ajustes</string>
+    <string name="invitacion_cerrar">Cerrar</string>
+    <string name="lectura_invitacion_titulo">Registra tus compras sin teclear</string>
+    <string name="lectura_invitacion_texto">Cuando tu banco te avisa de una compra, Kren te la deja lista para que la confirmes con un toque.</string>
+    <string name="lectura_invitacion_nota">Te llevamos a Ajustes de Android. Puedes quitarlo cuando quieras.</string>
 
     <!-- Respaldo y exportación (D-018) -->
     <string name="respaldo_cifrado">Respaldo cifrado</string>

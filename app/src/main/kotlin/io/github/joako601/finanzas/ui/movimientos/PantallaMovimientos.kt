@@ -124,7 +124,7 @@ import io.github.joako601.finanzas.ui.tarjetas.EstadoTarjetas
 import io.github.joako601.finanzas.ui.tarjetas.HojaDetalleTarjeta
 import io.github.joako601.finanzas.ui.tarjetas.ResumenTarjeta
 import io.github.joako601.finanzas.ui.tarjetas.SeccionTarjetas
-import io.github.joako601.finanzas.ui.tarjetas.TarjetaActivarAvisos
+import io.github.joako601.finanzas.ui.tarjetas.InvitacionesInicio
 import io.github.joako601.finanzas.ui.tarjetas.TarjetasViewModel
 import io.github.joako601.finanzas.ui.tema.TemaFinanzas
 import kotlinx.coroutines.delay
@@ -386,6 +386,14 @@ fun PantallaMovimientos(
                 siguiente = { if (pasoBienvenida < 3) pasoBienvenida++ else terminarBienvenida() },
                 saltar = terminarBienvenida,
             ),
+        )
+    }
+    // Tras la bienvenida y con los datos cargados, para no decidir con listas vacías.
+    if (pasoBienvenida == -1 && !estadoTarjetas.cargando && !estadoRecurrentes.cargando) {
+        InvitacionesInicio(
+            hayQueAvisar = estadoTarjetas.tarjetas.isNotEmpty() ||
+                estadoRecurrentes.recurrentes.any { it.recurrente.clase == ClaseRegistro.GASTO },
+            conMovimientos = estado.dias.isNotEmpty(),
         )
     }
 
@@ -673,14 +681,6 @@ fun ContenidoMovimientos(
                 if (avisosBancos.pendientes.isNotEmpty()) {
                     item(key = "avisos-bancos", contentType = "avisos-bancos") {
                         TarjetaAvisosBancos(avisosBancos, Modifier.padding(bottom = 16.dp))
-                    }
-                }
-
-                val tieneRecordatoriosProgramables = estadoTarjetas.tarjetas.isNotEmpty() ||
-                    estadoRecurrentes.recurrentes.any { it.recurrente.clase == ClaseRegistro.GASTO }
-                if (tieneRecordatoriosProgramables) {
-                    item(key = "avisos", contentType = "avisos") {
-                        TarjetaActivarAvisos(Modifier.padding(bottom = 16.dp))
                     }
                 }
 
