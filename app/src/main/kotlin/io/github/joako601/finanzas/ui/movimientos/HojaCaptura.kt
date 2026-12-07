@@ -5,6 +5,8 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -45,6 +47,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -395,6 +398,18 @@ private fun LineaCuentaYNota(captura: Captura, cuentas: List<Cuenta>, acciones: 
     var menuCuentas by remember { mutableStateOf(false) }
     val errorNota = captura.errores.firstOrNull { it == ErrorRegistro.NOTA_DEMASIADO_LARGA }
     var verNota by rememberSaveable { mutableStateOf(captura.nota.isNotEmpty()) }
+    // Solo al tocar "Agregar nota" (no al editar uno con nota ni al girar): con el teclado
+    // abierto el campo nace bajo el borde visible y parecía que no aparecía.
+    var pedirFocoNota by remember { mutableStateOf(false) }
+    val focoNota = remember { FocusRequester() }
+    val traerNota = remember { BringIntoViewRequester() }
+    LaunchedEffect(pedirFocoNota) {
+        if (!pedirFocoNota) return@LaunchedEffect
+        withFrameNanos { } // el campo recién apareció: sin un cuadro no tiene layout y no se desplaza
+        focoNota.requestFocus()
+        traerNota.bringIntoView()
+        pedirFocoNota = false
+    }
     val errorCuenta = captura.errores.firstOrNull { it == ErrorRegistro.SIN_CUENTA }
     val colores = MaterialTheme.colorScheme
 
@@ -439,7 +454,7 @@ private fun LineaCuentaYNota(captura: Captura, cuentas: List<Cuenta>, acciones: 
             }
             if (!verNota) {
                 Text("·", color = colores.onSurfaceVariant)
-                TextButton(onClick = { verNota = true }, modifier = Modifier.heightIn(min = 48.dp)) {
+                TextButton(onClick = { verNota = true; pedirFocoNota = true }, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.captura_agregar_nota), color = colores.onSurfaceVariant)
                 }
             }
@@ -452,7 +467,7 @@ private fun LineaCuentaYNota(captura: Captura, cuentas: List<Cuenta>, acciones: 
             TextField(
                 value = captura.nota,
                 onValueChange = acciones.cambiarNota,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().focusRequester(focoNota).bringIntoViewRequester(traerNota),
                 placeholder = { Text(stringResource(R.string.nota_opcional)) },
                 singleLine = true,
                 isError = errorNota != null,
