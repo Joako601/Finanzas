@@ -1,5 +1,13 @@
 package io.github.joako601.finanzas.ui.movimientos
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.ui.res.painterResource
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -20,6 +28,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.MaterialTheme
@@ -67,6 +82,8 @@ enum class SugerenciaFijo(@StringRes val nombre: Int, val clase: ClaseRegistro, 
  */
 class RenglonBienvenida(val nombre: String, val monto: Dinero, val clase: ClaseRegistro? = null, val apagado: Boolean = false)
 
+internal const val PASOS_BIENVENIDA = 4
+
 /** Lo que cada paso de la bienvenida abre: las mismas hojas y diálogos de siempre. */
 class AccionesBienvenida(
     val saldoEfectivo: (() -> Unit)?,
@@ -79,8 +96,8 @@ class AccionesBienvenida(
 )
 
 /**
- * Bienvenida del Día 1 a pantalla completa, en tres pasos: dinero de hoy, pagos e ingresos
- * fijos y tarjetas. Arriba siempre está el Disponible real, que cambia cada vez que se guarda
+ * Bienvenida del Día 1 a pantalla completa, en cuatro pasos: dinero de hoy, pagos e ingresos
+ * fijos, tarjetas y las cuentas que Kren hace en el monto. Arriba siempre está el Disponible real, que cambia cada vez que se guarda
  * algo en las hojas de cada paso. No guarda nada por sí misma. "Saltar" siempre está a la
  * vista y Atrás regresa un paso (en el primero, salta).
  *
@@ -109,11 +126,19 @@ fun PantallaBienvenida(
             Box(Modifier.fillMaxSize().systemBarsPadding(), contentAlignment = Alignment.TopCenter) {
                 Column(Modifier.widthIn(max = 480.dp).fillMaxWidth()) {
                     Row(
-                        Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp),
+                        Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        // Atrás a la vista, no solo con el gesto; en el primer paso el hueco deja el texto en su lugar.
+                        if (paso > 1) {
+                            IconButton(onClick = acciones.anterior) {
+                                Icon(painterResource(R.drawable.ic_volver), contentDescription = stringResource(R.string.bienvenida_anterior))
+                            }
+                        } else {
+                            Spacer(Modifier.size(48.dp))
+                        }
                         Text(
-                            stringResource(R.string.bienvenida_paso_de, paso),
+                            stringResource(R.string.bienvenida_paso_de, paso, PASOS_BIENVENIDA),
                             style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.weight(1f),
@@ -122,6 +147,19 @@ fun PantallaBienvenida(
                             Text(stringResource(R.string.bienvenida_saltar))
                         }
                     }
+
+                    val progreso by animateFloatAsState(
+                        targetValue = paso / PASOS_BIENVENIDA.toFloat(),
+                        animationSpec = if (sinAnimaciones) snap() else tween(300),
+                        label = "progresoBienvenida",
+                    )
+                    LinearProgressIndicator(
+                        progress = { progreso },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
+                        color = MaterialTheme.colorScheme.primary,
+                        trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                        drawStopIndicator = {},
+                    )
 
                     // La vista previa no se desplaza: se ve cambiar mientras se configura.
                     TarjetaFinanzas(
@@ -157,12 +195,12 @@ fun PantallaBienvenida(
                                 .padding(horizontal = 20.dp, vertical = 12.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            ContenidoPaso(pasoMostrado, renglones.takeIf { pasoMostrado == paso }.orEmpty(), sugerencias, acciones)
+                            ContenidoPaso(pasoMostrado, renglones.takeIf { pasoMostrado == paso }.orEmpty(), sugerencias, acciones, animar = !sinAnimaciones)
                         }
                     }
 
                     BotonPrincipal(
-                        texto = stringResource(if (paso < 3) R.string.bienvenida_siguiente else R.string.bienvenida_listo),
+                        texto = stringResource(if (paso < PASOS_BIENVENIDA) R.string.bienvenida_siguiente else R.string.bienvenida_listo),
                         onClick = acciones.siguiente,
                         modifier = Modifier.padding(20.dp),
                     )
@@ -179,13 +217,17 @@ private fun ContenidoPaso(
     renglones: List<RenglonBienvenida>,
     sugerencias: List<SugerenciaFijo>,
     acciones: AccionesBienvenida,
+    animar: Boolean,
 ) {
     val (titulo, texto) = when (paso) {
         1 -> R.string.bienvenida_paso1_titulo to R.string.bienvenida_paso1_texto
         2 -> R.string.bienvenida_paso2_titulo to R.string.bienvenida_paso2_texto
-        else -> R.string.bienvenida_paso3_titulo to R.string.bienvenida_paso3_texto
+        3 -> R.string.bienvenida_paso3_titulo to R.string.bienvenida_paso3_texto
+        else -> R.string.bienvenida_paso4_titulo to R.string.bienvenida_paso4_texto
     }
     Text(stringResource(titulo), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+    // El ejemplo va antes del texto: primero se ve el apartado real y luego se explica.
+    if (paso == PASOS_BIENVENIDA) EjemploOperadores(animar)
     Text(stringResource(texto), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
     // Lo ya guardado se ve aquí mismo: así se nota que quedó.
@@ -210,7 +252,49 @@ private fun ContenidoPaso(
             }
             BotonSecundario(stringResource(R.string.bienvenida_agregar_fijo), { acciones.agregarFijo(null) })
         }
-        else -> BotonSecundario(stringResource(R.string.agregar_tarjeta), acciones.agregarTarjeta)
+        3 -> BotonSecundario(stringResource(R.string.agregar_tarjeta), acciones.agregarTarjeta)
+        else -> Unit
+    }
+}
+
+/**
+ * El monto como se ve en la hoja de registro, escribiéndose solo "1200÷4" con el ÷ en negro,
+ * y el resultado con la misma calculadora. Sin animaciones se queda en la cuenta resuelta.
+ * Es solo ilustración: TalkBack lee el texto del paso, que ya lo explica.
+ */
+@Composable
+private fun EjemploOperadores(animar: Boolean) {
+    val cuenta = "1200÷4"
+    var texto by remember { mutableStateOf(cuenta) }
+    if (animar) {
+        LaunchedEffect(Unit) {
+            while (true) {
+                texto = ""
+                delay(700)
+                cuenta.forEach { letra ->
+                    texto += letra
+                    delay(if (letra == '÷') 800 else 220)
+                }
+                delay(2400)
+            }
+        }
+    }
+    val colorGasto = TemaFinanzas.colores.gasto
+    val resultado = if (Dinero.parsear(texto) != null) null else Dinero.parsear(montoCalculado(texto))
+    TarjetaFinanzas(Modifier.fillMaxWidth().clearAndSetSemantics {}) {
+        Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                if (texto.isEmpty()) "$0" else "$$texto",
+                style = MaterialTheme.typography.displayLarge.copy(fontFeatureSettings = "tnum"),
+                color = if (texto.isEmpty()) MaterialTheme.colorScheme.outlineVariant else colorGasto,
+            )
+            Text(
+                resultado?.let { "= " + it.enPantalla() } ?: stringResource(R.string.gasto),
+                style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                color = colorGasto,
+            )
+            FilaOperadores(Modifier.padding(top = 8.dp), resaltado = "÷")
+        }
     }
 }
 

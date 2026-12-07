@@ -625,7 +625,7 @@
     <string name="ver_menos">Ver menos</string>
 
     <!-- Kren 1.0: bienvenida del Día 1 -->
-    <string name="bienvenida_paso_de">Paso %1$d de 3</string>
+    <string name="bienvenida_paso_de">Paso %1$d de %2$d</string>
     <string name="bienvenida_paso1_titulo">Tu dinero de hoy</string>
     <string name="bienvenida_paso1_texto">Anota cuánto tienes en efectivo y, si quieres, tu cuenta de débito principal.</string>
     <string name="bienvenida_paso2_titulo">Pagos e ingresos fijos</string>
@@ -638,11 +638,14 @@
     <string name="sugerencia_internet">Internet</string>
     <string name="bienvenida_paso3_titulo">¿Usas tarjeta de crédito?</string>
     <string name="bienvenida_paso3_texto">Con su corte y su fecha límite, Kren calcula cuánto apartar para pagarla.</string>
+    <string name="bienvenida_paso4_titulo">Kren hace las cuentas</string>
+    <string name="bienvenida_paso4_texto">¿Saliste con amigos y nadie sabe cuánto le toca a cada quien? Al registrar, usa estos botones junto al monto: escribe la cuenta, como 1200 ÷ 4, y Kren te da el resultado sin sacar la calculadora.</string>
     <string name="bienvenida_saldo_efectivo">Capturar mi efectivo</string>
     <string name="bienvenida_agregar_debito">Agregar cuenta de débito</string>
     <string name="bienvenida_siguiente">Siguiente</string>
     <string name="bienvenida_listo">Listo</string>
     <string name="bienvenida_saltar">Saltar</string>
+    <string name="bienvenida_anterior">Paso anterior</string>
 
     <!-- Kren 1.0: Perfil → Privacidad y seguridad -->
     <string name="perfil_privacidad">Privacidad y seguridad</string>

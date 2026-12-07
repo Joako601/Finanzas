@@ -355,7 +355,7 @@ fun PantallaMovimientos(
         privacidad.bienvenidaVista = true
         pasoBienvenida = -1
     }
-    if (pasoBienvenida in 1..3) {
+    if (pasoBienvenida in 1..PASOS_BIENVENIDA) {
         val recursos = LocalResources.current
         val fijos = estadoRecurrentes.recurrentes.map { it.recurrente }
         PantallaBienvenida(
@@ -364,7 +364,8 @@ fun PantallaMovimientos(
             renglones = when (pasoBienvenida) {
                 1 -> estado.cuentasDeDinero.map { RenglonBienvenida(it.cuenta.nombre, it.saldo) }
                 2 -> fijos.map { RenglonBienvenida(it.nombre, it.montoEstimado, it.clase) }
-                else -> estadoTarjetas.tarjetas.map { RenglonBienvenida(it.tarjeta.cuenta.nombre, it.deuda, apagado = true) }
+                3 -> estadoTarjetas.tarjetas.map { RenglonBienvenida(it.tarjeta.cuenta.nombre, it.deuda, apagado = true) }
+                else -> emptyList()
             },
             // Un chip ya usado desaparece: evita agregar dos veces la renta.
             sugerencias = SugerenciaFijo.entries.filter { sugerencia ->
@@ -383,7 +384,7 @@ fun PantallaMovimientos(
                 },
                 agregarTarjeta = tarjetasViewModel::abrirNuevaTarjeta,
                 anterior = { if (pasoBienvenida > 1) pasoBienvenida-- else terminarBienvenida() },
-                siguiente = { if (pasoBienvenida < 3) pasoBienvenida++ else terminarBienvenida() },
+                siguiente = { if (pasoBienvenida < PASOS_BIENVENIDA) pasoBienvenida++ else terminarBienvenida() },
                 saltar = terminarBienvenida,
             ),
         )
@@ -556,7 +557,7 @@ fun PantallaMovimientos(
             onArchivar = viewModel::archivarCuenta,
             puedeArchivar = actual.editando?.let { viewModel.puedeArchivar(it.cuenta) } ?: true,
             // Durante la bienvenida la lista está tapada: filtrarla desde aquí no se vería.
-            onVerMovimientos = actual.editando?.takeIf { pasoBienvenida !in 1..3 }?.let { { viewModel.verMovimientosDe(it.cuenta.id) } },
+            onVerMovimientos = actual.editando?.takeIf { pasoBienvenida !in 1..PASOS_BIENVENIDA }?.let { { viewModel.verMovimientosDe(it.cuenta.id) } },
             onGuardar = {
                 viewModel.guardarNuevaCuenta { cuentaId ->
                     tarjetasViewModel.seleccionarCuentaPago(cuentaId)

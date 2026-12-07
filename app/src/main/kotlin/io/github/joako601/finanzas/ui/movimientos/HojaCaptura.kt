@@ -596,20 +596,32 @@ private fun CampoMonto(
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
         // El teclado numérico no trae operadores: van aquí mientras se escribe el monto.
-        if (enfocado) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 8.dp)) {
-                listOf("+", "−", "×", "÷").forEach { operador ->
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(CircleShape)
-                            .background(TemaFinanzas.colores.fondoIcono)
-                            .clickable(role = Role.Button) { onCambiarMonto(captura.montoTexto + operador) },
-                    ) {
-                        Text(operador, style = MaterialTheme.typography.titleLarge, color = TemaFinanzas.colores.icono)
-                    }
-                }
+        if (enfocado) FilaOperadores(Modifier.padding(top = 8.dp)) { onCambiarMonto(captura.montoTexto + it) }
+    }
+}
+
+/**
+ * Los operadores junto al monto. Sin [onOperador] solo se muestran (el ejemplo de la
+ * bienvenida) y el [resaltado] va en negro, como la categoría elegida.
+ */
+@Composable
+internal fun FilaOperadores(modifier: Modifier = Modifier, resaltado: String? = null, onOperador: ((String) -> Unit)? = null) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = modifier) {
+        listOf("+", "−", "×", "÷").forEach { operador ->
+            val elegido = operador == resaltado
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(if (elegido) MaterialTheme.colorScheme.primary else TemaFinanzas.colores.fondoIcono)
+                    .then(onOperador?.let { Modifier.clickable(role = Role.Button) { it(operador) } } ?: Modifier),
+            ) {
+                Text(
+                    operador,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = if (elegido) MaterialTheme.colorScheme.onPrimary else TemaFinanzas.colores.icono,
+                )
             }
         }
     }
