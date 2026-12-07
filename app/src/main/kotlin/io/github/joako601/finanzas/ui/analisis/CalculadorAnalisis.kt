@@ -22,10 +22,12 @@ import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
 /**
- * Horizontes de análisis del selector superior. [MES] es un mes de calendario (el actual
+ * Horizontes de análisis del selector superior. [HOY] es solo el día de hoy;
+ * [MES] es un mes de calendario (el actual
  * hasta hoy, o uno anterior con las flechas); los otros, los últimos 30 o 90 días.
  */
 enum class PeriodoAnalisis {
+    HOY,
     MES,
     TREINTA_DIAS,
     TRES_MESES,
@@ -66,6 +68,8 @@ data class FlujoPeriodo(
     val variacionSalidas: Int? = null,
     /** Salidas pagadas con tarjeta de crédito; el resto salió de efectivo o débito. */
     val salidasConCredito: Dinero = Dinero.CERO,
+    /** Transferencias y pagos de tarjeta entre cuentas propias: no son ingreso ni gasto. */
+    val entreCuentas: Dinero = Dinero.CERO,
 ) {
     val tieneDatos: Boolean get() = entradas.esPositivo || salidas.esPositivo
     val neto: Dinero get() = entradas - salidas
@@ -114,6 +118,8 @@ data class CortePeriodoAnalisis(
     val mostrarLineaCero: Boolean,
     val flujo: FlujoPeriodo,
     val totalGastosCategorias: Dinero,
+    /** Base del % de cada categoría: lo que quedó en cuentas al cierre más lo gastado en la ventana. */
+    val dineroQueTenias: Dinero = Dinero.CERO,
     val categorias: List<GastoCategoria>,
     /** Todas las categorías sin agrupar, para expandir "Otras categorías". */
     val todasLasCategorias: List<GastoCategoria> = categorias,
@@ -132,6 +138,7 @@ object CalculadorAnalisis {
 
     /** Ventana [desde, hasta] del periodo; [mesDesplazamiento] (≤ 0) solo aplica a [PeriodoAnalisis.MES]. */
     fun ventana(periodo: PeriodoAnalisis, hoy: LocalDate, mesDesplazamiento: Int = 0): Pair<LocalDate, LocalDate> = when (periodo) {
+        PeriodoAnalisis.HOY -> hoy to hoy
         PeriodoAnalisis.MES -> {
             val inicio = LocalDate(hoy.year, hoy.month, 1).plus(mesDesplazamiento, DateTimeUnit.MONTH)
             inicio to minOf(inicio.plus(1, DateTimeUnit.MONTH).minus(1, DateTimeUnit.DAY), hoy)
@@ -164,6 +171,7 @@ object CalculadorAnalisis {
     ): CortePeriodoAnalisis {
         val hoy = linea.hoy
         val nDias = when (periodo) {
+            PeriodoAnalisis.HOY -> 7
             // La curva del mes empieza el día 1 (al menos un día de historia).
             PeriodoAnalisis.MES -> (hoy.day - 1).coerceAtLeast(1)
             PeriodoAnalisis.TREINTA_DIAS -> 30
@@ -321,6 +329,11 @@ object CalculadorAnalisis {
             Dinero.CERO
         }
 
+        val entreCuentas = resumidosEnVentana
+            .filter { it.clase == ClaseMovimiento.TRANSFERENCIA || it.clase == ClaseMovimiento.PAGO_TARJETA }
+            .map { it.monto }
+            .sumar()
+
         val sumaFlujoCentavos = entradas.centavos + salidas.centavos
         val flujo = if (sumaFlujoCentavos > 0L) {
             FlujoPeriodo(
@@ -338,10 +351,13 @@ object CalculadorAnalisis {
             )
         } else {
             FlujoPeriodo()
-        }
+        }.copy(entreCuentas = entreCuentas)
 
-        // 3. Desglose de gastos por categoría (Top 5 + fila 6 "Otras categorías (N)")
-        val categorias = construirRankingCategorias(gastos, salidas)
+        // 3. Desglose de gastos por categoría (Top 5 + fila 6 "Otras categorías (N)"), en % del dinero que tenías.
+        val saldoAlCierre = linea.enCuentas - deltaPosteriorAHoy - deltaPorFecha.filterKeys { it > hasta }.values.sumar()
+        // shortcut: suma también lo comprado con tarjeta para que nada pase de 100%; separarlo si piden % solo de efectivo y débito.
+        val dineroQueTenias = maxOf(saldoAlCierre, Dinero.CERO) + salidas
+        val categorias = construirRankingCategorias(gastos, dineroQueTenias)
 
         // 4. Patrimonio: lo de hoy en cuentas menos la deuda de las tarjetas activas (un saldo a favor la reduce).
         val saldos = saldosPorCuenta(movimientos)
@@ -365,7 +381,8 @@ object CalculadorAnalisis {
             flujo = flujo,
             totalGastosCategorias = salidas,
             categorias = categorias,
-            todasLasCategorias = construirRankingCategorias(gastos, salidas, maximoIndividuales = Int.MAX_VALUE),
+            dineroQueTenias = dineroQueTenias,
+            todasLasCategorias = construirRankingCategorias(gastos, dineroQueTenias, maximoIndividuales = Int.MAX_VALUE),
             gastos = gastos,
             patrimonio = Patrimonio(linea.enCuentas, deudaTarjetas),
         )
@@ -373,10 +390,10 @@ object CalculadorAnalisis {
 
     private fun construirRankingCategorias(
         gastos: List<MovimientoResumido>,
-        totalGastos: Dinero,
+        base: Dinero,
         maximoIndividuales: Int = MAX_CATEGORIAS_INDIVIDUALES,
     ): List<GastoCategoria> {
-        if (gastos.isEmpty() || !totalGastos.esPositivo) return emptyList()
+        if (gastos.isEmpty() || !base.esPositivo) return emptyList()
 
         data class Acumulado(val id: CuentaId?, val nombre: String, val monto: Dinero, val icono: String?)
 
@@ -395,7 +412,7 @@ object CalculadorAnalisis {
 
         if (ordenadas.isEmpty()) return emptyList()
 
-        val totalCentavos = totalGastos.centavos.toDouble()
+        val totalCentavos = base.centavos.toDouble()
 
         fun aGastoCategoria(
             id: CuentaId?,

@@ -204,7 +204,7 @@ fun ContenidoAnalisis(
     onAlternarMontos: () -> Unit = {},
     onEditarMovimiento: (MovimientoId) -> Unit = {},
 ) {
-    var periodoSeleccionado by rememberSaveable { mutableStateOf(PeriodoAnalisis.MES) }
+    var periodoSeleccionado by rememberSaveable { mutableStateOf(PeriodoAnalisis.HOY) }
     // Categoría cuyos movimientos se ven en la hoja; null = cerrada.
     var categoriaAbierta by remember { mutableStateOf<GastoCategoria?>(null) }
     var indiceInspeccionado by remember(periodoSeleccionado) { mutableStateOf<Int?>(null) }
@@ -292,6 +292,7 @@ fun ContenidoAnalisis(
                     )
 
                     TarjetaGastosPorCategoria(
+                        dineroQueTenias = corte.dineroQueTenias,
                         categorias = corte.categorias,
                         todas = corte.todasLasCategorias,
                         onVerCategoria = { categoriaAbierta = it },
@@ -383,6 +384,7 @@ private fun SelectorPeriodoAnalisis(
         etiqueta = { opcion ->
             stringResource(
                 when (opcion) {
+                    PeriodoAnalisis.HOY -> R.string.analisis_periodo_hoy
                     PeriodoAnalisis.MES -> R.string.analisis_periodo_mes
                     PeriodoAnalisis.TREINTA_DIAS -> R.string.analisis_periodo_30_dias
                     PeriodoAnalisis.TRES_MESES -> R.string.analisis_periodo_3_meses
@@ -724,11 +726,12 @@ private fun TarjetaFlujoPeriodo(
 ) {
     val sinAnimaciones = rememberAnimacionesDesactivadas()
     val titulo = when (periodo) {
+        PeriodoAnalisis.HOY -> stringResource(R.string.analisis_flujo_titulo_hoy)
         PeriodoAnalisis.MES -> stringResource(R.string.analisis_flujo_titulo_mes, mes.formatoMesEnFrase())
         PeriodoAnalisis.TREINTA_DIAS -> stringResource(R.string.analisis_flujo_titulo_30)
         PeriodoAnalisis.TRES_MESES -> stringResource(R.string.analisis_flujo_titulo_3_meses)
     }
-    val subtitulo = if (flujo.salidas.esPositivo) {
+    val subtitulo = if (flujo.salidas.esPositivo && periodo != PeriodoAnalisis.HOY) {
         stringResource(R.string.analisis_flujo_subtitulo, flujo.ritmoDiarioSalidas.enPantalla())
     } else {
         stringResource(R.string.analisis_flujo_sin_salidas)
@@ -795,6 +798,23 @@ private fun TarjetaFlujoPeriodo(
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
                     esIndicadorSolido = false,
+                )
+            }
+
+            // Sin signo y en gris: mover dinero entre tus cuentas no es ingreso ni gasto.
+            Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.analisis_entre_cuentas), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                    Text(
+                        text = flujo.entreCuentas.enPantalla(),
+                        style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.analisis_entre_cuentas_detalle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
@@ -970,6 +990,7 @@ private fun BloqueMontoFlujo(
  */
 @Composable
 private fun TarjetaGastosPorCategoria(
+    dineroQueTenias: Dinero,
     categorias: List<GastoCategoria>,
     todas: List<GastoCategoria>,
     onVerCategoria: (GastoCategoria) -> Unit,
@@ -991,7 +1012,11 @@ private fun TarjetaGastosPorCategoria(
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = stringResource(R.string.analisis_categorias_subtitulo),
+                    text = if (categorias.isEmpty()) {
+                        stringResource(R.string.analisis_categorias_subtitulo)
+                    } else {
+                        stringResource(R.string.analisis_categorias_base, dineroQueTenias.enPantalla())
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

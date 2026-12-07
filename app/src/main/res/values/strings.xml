@@ -366,6 +366,7 @@
     <string name="nav_perfil">Perfil</string>
 
     <!-- Apartado Análisis: histórico + proyección 30 días -->
+    <string name="analisis_periodo_hoy">Hoy</string>
     <string name="analisis_periodo_mes">Mes</string>
     <string name="analisis_periodo_30_dias">30 días</string>
     <string name="analisis_periodo_3_meses">3 meses</string>
@@ -388,6 +389,7 @@
     <string name="analisis_accion_restablecer">Mostrar disponible real</string>
     <string name="analisis_grafico_cd">Gráfico de liquidez de %1$d días pasados y 30 días futuros. Hoy tienes %2$s en cuentas; tu disponible real es %3$s.</string>
     <string name="analisis_flujo_titulo_mes">Flujo de %1$s</string>
+    <string name="analisis_flujo_titulo_hoy">Flujo de hoy</string>
     <string name="analisis_flujo_titulo_30">Flujo de los últimos 30 días</string>
     <string name="analisis_flujo_titulo_3_meses">Flujo de los últimos 3 meses</string>
     <string name="analisis_neto">Neto</string>
@@ -402,9 +404,12 @@
     <string name="analisis_flujo_subtitulo">Ingresos y gastos · Salidas: %1$s / día</string>
     <string name="analisis_flujo_sin_salidas">Ingresos y gastos registrados en el periodo</string>
     <string name="analisis_entradas">Entradas</string>
+    <string name="analisis_entre_cuentas">Entre tus cuentas</string>
+    <string name="analisis_entre_cuentas_detalle">Transferencias y pagos de tarjeta. No cuentan como gasto.</string>
     <string name="analisis_salidas">Salidas</string>
     <string name="analisis_categorias_titulo">Gastos por categoría</string>
     <string name="analisis_categorias_subtitulo">Efectivo, débito y compras con tarjeta</string>
+    <string name="analisis_categorias_base">%% de los %1$s que tenías en el periodo</string>
     <string name="analisis_categorias_vacio">Sin gastos registrados en este periodo.</string>
     <string name="analisis_ver_movimientos">Ver movimientos</string>
     <string name="analisis_ver_todas">Ver todas las categorías</string>
