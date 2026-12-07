@@ -61,6 +61,37 @@ class DatosBancoTest {
     }
 
     @Test
+    fun efectivo_solo_ajusta_el_saldo_aunque_pidan_renombrarlo() = runTest {
+        val repositorio = RepositorioEnMemoria()
+        val servicio = ServicioLibro(repositorio)
+        val efectivo = repositorio.crearCuenta(CatalogoInicial.CUENTA_EFECTIVO.nombre, TipoCuenta.ACTIVO)
+        assertTrue(efectivo.esEfectivo)
+
+        val editada = servicio.editarCuentaDeDinero(
+            cuenta = efectivo,
+            nuevoNombre = "Cartera",
+            saldoActual = Dinero.CERO,
+            nuevoSaldo = Dinero.pesos(300),
+            fecha = fecha,
+            clabe = "002010077777777771",
+            terminacion = "1234",
+        )
+
+        val releida = repositorio.observarCuentas().first().single { it.id == efectivo.id }
+        assertEquals("Efectivo", releida.nombre)
+        assertNull(releida.clabe)
+        assertNull(releida.terminacion)
+        assertEquals(releida, editada)
+        assertEquals(Dinero.pesos(300), repositorio.observarSaldos().first()[efectivo.id])
+    }
+
+    @Test
+    fun solo_la_cuenta_activo_llamada_efectivo_es_efectivo() {
+        assertFalse(Cuenta(CuentaId(2), "Nu débito", TipoCuenta.ACTIVO).esEfectivo)
+        assertFalse(Cuenta(CuentaId(3), "Efectivo", TipoCuenta.GASTO).esEfectivo)
+    }
+
+    @Test
     fun crear_cuenta_sin_datos_los_deja_vacios() = runTest {
         val repositorio = RepositorioEnMemoria()
         val cuenta = ServicioLibro(repositorio).crearCuentaDeDinero("Cartera", Dinero.CERO, fecha)

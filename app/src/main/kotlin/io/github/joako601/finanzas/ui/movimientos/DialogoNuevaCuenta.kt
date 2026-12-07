@@ -25,6 +25,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.github.joako601.finanzas.R
+import io.github.joako601.finanzas.core.domain.libro.esEfectivo
 import io.github.joako601.finanzas.ui.componentes.Campo
 import io.github.joako601.finanzas.ui.componentes.TECLADO_MONTO
 
@@ -63,9 +64,13 @@ fun DialogoNuevaCuenta(
         return
     }
     val esEdicion = editando != null
+    // Efectivo solo cambia de saldo: sin nombre, banco ni archivar.
+    val esEfectivo = editando?.cuenta?.esEfectivo == true
     AlertDialog(
         onDismissRequest = onCerrar,
-        title = { Text(stringResource(if (esEdicion) R.string.editar_cuenta else R.string.nueva_cuenta)) },
+        title = {
+            Text(if (esEfectivo) editando!!.cuenta.nombre else stringResource(if (esEdicion) R.string.editar_cuenta else R.string.nueva_cuenta))
+        },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
                 if (!esEdicion) {
@@ -82,34 +87,38 @@ fun DialogoNuevaCuenta(
                     }
                     SelectorBanco(nuevaCuenta.nombre, stringResource(R.string.sufijo_debito), onCambiarNombre)
                 }
-                Campo(
-                    valor = nuevaCuenta.nombre,
-                    onCambio = onCambiarNombre,
-                    etiqueta = stringResource(R.string.nombre_cuenta),
-                    error = if (nuevaCuenta.errorNombre) stringResource(R.string.error_nombre_vacio) else null,
-                    teclado = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
-                )
+                if (!esEfectivo) {
+                    Campo(
+                        valor = nuevaCuenta.nombre,
+                        onCambio = onCambiarNombre,
+                        etiqueta = stringResource(R.string.nombre_cuenta),
+                        error = if (nuevaCuenta.errorNombre) stringResource(R.string.error_nombre_vacio) else null,
+                        teclado = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
+                    )
+                }
                 Campo(
                     valor = nuevaCuenta.saldoTexto,
                     onCambio = onCambiarSaldo,
                     etiqueta = stringResource(R.string.saldo_actual),
                     prefijo = "$",
                     error = if (nuevaCuenta.errorSaldo) stringResource(R.string.error_saldo_invalido) else null,
-                    teclado = TECLADO_MONTO.copy(imeAction = ImeAction.Next),
+                    teclado = TECLADO_MONTO.copy(imeAction = if (esEfectivo) ImeAction.Done else ImeAction.Next),
                 )
-                Text(
-                    text = stringResource(R.string.datos_opcionales),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Campo(
-                    valor = nuevaCuenta.clabe,
-                    onCambio = onCambiarClabe,
-                    etiqueta = stringResource(R.string.clabe),
-                    error = if (nuevaCuenta.errorClabe) stringResource(R.string.error_clabe_invalida) else null,
-                    teclado = TECLADO_DIGITOS,
-                )
-                CampoTerminacion(nuevaCuenta.terminacion, onCambiarTerminacion, nuevaCuenta.errorTerminacion)
+                if (!esEfectivo) {
+                    Text(
+                        text = stringResource(R.string.datos_opcionales),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Campo(
+                        valor = nuevaCuenta.clabe,
+                        onCambio = onCambiarClabe,
+                        etiqueta = stringResource(R.string.clabe),
+                        error = if (nuevaCuenta.errorClabe) stringResource(R.string.error_clabe_invalida) else null,
+                        teclado = TECLADO_DIGITOS,
+                    )
+                    CampoTerminacion(nuevaCuenta.terminacion, onCambiarTerminacion, nuevaCuenta.errorTerminacion)
+                }
                 if (esEdicion) {
                     Text(
                         text = stringResource(R.string.editar_cuenta_ayuda),

@@ -538,17 +538,17 @@ class MovimientosViewModelTest {
     }
 
     @Test
-    fun no_se_archiva_la_ultima_cuenta_de_dinero_y_reactivar_la_devuelve() = runTest {
+    fun efectivo_no_se_archiva_y_reactivar_una_cuenta_la_devuelve() = runTest {
         val vm = viewModel()
-        vm.cambiarArchivada(efectivo, archivada = true)
-        vm.estado.first { e -> e.cuentasDeDinero.map { it.cuenta } == listOf(debito) }
-        // Débito es la única activa: no se archiva.
-        assertEquals(false, vm.puedeArchivar(debito))
         vm.cambiarArchivada(debito, archivada = true)
-        assertEquals(listOf(debito), vm.estado.value.cuentasDeDinero.map { it.cuenta })
-        assertEquals(listOf(efectivo.id), vm.estado.value.archivadas.map { it.cuenta.id })
+        vm.estado.first { e -> e.cuentasDeDinero.map { it.cuenta } == listOf(efectivo) }
+        // Efectivo nunca se archiva, así que siempre queda al menos una cuenta de dinero.
+        assertEquals(false, vm.puedeArchivar(efectivo))
+        vm.cambiarArchivada(efectivo, archivada = true)
+        assertEquals(listOf(efectivo), vm.estado.value.cuentasDeDinero.map { it.cuenta })
+        assertEquals(listOf(debito.id), vm.estado.value.archivadas.map { it.cuenta.id })
 
-        vm.cambiarArchivada(efectivo.copy(archivada = true), archivada = false)
+        vm.cambiarArchivada(debito.copy(archivada = true), archivada = false)
         vm.estado.first { e -> e.cuentasDeDinero.size == 2 && e.archivadas.isEmpty() }
     }
 
@@ -689,6 +689,23 @@ class MovimientosViewModelTest {
         assertNull(vm.nuevaCuenta.value)
         assertTrue(creadaId != null)
         assertEquals("BBVA", libro.cuentasActuales().last().nombre)
+    }
+
+    @Test
+    fun efectivo_solo_cambia_de_saldo_y_no_se_archiva() = runTest {
+        libro.fondos = emptyMap()
+        val vm = viewModel()
+        assertTrue(vm.puedeArchivar(debito))
+        assertEquals(false, vm.puedeArchivar(efectivo))
+
+        vm.abrirEditarCuenta(SaldoCuenta(efectivo, Dinero.CERO))
+        vm.cambiarNombreCuenta("Cartera")
+        vm.cambiarSaldoCuenta("250")
+        vm.guardarNuevaCuenta()
+
+        assertNull(vm.nuevaCuenta.value)
+        assertEquals("Efectivo", libro.cuentasActuales().single { it.id == efectivo.id }.nombre)
+        assertEquals(Dinero.pesos(250), saldosPorCuenta(libro.movimientos.value)[efectivo.id])
     }
 
     @Test

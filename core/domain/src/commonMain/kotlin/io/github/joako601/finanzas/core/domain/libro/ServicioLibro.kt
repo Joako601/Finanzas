@@ -51,7 +51,10 @@ public class ServicioLibro(private val repositorio: RepositorioLibro) {
         clabe: String? = cuenta.clabe,
         terminacion: String? = cuenta.terminacion,
     ): Cuenta {
-        val nombreLimpio = nuevoNombre.trim()
+        // Efectivo solo cambia de saldo: el dictado la busca por su nombre y no tiene banco.
+        val nombreLimpio = if (cuenta.esEfectivo) cuenta.nombre else nuevoNombre.trim()
+        val clabe = if (cuenta.esEfectivo) cuenta.clabe else clabe
+        val terminacion = if (cuenta.esEfectivo) cuenta.terminacion else terminacion
         require(nombreLimpio.isNotEmpty()) { "La cuenta necesita nombre" }
         require(nombreLimpio.length <= Cuenta.LARGO_MAXIMO_NOMBRE) { "Nombre de cuenta demasiado largo" }
         require(cuenta.tipo == TipoCuenta.ACTIVO) { "Solo se editan cuentas de dinero" }

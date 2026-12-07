@@ -34,6 +34,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
 import io.github.joako601.finanzas.core.domain.dinero.evaluarMonto
 import io.github.joako601.finanzas.core.domain.libro.clabeValida
+import io.github.joako601.finanzas.core.domain.libro.esEfectivo
 import io.github.joako601.finanzas.core.domain.libro.terminacionValida
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -225,8 +226,8 @@ class MovimientosViewModel(
     }
 
     /** Nunca deja sin efectivo ni débito activos: sin ellos no hay disponible ni dónde registrar un ingreso. */
-    fun puedeArchivar(cuenta: Cuenta): Boolean =
-        cuenta.tipo != TipoCuenta.ACTIVO || estado.value.cuentasDeDinero.count { it.cuenta.id != cuenta.id } > 0
+    fun puedeArchivar(cuenta: Cuenta): Boolean = !cuenta.esEfectivo &&
+        (cuenta.tipo != TipoCuenta.ACTIVO || estado.value.cuentasDeDinero.count { it.cuenta.id != cuenta.id } > 0)
 
     /** Archivar o reactivar conserva el historial; solo cambia si aparece y si cuenta en los totales. */
     fun cambiarArchivada(cuenta: Cuenta, archivada: Boolean) {
