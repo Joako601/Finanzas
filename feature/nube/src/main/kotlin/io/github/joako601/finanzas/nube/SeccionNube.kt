@@ -22,7 +22,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -47,7 +46,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -55,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.joako601.finanzas.nube.catalogo.RepositorioCatalogo
 import io.github.joako601.finanzas.nube.catalogo.RepositorioCatalogoFalso
+import io.github.joako601.finanzas.nube.componentes.CargandoKren
 import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadasNube
 import io.github.joako601.finanzas.nube.componentes.toqueTactil
 import io.github.joako601.finanzas.nube.divisas.RepositorioDivisas
@@ -167,7 +166,8 @@ fun SeccionNube(
         }
     }
 
-    BackHandler {
+    // En la entrada de la app, salir es cerrarla: eso lo hace el sistema, con su Atrás predictivo.
+    BackHandler(enabled = entrada == null || mostrarRecuperar || rutaEfectiva == RutaNube.REGISTRO) {
         when {
             mostrarRecuperar -> mostrarRecuperar = false
             rutaEfectiva == RutaNube.REGISTRO -> rutaActual = RutaNube.LOGIN
@@ -265,11 +265,7 @@ private fun PantallaCargaSesion() {
                 },
             contentAlignment = Alignment.Center,
         ) {
-            CircularProgressIndicator(
-                modifier = Modifier.semantics {
-                    contentDescription = descripcionCarga
-                },
-            )
+            CargandoKren(descripcion = descripcionCarga)
         }
     }
 }

@@ -1,5 +1,7 @@
 package io.github.joako601.finanzas.ui.perfil
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -14,7 +16,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -46,10 +47,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -95,20 +94,20 @@ import kotlinx.datetime.daysUntil
 private const val DIAS_RESPALDO_RECIENTE = 30
 
 /** Pantallas que se abren desde una fila de "Ajustes" del Perfil. */
-enum class SubpantallaPerfil { NINGUNA, CUENTAS, CATEGORIAS, PRIVACIDAD, APARIENCIA, AVISOS, RESPALDO, EXPORTAR, ACERCA }
+enum class SubpantallaPerfil { NINGUNA, CUENTAS, CATEGORIAS, PRIVACIDAD, APARIENCIA, AVISOS, RESPALDO, EXPORTAR, ACERCA, LECTURA_BANCOS }
 
 /**
  * Pestaña 4 ("Perfil"): encabezado con la cuenta (si la hay) y una lista de ajustes a la que
  * se pueden sumar filas: respaldo cifrado, exportación CSV, recordatorios y, con sesión en la
  * distribución nube, catálogo y cerrar sesión (D-018, D-020).
  *
- * @param cuenta datos de la cuenta nube; `null` en la distribución privada.
+ * @param cuenta datos de la cuenta nube.
  * @param subpantalla subpantalla abierta; vive en el contenedor para que el aviso de respaldo
  *   de Inicio pueda abrir Respaldo directo.
  */
 @Composable
 fun PantallaPerfil(
-    cuenta: CuentaPerfil?,
+    cuenta: CuentaPerfil,
     subpantalla: SubpantallaPerfil,
     onSubpantalla: (SubpantallaPerfil) -> Unit,
     viewModel: RespaldoViewModel = viewModel(factory = RespaldoViewModel.Fabrica),
@@ -139,13 +138,14 @@ fun PantallaPerfil(
     LaunchedEffect(subpantalla) { viewModel.limpiarAviso() }
 
     // Registrado después del de ContenedorPrincipal: Atrás cierra primero la subpantalla.
-    BackHandler(enabled = subpantalla != SubpantallaPerfil.NINGUNA) {
-        onSubpantalla(SubpantallaPerfil.NINGUNA)
+    // La lectura de bancos vive dentro de Privacidad: Atrás regresa ahí.
+    val volver = {
+        onSubpantalla(if (subpantalla == SubpantallaPerfil.LECTURA_BANCOS) SubpantallaPerfil.PRIVACIDAD else SubpantallaPerfil.NINGUNA)
     }
+    BackHandler(enabled = subpantalla != SubpantallaPerfil.NINGUNA, onBack = volver)
 
     val sinAnimaciones = rememberAnimacionesDesactivadas()
     val desplazamientoPx = with(LocalDensity.current) { 24.dp.roundToPx() }
-    val volver = { onSubpantalla(SubpantallaPerfil.NINGUNA) }
 
     AnimatedContent(
         targetState = subpantalla,
@@ -239,14 +239,21 @@ fun PantallaPerfil(
                 estado = estado,
                 onVolver = volver,
                 margenInferiorExtra = margenInferiorExtra,
-            ) { ContenidoPrivacidad() }
+            ) { ContenidoPrivacidad(onLecturaBancos = { onSubpantalla(SubpantallaPerfil.LECTURA_BANCOS) }) }
+
+            SubpantallaPerfil.LECTURA_BANCOS -> Subpantalla(
+                titulo = stringResource(R.string.lectura_bancos_titulo),
+                estado = estado,
+                onVolver = volver,
+                margenInferiorExtra = margenInferiorExtra,
+            ) { ContenidoLecturaBancos() }
 
             SubpantallaPerfil.ACERCA -> Subpantalla(
                 titulo = stringResource(R.string.perfil_acerca),
                 estado = estado,
                 onVolver = volver,
                 margenInferiorExtra = margenInferiorExtra,
-            ) { ContenidoAcerca() }
+            ) { ContenidoAcerca(uid = cuenta.uid) }
 
             SubpantallaPerfil.EXPORTAR -> Subpantalla(
                 titulo = stringResource(R.string.exportar_csv),
@@ -287,9 +294,10 @@ fun PantallaPerfil(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RaizPerfil(
-    cuenta: CuentaPerfil?,
+    cuenta: CuentaPerfil,
     ultimoRespaldo: LocalDate?,
     fechaDeHoy: LocalDate,
     onSubpantalla: (SubpantallaPerfil) -> Unit,
@@ -297,7 +305,20 @@ private fun RaizPerfil(
 ) {
     val avisos = recordarAvisos()
 
-    Scaffold(containerColor = MaterialTheme.colorScheme.background) { margenes ->
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = stringResource(R.string.nav_perfil),
+                        style = MaterialTheme.typography.headlineSmall,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                },
+            )
+        },
+    ) { margenes ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -313,19 +334,12 @@ private fun RaizPerfil(
                     .padding(
                         start = 20.dp,
                         end = 20.dp,
-                        top = 32.dp,
+                        top = 12.dp,
                         bottom = margenes.calculateBottomPadding() + margenInferiorExtra + 28.dp,
                     ),
             ) {
-                Text(
-                    text = stringResource(R.string.nav_perfil),
-                    style = MaterialTheme.typography.headlineLarge,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Spacer(Modifier.height(24.dp))
-
                 EncabezadoPerfil(cuenta)
-                if (cuenta?.conSesion == true) {
+                if (cuenta.conSesion) {
                     GafeteCuenta(cuenta)
                     Spacer(Modifier.height(20.dp))
                 }
@@ -383,9 +397,9 @@ private fun RaizPerfil(
                     colorEstado = if (avisos.activos) TemaFinanzas.colores.ingreso else TemaFinanzas.colores.aviso,
                     // Abre la subpantalla: activar y elegir las horas de los avisos.
                     onClick = { onSubpantalla(SubpantallaPerfil.AVISOS) },
-                    conDivisor = cuenta?.conSesion == true,
+                    conDivisor = cuenta.conSesion,
                 )
-                if (cuenta?.conSesion == true) {
+                if (cuenta.conSesion) {
                     FilaAjuste(
                         icono = R.drawable.ic_salir,
                         titulo = stringResource(R.string.perfil_cerrar_sesion),
@@ -408,15 +422,11 @@ private fun RaizPerfil(
 
 /** Encabezado tipo "Profile": avatar, nombre y una línea de apoyo. */
 @Composable
-private fun EncabezadoPerfil(cuenta: CuentaPerfil?) {
-    val conSesion = cuenta?.conSesion == true
+private fun EncabezadoPerfil(cuenta: CuentaPerfil) {
+    val conSesion = cuenta.conSesion
     val titulo: String
     val texto: String
     when {
-        cuenta == null -> {
-            titulo = stringResource(R.string.perfil_privada_titulo)
-            texto = stringResource(R.string.perfil_privada_texto)
-        }
         conSesion -> {
             titulo = cuenta.nombreVisible.ifEmpty { stringResource(R.string.perfil_tu_cuenta) }
             texto = cuenta.correo.orEmpty()
@@ -427,7 +437,7 @@ private fun EncabezadoPerfil(cuenta: CuentaPerfil?) {
         }
     }
     // Sin sesión en la nube el encabezado es el botón para entrar; en los demás casos solo informa.
-    val onClick = if (cuenta != null && !conSesion) cuenta.onEntrar else null
+    val onClick = if (!conSesion) cuenta.onEntrar else null
     val interaccion = remember { MutableInteractionSource() }
 
     Row(
@@ -502,17 +512,14 @@ private fun EncabezadoPerfil(cuenta: CuentaPerfil?) {
 }
 
 /**
- * Gafete de la cuenta nube: correo, UID y fecha de alta en Firebase. El UID se puede
- * seleccionar para copiarlo; cerrar sesión vive en la lista de ajustes de abajo.
+ * Gafete de la cuenta nube: correo y fecha de alta en Firebase. El UID vive en "Acerca de"
+ * (solo hace falta para soporte); cerrar sesión vive en la lista de ajustes de abajo.
  */
 @Composable
 private fun GafeteCuenta(cuenta: CuentaPerfil) {
     TarjetaFinanzas(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             DatoGafete(stringResource(R.string.perfil_gafete_correo), cuenta.correo.orEmpty())
-            SelectionContainer {
-                DatoGafete(stringResource(R.string.perfil_gafete_uid), cuenta.uid.orEmpty())
-            }
             cuenta.creadaEnMs?.let { ms ->
                 DatoGafete(stringResource(R.string.perfil_gafete_desde), formatoFechaLarga(ms))
             }
@@ -545,7 +552,7 @@ private fun formatoFechaLarga(epochMs: Long): String =
  * botón (≥ 56 dp), con divisor `outlineVariant` debajo.
  */
 @Composable
-private fun FilaAjuste(
+internal fun FilaAjuste(
     @DrawableRes icono: Int,
     titulo: String,
     onClick: () -> Unit,
@@ -683,7 +690,7 @@ private fun Subpantalla(
  * WCAG AA >= 4.5:1.
  */
 @Composable
-private fun Insignia(texto: String, color: Color) {
+internal fun Insignia(texto: String, color: Color) {
     Surface(
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerLowest,

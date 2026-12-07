@@ -292,4 +292,36 @@ class CalculadorAnalisisTest {
         assertEquals(null, corte.categorias.single { it.nombre == "Súper y despensa" }.icono)
     }
 
+    @Test
+    fun `hoy solo cuenta lo de hoy y las transferencias van aparte del gasto`() {
+        val efectivo = Cuenta(id = CuentaId(3), nombre = "Efectivo", tipo = TipoCuenta.ACTIVO)
+        val cuentas = cuentasPorId + (efectivo.id to efectivo)
+        fun entre(id: Long, desde: CuentaId, hacia: CuentaId, pesos: Long) = Movimiento(
+            id = MovimientoId(id),
+            fecha = hoy,
+            descripcion = "",
+            asientos = listOf(Asiento(hacia, Dinero.pesos(pesos)), Asiento(desde, -Dinero.pesos(pesos))),
+        )
+        val movimientos = listOf(
+            gasto(1, hoy, 300),
+            gasto(2, hoy.minus(1, DateTimeUnit.DAY), 900),
+            entre(3, cuentaDebito.id, efectivo.id, 1_000),
+            entre(4, cuentaDebito.id, tarjetaCredito.id, 500),
+        )
+        val linea = LineaDeTiempo(hoy = hoy, enCuentas = Dinero.pesos(5_000), fin = hoy.plus(30, DateTimeUnit.DAY), eventos = emptyList())
+
+        val corte = CalculadorAnalisis.calcularCorte(PeriodoAnalisis.HOY, cuentas, movimientos, linea)
+
+        assertEquals(hoy, corte.desde)
+        assertEquals(hoy, corte.hasta)
+        assertEquals(Dinero.pesos(300), corte.flujo.salidas)
+        assertEquals(Dinero.pesos(1_500), corte.flujo.entreCuentas)
+        assertEquals(Dinero.pesos(300), corte.totalGastosCategorias)
+        // Comparado contra ayer: $300 contra $900.
+        assertEquals(-67, corte.flujo.variacionSalidas)
+        // El % es del dinero que tenías: $5,000 al cierre de hoy + $300 gastados = $5,300; $300 es el 6%.
+        assertEquals(Dinero.pesos(5_300), corte.dineroQueTenias)
+        assertEquals(6, corte.categorias.single().porcentajeRedondeado)
+    }
+
 }

@@ -1,5 +1,7 @@
 package io.github.joako601.finanzas.nube.mercado
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -11,17 +13,16 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -29,7 +30,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -39,25 +39,21 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import io.github.joako601.finanzas.nube.componentes.SelectorSegmentadoSeda
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -72,30 +68,29 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.joako601.finanzas.core.domain.mercado.UsoPropio
-import io.github.joako601.finanzas.nube.ContenedorNube
+import io.github.joako601.finanzas.core.voz.AvisoDictado
+import io.github.joako601.finanzas.core.voz.BotonMicrofono
+import io.github.joako601.finanzas.core.voz.rememberDictadoLocal
 import io.github.joako601.finanzas.nube.R
 import io.github.joako601.finanzas.nube.asistente.HojaAsistente
+import io.github.joako601.finanzas.nube.asistente.RepositorioAsistente
 import io.github.joako601.finanzas.nube.catalogo.PantallaAdminCatalogo
 import io.github.joako601.finanzas.nube.catalogo.TarjetaProductoFinanciero
+import io.github.joako601.finanzas.nube.componentes.CargandoKren
 import io.github.joako601.finanzas.nube.componentes.ColoresSemanticosNube
 import io.github.joako601.finanzas.nube.componentes.IconoAlerta
 import io.github.joako601.finanzas.nube.componentes.toqueTactil
 import io.github.joako601.finanzas.nube.divisas.TipoCambio
 import io.github.joako601.finanzas.nube.divisas.formatearMontoDivisa
 import io.github.joako601.finanzas.nube.divisas.formatearTasaDivisa
-import io.github.joako601.finanzas.core.voz.AvisoDictado
-import io.github.joako601.finanzas.core.voz.BotonMicrofono
-import io.github.joako601.finanzas.core.voz.rememberDictadoLocal
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import java.math.BigDecimal
-import java.text.Normalizer
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.delay
 
 private enum class VistaMercado(val etiquetaRes: Int) {
     DIVISAS(R.string.mercado_vista_divisas),
@@ -128,9 +123,9 @@ fun PantallaMercado(
     usoPropio: UsoPropio? = null,
     montosOcultos: Boolean = false,
 ) {
+    val viewModel: MercadoViewModel = viewModel(factory = remember(repositorio) { MercadoViewModel.factory(repositorio) })
     val estado by repositorio.estado.collectAsStateWithLifecycle()
-    val alcance = rememberCoroutineScope()
-    var jalando by remember { mutableStateOf(false) }
+    val jalando by viewModel.jalando.collectAsStateWithLifecycle()
     var vista by rememberSaveable { mutableStateOf(VistaMercado.DIVISAS) }
     // Reloj de minuto en minuto para que "hace X min" no se quede congelado.
     val ahora by produceState(System.currentTimeMillis()) {
@@ -139,16 +134,7 @@ fun PantallaMercado(
             value = System.currentTimeMillis()
         }
     }
-    val actualizar: () -> Unit = {
-        alcance.launch {
-            jalando = true
-            try {
-                repositorio.sincronizar(forzar = true)
-            } finally {
-                jalando = false
-            }
-        }
-    }
+    val actualizar: () -> Unit = viewModel::actualizar
     val actual = estado
     val actualizando = when (actual) {
         is EstadoMercado.Datos -> actual.actualizando
@@ -156,16 +142,13 @@ fun PantallaMercado(
         EstadoMercado.Oculto -> false
     }
 
-    // Administración del catálogo: se pregunta el rol una vez por cuenta.
-    val contexto = LocalContext.current
-    val admin = remember { ContenedorNube.obtener(contexto).repositorioAdminCatalogo }
-    val uid = (actual as? EstadoMercado.Datos)?.datos?.uid
-    val esAdmin by produceState(false, uid) { value = uid != null && admin.esAdmin() }
+    // Administración del catálogo.
+    val esAdmin by viewModel.esAdmin.collectAsStateWithLifecycle()
     var administrando by rememberSaveable { mutableStateOf(false) }
     if (administrando && esAdmin && actual is EstadoMercado.Datos) {
         PantallaAdminCatalogo(
             productos = actual.datos.productos,
-            repositorio = admin,
+            repositorio = viewModel.admin,
             margenInferior = margenInferior,
             onCambio = { repositorio.sincronizar(forzar = true) },
             onCerrar = { administrando = false },
@@ -173,60 +156,89 @@ fun PantallaMercado(
         return
     }
 
-    PullToRefreshBox(
-        isRefreshing = jalando && actualizando,
-        onRefresh = actualizar,
-        modifier = modifier.fillMaxSize(),
-    ) {
-        LazyColumn(
+    // Misma barra superior que Inicio, Análisis y Metas: el título no salta al cambiar de pestaña.
+    Scaffold(
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = stringResource(R.string.mercado_titulo),
+                        style = MaterialTheme.typography.headlineSmall,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                },
+                actions = {
+                    IconButton(onClick = actualizar, enabled = !actualizando) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_actualizar),
+                            contentDescription = stringResource(R.string.mercado_actualizar),
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                },
+            )
+        },
+    ) { margenes ->
+        PullToRefreshBox(
+            isRefreshing = jalando && actualizando,
+            onRefresh = actualizar,
             modifier = Modifier
                 .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.statusBars)
-                .imePadding(),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = margenInferior + 20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(top = margenes.calculateTopPadding())
+                .consumeWindowInsets(margenes),
+            contentAlignment = Alignment.TopCenter,
         ) {
-            item(key = "encabezado") {
-                Encabezado(
-                    recibidoEn = (actual as? EstadoMercado.Datos)?.datos?.recibidoEn,
-                    actualizando = actualizando,
-                    onActualizar = actualizar,
-                )
-            }
-            when (actual) {
-                EstadoMercado.Oculto -> Unit
-                is EstadoMercado.Esperando -> item(key = "esperando") {
-                    TarjetaEsperando(
-                        conectado = actual.conectado,
-                        servidorCaido = actual.servidorCaido,
-                        actualizando = actualizando,
-                        onActualizar = actualizar,
-                    )
+            LazyColumn(
+                modifier = Modifier
+                    .widthIn(max = 480.dp)
+                    .fillMaxSize()
+                    .imePadding(),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = margenes.calculateBottomPadding() + margenInferior + 20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                val recibidoEn = (actual as? EstadoMercado.Datos)?.datos?.recibidoEn
+                // Sin dato que mostrar no hay fila: si no, spacedBy dejaría un hueco arriba.
+                if (actualizando || recibidoEn != null) {
+                    item(key = "encabezado") { Actualizado(recibidoEn, actualizando) }
                 }
-                is EstadoMercado.Datos -> {
-                    item(key = "aviso") {
-                        AvisoEstado(actual, ahora, onIniciarSesion, onReintentar = actualizar)
+                when (actual) {
+                    EstadoMercado.Oculto -> Unit
+                    is EstadoMercado.Esperando -> item(key = "esperando") {
+                        TarjetaEsperando(
+                            conectado = actual.conectado,
+                            servidorCaido = actual.servidorCaido,
+                            actualizando = actualizando,
+                            onActualizar = actualizar,
+                        )
                     }
-                    item(key = "selector") {
-                        SelectorVista(vista = vista, onCambiar = { vista = it })
-                    }
-                    when (vista) {
-                        VistaMercado.DIVISAS -> {
-                            vistaDivisas(actual.datos.cotizaciones, actual.conectado)
-                            repositorio.alertas?.let { alertas ->
-                                item(key = "alertas") {
-                                    SeccionAlertas(alertas, actual.datos.cotizaciones, avisosActivos, onActivarAvisos)
+                    is EstadoMercado.Datos -> {
+                        item(key = "aviso") {
+                            AvisoEstado(actual, ahora, onIniciarSesion, onReintentar = actualizar)
+                        }
+                        item(key = "selector") {
+                            SelectorVista(vista = vista, onCambiar = { vista = it })
+                        }
+                        when (vista) {
+                            VistaMercado.DIVISAS -> {
+                                vistaDivisas(actual.datos.cotizaciones, actual.conectado)
+                                repositorio.alertas?.let { alertas ->
+                                    item(key = "alertas") {
+                                        SeccionAlertas(alertas, actual.datos.cotizaciones, avisosActivos, onActivarAvisos)
+                                    }
                                 }
                             }
-                        }
-                        VistaMercado.INDICADORES -> vistaIndicadores(actual.datos.indicadores)
-                        VistaMercado.CATALOGO -> item(key = "catalogo") {
-                            VistaCatalogo(
-                                actual.datos,
-                                usoPropio,
-                                montosOcultos,
-                                onAdministrar = if (esAdmin) ({ administrando = true }) else null,
-                            )
+                            VistaMercado.INDICADORES -> vistaIndicadores(actual.datos.indicadores)
+                            VistaMercado.CATALOGO -> item(key = "catalogo") {
+                                VistaCatalogo(
+                                    actual.datos,
+                                    usoPropio,
+                                    montosOcultos,
+                                    asistente = viewModel.asistente,
+                                    onAdministrar = if (esAdmin) ({ administrando = true }) else null,
+                                )
+                            }
                         }
                     }
                 }
@@ -235,35 +247,20 @@ fun PantallaMercado(
     }
 }
 
+/** Cuándo llegaron los datos, bajo la barra superior; nada si aún no hay. */
 @Composable
-private fun Encabezado(recibidoEn: Long?, actualizando: Boolean, onActualizar: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = stringResource(R.string.mercado_titulo),
-                style = MaterialTheme.typography.headlineLarge,
-                modifier = Modifier.semantics { heading() },
-            )
-            val subtitulo = when {
-                actualizando -> stringResource(R.string.mercado_actualizando)
-                recibidoEn != null -> textoActualizado(recibidoEn)
-                else -> null
-            }
-            if (subtitulo != null) {
-                Text(
-                    text = subtitulo,
-                    style = MaterialTheme.typography.bodySmall.tnum(),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        IconButton(onClick = onActualizar, enabled = !actualizando, modifier = Modifier.size(48.dp)) {
-            Icon(
-                painter = painterResource(R.drawable.ic_actualizar),
-                contentDescription = stringResource(R.string.mercado_actualizar),
-                modifier = Modifier.size(22.dp),
-            )
-        }
+private fun Actualizado(recibidoEn: Long?, actualizando: Boolean) {
+    val subtitulo = when {
+        actualizando -> stringResource(R.string.mercado_actualizando)
+        recibidoEn != null -> textoActualizado(recibidoEn)
+        else -> null
+    }
+    if (subtitulo != null) {
+        Text(
+            text = subtitulo,
+            style = MaterialTheme.typography.bodySmall.tnum(),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -427,11 +424,7 @@ private fun IconoServidorCaido(tamano: Dp) {
 @Composable
 private fun IconoReintentar(actualizando: Boolean) {
     if (actualizando) {
-        CircularProgressIndicator(
-            modifier = Modifier.size(18.dp),
-            color = LocalContentColor.current,
-            strokeWidth = 2.dp,
-        )
+        CargandoKren(tamano = 24.dp, color = LocalContentColor.current)
     } else {
         Icon(painterResource(R.drawable.ic_actualizar), contentDescription = null, modifier = Modifier.size(18.dp))
     }
@@ -495,22 +488,14 @@ private fun AccionAviso(texto: String, onClick: () -> Unit) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SelectorVista(vista: VistaMercado, onCambiar: (VistaMercado) -> Unit) {
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        VistaMercado.entries.forEach { opcion ->
-            SegmentedButton(
-                selected = opcion == vista,
-                onClick = { onCambiar(opcion) },
-                shape = SegmentedButtonDefaults.itemShape(opcion.ordinal, VistaMercado.entries.size),
-                icon = {},
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) {
-                Text(stringResource(opcion.etiquetaRes), maxLines = 1)
-            }
-        }
-    }
+    SelectorSegmentadoSeda(
+        opciones = VistaMercado.entries,
+        seleccionada = vista,
+        etiqueta = { stringResource(it.etiquetaRes) },
+        onSeleccionar = onCambiar,
+    )
 }
 
 // --- Divisas ---
@@ -652,12 +637,16 @@ private fun LazyListScope.vistaIndicadores(indicadores: List<IndicadorEconomico>
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun VistaCatalogo(datos: DatosMercado, uso: UsoPropio?, montosOcultos: Boolean, onAdministrar: (() -> Unit)?) {
+private fun VistaCatalogo(
+    datos: DatosMercado,
+    uso: UsoPropio?,
+    montosOcultos: Boolean,
+    asistente: RepositorioAsistente,
+    onAdministrar: (() -> Unit)?,
+) {
     var filtros by rememberSaveable(stateSaver = GUARDAR_FILTROS) { mutableStateOf(FiltrosCatalogo()) }
     var comparando by rememberSaveable { mutableStateOf(false) }
     var preguntando by rememberSaveable { mutableStateOf(false) }
-    val contexto = LocalContext.current
-    val asistente = remember { ContenedorNube.obtener(contexto).repositorioAsistente }
     val comparables = remember(datos.productos) { productosParaComparar(datos.productos) }
     val categorias = remember(datos.productos) { datos.productos.map { it.categoria }.distinct() }
     val entidades = remember(datos.productos) { datos.productos.map { it.entidad }.distinct() }
@@ -761,17 +750,6 @@ private val GUARDAR_FILTROS = listSaver<FiltrosCatalogo, Any?>(
     restore = { FiltrosCatalogo(it[0] as String, it[1] as String?, it[2] as String?, it[3] as Long?, it[4] as Boolean, it[5] as Boolean) },
 )
 
-/** Sin distinguir mayúsculas ni acentos: "credito" encuentra "Crédito". */
-internal fun coincideBusqueda(nombre: String, busqueda: String): Boolean {
-    val buscado = sinAcentos(busqueda.trim())
-    return buscado.isEmpty() || sinAcentos(nombre).contains(buscado)
-}
-
-internal fun sinAcentos(texto: String): String =
-    Normalizer.normalize(texto, Normalizer.Form.NFD).replace(MARCAS_DIACRITICAS, "").lowercase(Locale.ROOT)
-
-private val MARCAS_DIACRITICAS = Regex("\\p{Mn}+")
-
 // --- Piezas comunes ---
 
 /** `TarjetaFinanzas` de la app: plana, borde 1 dp, radio 20 dp, padding 20 dp. */
@@ -795,11 +773,17 @@ internal fun BotonContorno(texto: String, enabled: Boolean, onClick: () -> Unit)
         enabled = enabled,
         interactionSource = interaccion,
         shape = MaterialTheme.shapes.small,
+        // Mismo trato que BotonSecundario de la app: el gris de Material parece deshabilitado.
+        border = BorderStroke(
+            1.dp,
+            if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+        ),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
             .toqueTactil(interaccion),
-    ) { Text(texto) }
+    ) { Text(texto, style = MaterialTheme.typography.labelLarge) }
 }
 
 @Composable

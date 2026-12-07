@@ -4,8 +4,6 @@ import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -25,7 +23,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,7 +45,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.graphicsLayer
 import kotlin.math.PI
 import kotlin.math.sin
 import androidx.compose.ui.input.pointer.pointerInput
@@ -204,15 +200,6 @@ private fun ItemBarraNavegacion(
         label = "colorTab",
     )
 
-    val progresoActivo by animateFloatAsState(
-        targetValue = if (activo) 1f else 0f,
-        animationSpec = if (sinAnimaciones) {
-            tween(0)
-        } else {
-            spring(dampingRatio = 0.86f, stiffness = 460f)
-        },
-        label = "pildoraTab",
-    )
 
     val progresoIcono = remember { Animatable(if (activo) 1f else 0f) }
     var eraActivo by remember { mutableStateOf(activo) }
@@ -237,8 +224,6 @@ private fun ItemBarraNavegacion(
         eraActivo = activo
     }
 
-    val colorPildora = MaterialTheme.colorScheme.secondaryContainer
-
     Column(
         modifier = modifier
             .heightIn(min = 56.dp)
@@ -257,22 +242,11 @@ private fun ItemBarraNavegacion(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
     ) {
-        // Contenedor del ícono con píldora activa animada (Seda iOS).
+        // Sin píldora de fondo (pedido del autor): la activa se nota por color, peso y animación.
         Box(
             modifier = Modifier.size(width = 52.dp, height = 30.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .graphicsLayer {
-                        alpha = progresoActivo
-                        scaleX = 0.65f + 0.35f * progresoActivo
-                        scaleY = 0.80f + 0.20f * progresoActivo
-                    }
-                    .background(colorPildora, CircleShape),
-            )
-
             IconoPestanaPrincipal(
                 pestana = pestana,
                 color = { colorContenido },

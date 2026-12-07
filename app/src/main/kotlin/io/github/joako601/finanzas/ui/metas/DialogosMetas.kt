@@ -1,5 +1,6 @@
 package io.github.joako601.finanzas.ui.metas
 
+import io.github.joako601.finanzas.ui.componentes.enPantalla
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -277,7 +278,7 @@ fun HojaDetalleTope(
                         itemVerticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = analisis.gastadoMesActual.formatear(),
+                            text = analisis.gastadoMesActual.enPantalla(),
                             style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
                             color = if (analisis.ritmo == EstadoRitmoTope.EXCEDIDO) {
                                 MaterialTheme.colorScheme.error
@@ -286,7 +287,7 @@ fun HojaDetalleTope(
                             },
                         )
                         Text(
-                            text = stringResource(R.string.metas_topes_de_limite, analisis.tope.limiteMensual.formatear()),
+                            text = stringResource(R.string.metas_topes_de_limite, analisis.tope.limiteMensual.enPantalla()),
                             style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -327,7 +328,7 @@ fun HojaDetalleTope(
                             Text(
                                 text = stringResource(
                                     if (mes.cumplido) R.string.metas_historial_cumplido else R.string.metas_historial_excedido,
-                                    mes.gastado.formatear(),
+                                    mes.gastado.enPantalla(),
                                 ),
                                 style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                                 color = if (mes.cumplido) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
@@ -398,7 +399,7 @@ fun HojaDetalleTope(
                                 )
                             }
                             Text(
-                                text = "−" + mov.monto.formatear(),
+                                text = "−" + mov.monto.enPantalla(),
                                 style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                                 color = TemaFinanzas.colores.gasto,
                             )

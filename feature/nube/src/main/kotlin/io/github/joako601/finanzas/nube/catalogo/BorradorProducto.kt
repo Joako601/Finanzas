@@ -1,7 +1,11 @@
 package io.github.joako601.finanzas.nube.catalogo
 
 import io.github.joako601.finanzas.nube.R
-import io.github.joako601.finanzas.nube.red.textoJson
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonUnquotedLiteral
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import java.math.BigDecimal
 import java.net.URI
 import java.net.URISyntaxException
@@ -68,20 +72,20 @@ internal data class BorradorProducto(
     )
 
     /** Cuerpo de `POST/PUT /api/v1/admin/productos`. Solo llamar si [validar] está vacío. */
-    fun aJson(): String = buildString {
-        append('{')
-        append("\"nombre\":").append(textoJson(nombre)).append(',')
-        append("\"categoria\":").append(textoJson(categoria)).append(',')
-        append("\"entidad\":").append(textoJson(entidad)).append(',')
-        append("\"costoReferenciaPesos\":").append(costoPesos() ?: 0).append(',')
-        append("\"periodicidad\":").append(textoJson(periodicidad)).append(',')
-        append("\"tasaAnualReferencia\":").append(tasaAnual()?.toPlainString() ?: "null").append(',')
-        append("\"detalleReferencia\":").append(textoJson(detalle)).append(',')
-        append("\"fuenteReferencia\":").append(textoJson(fuente)).append(',')
-        append("\"imageUrl\":").append(imageUrl.trim().takeIf { it.isNotEmpty() }?.let(::textoJson) ?: "null").append(',')
-        append("\"verificado\":").append(verificado)
-        append('}')
-    }
+    @OptIn(ExperimentalSerializationApi::class)
+    fun aJson(): String = buildJsonObject {
+        put("nombre", nombre.trim())
+        put("categoria", categoria.trim())
+        put("entidad", entidad.trim())
+        put("costoReferenciaPesos", costoPesos() ?: 0)
+        put("periodicidad", periodicidad.trim())
+        // Número JSON exacto, sin pasar por Double.
+        put("tasaAnualReferencia", tasaAnual()?.let { JsonUnquotedLiteral(it.toPlainString()) } ?: JsonNull)
+        put("detalleReferencia", detalle.trim())
+        put("fuenteReferencia", fuente.trim())
+        put("imageUrl", imageUrl.trim().takeIf { it.isNotEmpty() })
+        put("verificado", verificado)
+    }.toString()
 
     private fun MutableMap<CampoProducto, Int>.obligatorio(campo: CampoProducto, valor: String, maximo: Int) {
         val limpio = valor.trim()

@@ -11,7 +11,7 @@ internal interface TarjetasDao {
 
     @Query(
         """
-        SELECT c.id AS cuenta_id, c.nombre, c.tipo, c.archivada,
+        SELECT c.id AS cuenta_id, c.nombre, c.tipo, c.archivada, c.icono, c.clabe, c.terminacion,
                t.linea_centavos, t.dia_corte, t.dia_limite, t.tasa_anual
         FROM tarjeta t
         JOIN cuenta c ON c.id = t.cuenta_id

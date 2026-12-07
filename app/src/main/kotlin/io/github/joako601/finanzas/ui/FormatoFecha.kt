@@ -6,7 +6,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.minus
+import kotlinx.datetime.toJavaDayOfWeek
 import kotlinx.datetime.toJavaLocalDate
 import kotlinx.datetime.toKotlinLocalDate
 
@@ -54,3 +58,11 @@ fun LocalDate.formatoCorto(): String = toJavaLocalDate().format(formatoCorto)
 /** "viernes 5 dic"; agrega el año si no es el de [hoy]. Día completo: "mar" sería martes o marzo. */
 fun LocalDate.formatoDiaCorto(hoy: LocalDate): String =
     toJavaLocalDate().format(if (year == hoy.year) patronDiaCorto else patronDiaCortoOtroAnio)
+
+/** "Lun": día de la semana abreviado, sin punto. */
+fun LocalDate.formatoDiaSemana(): String =
+    dayOfWeek.toJavaDayOfWeek().getDisplayName(java.time.format.TextStyle.SHORT, localeMexico)
+        .removeSuffix(".").replaceFirstChar { it.titlecase(localeMexico) }
+
+/** El lunes de la semana de esta fecha. */
+fun LocalDate.inicioDeSemana(): LocalDate = minus(dayOfWeek.isoDayNumber - 1, DateTimeUnit.DAY)

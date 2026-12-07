@@ -27,7 +27,7 @@ Si tu cambio toca la base de datos, también estas, en un dispositivo:
 
 ```bash
 ./gradlew :core:data:connectedDebugAndroidTest
-./gradlew :app:connectedPrivadaPruebasAndroidTest
+./gradlew :app:connectedPruebasAndroidTest
 ```
 
 ## Reglas del proyecto
@@ -41,8 +41,8 @@ Estas reglas existen para no perder los datos de nadie y no romper la privacidad
 - **El dominio es puro.** `:core:domain` no importa nada de Android ni de la JVM. El
   build lo comprueba al compilar para JS (D-004).
 - **Dinero en centavos.** Nunca `Double` ni `Float` para montos (D-003).
-- **Sin red en `privada`.** Nada de `INTERNET` ni librerías HTTP fuera de
-  `:feature:nube` (D-005, D-020).
+- **Red solo en `:feature:nube`.** Nada de librerías HTTP en `:core:*`, y `:feature:nube`
+  no ve `:core:data` (D-020, D-026).
 - **Dependencias nuevas.** Van en `gradle/libs.versions.toml`, con su hash en
   `gradle/verification-metadata.xml` y su razón (más la alternativa descartada) en
   `docs/decisiones.md`. Para regenerar los hashes:

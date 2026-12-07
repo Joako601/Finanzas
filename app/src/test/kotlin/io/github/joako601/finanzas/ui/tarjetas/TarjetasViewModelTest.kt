@@ -1,5 +1,6 @@
 package io.github.joako601.finanzas.ui.tarjetas
 
+import io.github.joako601.finanzas.core.domain.tarjetas.ErrorTarjeta
 import kotlinx.coroutines.flow.flowOf
 import io.github.joako601.finanzas.core.domain.tarjetas.CalendarioTarjeta
 import io.github.joako601.finanzas.core.domain.tarjetas.CalendarioBancario
@@ -82,6 +83,21 @@ class TarjetasViewModelTest {
         backgroundScope.launch { vm.estado.collect {} }
         vm.estado.first { it.tarjetas.isNotEmpty() }
         return vm
+    }
+
+    @Test
+    fun terminacion_incompleta_no_deja_crear_ni_editar_la_tarjeta() = runTest {
+        val vm = viewModel(LocalDate(2026, 12, 7), emptyList())
+
+        vm.abrirNuevaTarjeta("BBVA crédito", "12")
+        vm.editarNuevaTarjeta { copy(linea = "30000", diaCorte = "15", diaLimite = "5") }
+        vm.guardarNuevaTarjeta()
+        assertEquals(setOf(ErrorTarjeta.TERMINACION_INVALIDA), vm.nuevaTarjeta.value?.errores)
+
+        vm.abrirEdicionTarjeta(nu)
+        vm.editarTarjetaExistente { copy(terminacion = "999") }
+        vm.guardarEdicionTarjeta()
+        assertEquals(setOf(ErrorTarjeta.TERMINACION_INVALIDA), vm.edicionTarjeta.value?.errores)
     }
 
     @Test
@@ -175,6 +191,34 @@ class TarjetasViewModelTest {
     }
 
     @Test
+    fun pagar_mas_que_el_saldo_de_la_cuenta_no_guarda_y_dice_cuanto_hay() = runTest {
+        val vm = viewModel(LocalDate(2026, 11, 1), listOf(saldo(nu.cuenta, -250_000), saldo(debito, 10_000)))
+        vm.abrirPago(vm.estado.value.tarjetas.single())
+
+        vm.editarPago { copy(montoTexto = "2500", desdeId = debito.id) }
+        vm.guardarPago()
+
+        assertEquals(setOf(ErrorPago.SIN_FONDOS), vm.pago.value?.errores)
+        assertEquals(Dinero.pesos(100), vm.pago.value?.disponible)
+    }
+
+    @Test
+    fun editar_un_pago_cuenta_lo_que_ya_habia_salido_de_su_cuenta() = runTest {
+        // Débito quedó en $0 justo por este pago de $500: corregirlo a $500 sigue cabiendo.
+        val pago = Registro.pagoDeTarjeta(LocalDate(2026, 11, 1), Dinero.pesos(500), debito, nu.cuenta).copy(id = MovimientoId(9))
+        val vm = viewModel(LocalDate(2026, 11, 2), listOf(saldo(nu.cuenta, -250_000), saldo(debito, 50_000), pago))
+        vm.abrirEdicionPago(pago.resumir(listOf(debito, efectivo, capital, nu.cuenta).associateBy { it.id }))
+
+        vm.editarPago { copy(montoTexto = "501") }
+        vm.guardarPago()
+        assertEquals(setOf(ErrorPago.SIN_FONDOS), vm.pago.value?.errores)
+
+        vm.editarPago { copy(montoTexto = "500", nota = "quincena") }
+        vm.guardarPago()
+        assertNull(vm.pago.value)
+    }
+
+    @Test
     fun editar_un_pago_a_tarjeta_conserva_su_id_y_cambia_monto_y_cuenta() = runTest {
         val pago = Registro.pagoDeTarjeta(LocalDate(2026, 11, 1), Dinero.pesos(500), debito, nu.cuenta, "quincena")
             .copy(id = MovimientoId(9))
@@ -202,7 +246,11 @@ class TarjetasViewModelTest {
         val pago = Registro.pagoDeTarjeta(LocalDate(2026, 11, 1), Dinero.pesos(500), debitoArchivado, nu.cuenta)
             .copy(id = MovimientoId(9))
         val cuentas = listOf(debitoArchivado, efectivo, capital, nu.cuenta)
-        val vm = viewModel(LocalDate(2026, 11, 2), listOf(saldo(nu.cuenta, -250_000), saldo(efectivo, 500_000), pago), cuentas)
+        val vm = viewModel(
+            LocalDate(2026, 11, 2),
+            listOf(saldo(nu.cuenta, -250_000), saldo(efectivo, 500_000), saldo(debitoArchivado, 100_000), pago),
+            cuentas,
+        )
 
         vm.abrirEdicionPago(pago.resumir(cuentas.associateBy { it.id }))
         vm.editarPago { copy(montoTexto = "600") }
@@ -262,6 +310,7 @@ private class LibroFalsoTarjetas(cuentas: List<Cuenta>, movimientos: List<Movimi
     override suspend fun crearCuenta(nombre: String, tipo: TipoCuenta): Cuenta = error("no se usa")
     override suspend fun actualizarNombreCuenta(id: CuentaId, nombre: String) = error("no se usa")
     override suspend fun actualizarIcono(id: CuentaId, icono: String?) = error("no se usa")
+    override suspend fun actualizarDatosBanco(id: CuentaId, clabe: String?, terminacion: String?) = error("no se usa")
     override suspend fun cambiarArchivada(id: CuentaId, archivada: Boolean) {
         if (archivada) archivadas += id
     }

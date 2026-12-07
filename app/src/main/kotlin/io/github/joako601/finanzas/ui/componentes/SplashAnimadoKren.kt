@@ -7,9 +7,6 @@ import androidx.compose.ui.semantics.contentDescription
 import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.foundation.gestures.detectTapGestures
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
@@ -43,11 +40,12 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp as lerpColor
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
@@ -100,15 +98,15 @@ fun SplashAnimadoKren(
     onPedirDesbloqueo: () -> Unit = {},
 ) {
     val sinAnimaciones = rememberAnimacionesDesactivadas()
-    val vista = LocalView.current
+    val haptica = LocalHapticFeedback.current
     // Con el logo armado, esperando la huella: tocarlo la vuelve a pedir.
     var esperando by remember { mutableStateOf(false) }
 
     // Evita que pulsar Atrás durante los ~960 ms cierre la app o afecte la pantalla inferior.
-    // Esperando la huella, Atrás manda Kren al fondo (como cualquier app bloqueada).
-    BackHandler(enabled = true) {
-        if (esperando) vista.context.encontrarActivity()?.moveTaskToBack(true)
-    }
+    // Esperando la huella no hay nada que cerrar: Atrás lo atiende el sistema (al fondo desde
+    // Android 12, cerrar antes; `desbloqueada` no se pierde), con Atrás predictivo,
+    // porque bloqueada la app de abajo no está compuesta.
+    BackHandler(enabled = !esperando) {}
 
     val progresoBarras = remember { Animatable(0f) }
     val progresoPunto = remember { Animatable(0f) }
@@ -127,11 +125,22 @@ fun SplashAnimadoKren(
         onPedirDesbloqueo()
         coroutineScope {
             val pista = launch { progresoPista.animateTo(1f, tween(durationMillis = 320, easing = CurvaSedaSplash)) }
+            // El punto respira mientras espera: dice "sigo aquí" sin texto ni movimiento brusco.
+            val respiracion = if (sinAnimaciones) null else launch {
+                while (true) {
+                    progresoPunto.animateTo(1.12f, tween(durationMillis = 1200, easing = CurvaSedaSplash))
+                    progresoPunto.animateTo(1f, tween(durationMillis = 1200, easing = CurvaSedaSplash))
+                }
+            }
             snapshotFlow { bloqueada() }.first { !it }
             pista.cancel()
+            respiracion?.cancel()
         }
         progresoPista.snapTo(0f)
+        // La respiración se cortó a medio camino: el punto vuelve a su tamaño antes de salir.
+        if (!sinAnimaciones) progresoPunto.animateTo(1f, tween(durationMillis = 160, easing = CurvaSedaSplash))
         esperando = false
+        haptica.performHapticFeedback(HapticFeedbackType.Confirm)
     }
     // Dónde quedó el logo del splash (centrado, 84 dp), para calcular el viaje al destino.
     var origenLogo by remember { mutableStateOf<Rect?>(null) }
@@ -366,10 +375,4 @@ internal fun LogoKrenAnimado(
             }
         },
     )
-}
-
-private tailrec fun Context.encontrarActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.encontrarActivity()
-    else -> null
 }

@@ -21,6 +21,9 @@ enum class EstadoMascotaLogin {
     Cargando,
     Exito,
     Error,
+
+    /** Al despedirse: ceja caída, ojo gris mirando abajo y párpados a media asta. */
+    Triste,
 }
 
 /** El login va en dos pasos: primero el correo y luego la contraseña. */
@@ -178,6 +181,15 @@ class LoginViewModel(
         empezarCarga()
         jobInicioSesion = viewModelScope.launch {
             procesarResultado(repositorioSesion.iniciarSesionConGoogle(idToken))
+        }
+    }
+
+    fun iniciarSesionConGitHub(actividad: android.app.Activity) {
+        val actual = _estado.value
+        if (actual.cargando || actual.loginCompletado || actual.estadoMascota == EstadoMascotaLogin.Exito) return
+        empezarCarga()
+        jobInicioSesion = viewModelScope.launch {
+            procesarResultado(repositorioSesion.iniciarSesionConGitHub(actividad))
         }
     }
 

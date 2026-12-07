@@ -1,9 +1,8 @@
 package io.github.joako601.finanzas.nube.divisas
 
 import io.github.joako601.finanzas.nube.red.ClienteHttpBackend
-import io.github.joako601.finanzas.nube.red.JsonFormatoException
-import io.github.joako601.finanzas.nube.red.JsonLector
 import io.github.joako601.finanzas.nube.red.RespuestaHttp
+import io.github.joako601.finanzas.nube.red.decodificarONulo
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -31,7 +30,7 @@ internal class RepositorioDivisasRemoto(
         }
 
         val exitosas = respuestas.mapNotNull { respuesta ->
-            if (respuesta is RespuestaHttp.Exito) parsearTipoCambio(respuesta.cuerpo) else null
+            if (respuesta is RespuestaHttp.Exito) decodificarONulo<TipoCambio>(respuesta.cuerpo) else null
         }
 
         when {
@@ -60,7 +59,7 @@ internal class RepositorioDivisasRemoto(
         val ruta = "/api/v1/divisas/convertir?monto=${montoEscalado.toPlainString()}&de=$origen&a=$destino"
         return when (val respuesta = clienteHttp.get(ruta)) {
             is RespuestaHttp.Exito -> {
-                val conversion = parsearConversion(respuesta.cuerpo)
+                val conversion = decodificarONulo<ConversionDivisa>(respuesta.cuerpo)
                 if (conversion != null) {
                     ResultadoConversion.Exito(conversion)
                 } else {
@@ -74,44 +73,6 @@ internal class RepositorioDivisasRemoto(
                 if (respuesta.codigo == 400) ResultadoConversion.MontoInvalido else ResultadoConversion.ErrorServidor
             }
         }
-    }
-
-    private fun parsearTipoCambio(cuerpo: String): TipoCambio? = try {
-        val obj = JsonLector.analizarObjeto(cuerpo)
-        val tasa = obj.numeroTextoObligatorio("tasa").toBigDecimalOrNull()
-            ?: throw JsonFormatoException("Tasa de cambio inválida")
-        TipoCambio(
-            monedaBase = obj.textoObligatorio("monedaBase"),
-            monedaDestino = obj.textoObligatorio("monedaDestino"),
-            fecha = obj.textoObligatorio("fecha"),
-            tasa = tasa,
-            fuente = obj.textoObligatorio("fuente"),
-            desdeCache = obj.booleano("desdeCache", defecto = false),
-        )
-    } catch (_: JsonFormatoException) {
-        null
-    }
-
-    private fun parsearConversion(cuerpo: String): ConversionDivisa? = try {
-        val obj = JsonLector.analizarObjeto(cuerpo)
-        val montoOrigen = obj.numeroTextoObligatorio("montoOrigen").toBigDecimalOrNull()
-            ?: throw JsonFormatoException("montoOrigen inválido")
-        val montoDestino = obj.numeroTextoObligatorio("montoDestino").toBigDecimalOrNull()
-            ?: throw JsonFormatoException("montoDestino inválido")
-        val tasa = obj.numeroTextoObligatorio("tasa").toBigDecimalOrNull()
-            ?: throw JsonFormatoException("tasa inválida")
-        ConversionDivisa(
-            montoOrigen = montoOrigen,
-            monedaOrigen = obj.textoObligatorio("monedaOrigen"),
-            montoDestino = montoDestino,
-            monedaDestino = obj.textoObligatorio("monedaDestino"),
-            tasa = tasa,
-            fechaTasa = obj.textoObligatorio("fechaTasa"),
-            fuente = obj.textoObligatorio("fuente"),
-            desdeCache = obj.booleano("desdeCache", defecto = false),
-        )
-    } catch (_: JsonFormatoException) {
-        null
     }
 
     private companion object {

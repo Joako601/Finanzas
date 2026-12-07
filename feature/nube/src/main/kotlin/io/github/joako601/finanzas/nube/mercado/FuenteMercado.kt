@@ -7,12 +7,11 @@ import io.github.joako601.finanzas.nube.divisas.RepositorioDivisas
 import io.github.joako601.finanzas.nube.divisas.ResultadoDivisasActuales
 import io.github.joako601.finanzas.nube.divisas.TipoCambio
 import io.github.joako601.finanzas.nube.red.ClienteHttpBackend
-import io.github.joako601.finanzas.nube.red.JsonFormatoException
-import io.github.joako601.finanzas.nube.red.JsonLector
-import io.github.joako601.finanzas.nube.red.ObjetoJson
 import io.github.joako601.finanzas.nube.red.RespuestaHttp
+import io.github.joako601.finanzas.nube.red.decodificarONulo
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.serialization.Serializable
 import java.math.BigDecimal
 import java.time.LocalDate
 
@@ -73,11 +72,11 @@ internal class FuenteMercadoRemota(
 
         val parte = ParteMercado(
             cotizaciones = (divisas as? ResultadoDivisasActuales.Exito)?.cotizaciones,
-            indicadores = (indicadores as? RespuestaHttp.Exito)?.let { parsear(it.cuerpo) { arr -> arr.map(::indicadorDesdeJson) } },
+            indicadores = (indicadores as? RespuestaHttp.Exito)?.let { decodificarONulo<List<IndicadorEconomico>>(it.cuerpo) },
             productos = (catalogo as? ResultadoCatalogo.Exito)?.productos,
             // Los dos años o nada: con uno solo faltarían inhábiles sin avisar.
             diasInhabiles = inhabiles.map { r ->
-                (r as? RespuestaHttp.Exito)?.let { parsear(it.cuerpo) { arr -> arr.map { o -> o.textoObligatorio("fecha") } } }
+                (r as? RespuestaHttp.Exito)?.let { decodificarONulo<List<DiaInhabil>>(it.cuerpo)?.map(DiaInhabil::fecha) }
             }.takeIf { listas -> listas.all { it != null } }?.flatMap { it!! },
         )
         val sinConexion = divisas is ResultadoDivisasActuales.SinConexion || catalogo is ResultadoCatalogo.SinConexion ||
@@ -89,11 +88,9 @@ internal class FuenteMercadoRemota(
         }
     }
 
-    private fun <T> parsear(cuerpo: String, leer: (List<ObjetoJson>) -> List<T>): List<T>? = try {
-        leer(JsonLector.analizarArreglo(cuerpo).elementos.map { it as? ObjetoJson ?: throw JsonFormatoException("No es objeto") })
-    } catch (_: JsonFormatoException) {
-        null
-    }
+    /** Solo lo que la app usa de `/calendario/inhabiles`. */
+    @Serializable
+    private class DiaInhabil(val fecha: String)
 }
 
 /** Datos de ejemplo para debug sin backend. Las cifras no son reales. */

@@ -18,7 +18,7 @@ public enum class AjusteInhabil { ANTERIOR, SIGUIENTE }
  * usuario elige mover al día hábil anterior o al siguiente ([ajustes]). Sin elección, la
  * fecha queda igual. Un estado de cuenta capturado nunca se ajusta (D-011).
  *
- * [NINGUNO] (sin datos del servidor, o la distribución privada) deja todo como antes de S14:
+ * [NINGUNO] (sin datos del servidor) deja todo como antes de S14:
  * ni los fines de semana se marcan.
  */
 public data class CalendarioBancario(

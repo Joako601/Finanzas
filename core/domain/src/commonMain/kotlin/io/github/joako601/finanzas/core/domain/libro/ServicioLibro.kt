@@ -15,12 +15,20 @@ public class ServicioLibro(private val repositorio: RepositorioLibro) {
      * inicial. Las dos cosas pasan en la misma transacción para no dejar una cuenta sin
      * el saldo que el usuario capturó.
      */
-    public suspend fun crearCuentaDeDinero(nombre: String, saldoInicial: Dinero, fecha: LocalDate): Cuenta {
+    public suspend fun crearCuentaDeDinero(
+        nombre: String,
+        saldoInicial: Dinero,
+        fecha: LocalDate,
+        clabe: String? = null,
+        terminacion: String? = null,
+    ): Cuenta {
         val nombreLimpio = nombre.trim()
         require(nombreLimpio.isNotEmpty()) { "La cuenta necesita nombre" }
         require(nombreLimpio.length <= Cuenta.LARGO_MAXIMO_NOMBRE) { "Nombre de cuenta demasiado largo" }
         return repositorio.enTransaccion {
-            val cuenta = repositorio.crearCuenta(nombreLimpio, TipoCuenta.ACTIVO)
+            // copy valida los datos antes de escribirlos.
+            val cuenta = repositorio.crearCuenta(nombreLimpio, TipoCuenta.ACTIVO).copy(clabe = clabe, terminacion = terminacion)
+            if (clabe != null || terminacion != null) repositorio.actualizarDatosBanco(cuenta.id, clabe, terminacion)
             if (!saldoInicial.esCero) {
                 val capital = repositorio.cuentaDeSaldosIniciales()
                 repositorio.registrar(Registro.saldoInicial(fecha, cuenta, saldoInicial, capital))
@@ -40,15 +48,23 @@ public class ServicioLibro(private val repositorio: RepositorioLibro) {
         saldoActual: Dinero,
         nuevoSaldo: Dinero,
         fecha: LocalDate,
+        clabe: String? = cuenta.clabe,
+        terminacion: String? = cuenta.terminacion,
     ): Cuenta {
-        val nombreLimpio = nuevoNombre.trim()
+        // Efectivo solo cambia de saldo: el dictado la busca por su nombre y no tiene banco.
+        val nombreLimpio = if (cuenta.esEfectivo) cuenta.nombre else nuevoNombre.trim()
+        val clabe = if (cuenta.esEfectivo) cuenta.clabe else clabe
+        val terminacion = if (cuenta.esEfectivo) cuenta.terminacion else terminacion
         require(nombreLimpio.isNotEmpty()) { "La cuenta necesita nombre" }
         require(nombreLimpio.length <= Cuenta.LARGO_MAXIMO_NOMBRE) { "Nombre de cuenta demasiado largo" }
         require(cuenta.tipo == TipoCuenta.ACTIVO) { "Solo se editan cuentas de dinero" }
         return repositorio.enTransaccion {
-            val actualizada = cuenta.copy(nombre = nombreLimpio)
+            val actualizada = cuenta.copy(nombre = nombreLimpio, clabe = clabe, terminacion = terminacion)
             if (nombreLimpio != cuenta.nombre) {
                 repositorio.actualizarNombreCuenta(cuenta.id, nombreLimpio)
+            }
+            if (clabe != cuenta.clabe || terminacion != cuenta.terminacion) {
+                repositorio.actualizarDatosBanco(cuenta.id, clabe, terminacion)
             }
             // El saldo se lee dentro de la transacción: un movimiento que entre en medio no descuadra el ajuste.
             if (nuevoSaldo != saldoActual) {

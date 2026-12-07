@@ -289,4 +289,29 @@ class MigracionTest {
     fun la_categoria_de_la_migracion_esta_en_el_catalogo() {
         assertTrue(CATEGORIA_PREDIAL in CatalogoInicial.categoriasDeGasto)
     }
+
+    @Test
+    fun de_7_a_8_conserva_cuentas_y_agrega_avisos_pendientes_vacia() = runTest {
+        ayudante.createDatabase(nombre, 7).use { db ->
+            db.execSQL("INSERT INTO cuenta (id, nombre, tipo, archivada, orden) VALUES (1, 'Nu', 'ACTIVO', 0, 1)")
+        }
+        ayudante.runMigrationsAndValidate(nombre, 8, true).use { db ->
+            db.query("SELECT nombre FROM cuenta WHERE id = 1").use { c -> c.moveToFirst(); assertEquals("Nu", c.getString(0)) }
+            db.query("SELECT COUNT(*) FROM aviso_pendiente").use { c -> c.moveToFirst(); assertEquals(0, c.getInt(0)) }
+        }
+    }
+
+    @Test
+    fun de_8_a_9_conserva_cuentas_con_clabe_y_terminacion_vacias() {
+        ayudante.createDatabase(nombre, 8).use { db ->
+            db.execSQL("INSERT INTO cuenta (id, nombre, tipo, archivada, orden) VALUES (1, 'Nu', 'ACTIVO', 0, 1)")
+        }
+        ayudante.runMigrationsAndValidate(nombre, 9, true).use { db ->
+            db.query("SELECT nombre, clabe, terminacion FROM cuenta WHERE id = 1").use { c ->
+                c.moveToFirst()
+                assertEquals("Nu", c.getString(0))
+                assertTrue(c.isNull(1) && c.isNull(2))
+            }
+        }
+    }
 }

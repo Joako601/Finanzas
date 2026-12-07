@@ -191,7 +191,7 @@ de hoy, no que las de hoy fueran legítimas. Las firmas PGP no se verifican porq
 mayoría de los artefactos de Google Maven no están firmados.
 
 **Al agregar o actualizar una dependencia:**
-`./gradlew --write-verification-metadata sha256 :app:assemblePrivadaDebug :app:assemblePrivadaRelease :app:assembleNubeDebug :app:assembleNubeRelease check :core:data:assembleDebugAndroidTest`
+`./gradlew --write-verification-metadata sha256 :app:assembleDebug :app:assembleRelease check :core:data:assembleDebugAndroidTest`
 y se revisa la diferencia del XML en el commit. Al regenerar, Gradle borra los
 comentarios del archivo: hay que restaurar el que explica `trusted-artifacts`.
 
@@ -824,6 +824,112 @@ menos una tarjeta de crédito.
 
 ---
 
+## D-026 Una sola distribución: la nube
+
+**Fecha:** 2026-11-30
+
+**Reemplaza:** la parte de D-005 que prohíbe `INTERNET` en la app y las dos distribuciones de D-020.
+
+**Contexto:** mantener `privada` y `nube` duplicaba el punto de entrada (`ContenidoApp`,
+`fuenteDatosPublicos`), las tareas de build, el CI, el script de instalación y las pruebas,
+y obligaba a que cada pantalla aceptara "no hay cuenta" como caso aparte. Mercado, el
+catálogo, el asistente y el login ya solo existían en la nube.
+
+**Decisión:**
+- `:app` deja de tener *product flavors*. `:feature:nube` entra con `implementation`.
+- El paquete sigue siendo `io.github.joako601.finanzas.nube` (y `.nube.debug`), así la app
+  que ya está instalada se actualiza sin perder su base. La antigua privada
+  (`io.github.joako601.finanzas`) queda instalada aparte y sin actualizaciones.
+- Se mantienen las guardias que siguen protegiendo algo: `verificarPermisos*` (con
+  `INTERNET` y `ACCESS_NETWORK_STATE` permitidos), y `verificarDependencias` en `:core:*` y
+  `:feature:nube`. Así la red sigue viviendo solo en `:feature:nube`, y ese módulo sigue
+  sin ver `:core:data` (D-020).
+- "Usar sin cuenta" sigue existiendo: la base financiera nunca sale del teléfono.
+
+**Descartado:** conservar la privada como variante oculta, porque es el mismo costo de
+mantenimiento sin nadie que la use.
+
+**Consecuencias:** cualquier dependencia puede pedir red en `:app` sin que falle el build;
+la revisión y la guardia de `:core:*` lo cubren. Se verifica con
+`./gradlew check :app:assembleRelease`.
+
+---
+
+## D-027 Captura automática desde los avisos del banco
+
+**Fecha:** 2026-12-02
+
+**Contexto:** el registrador de la fase 0 juntó 35 avisos reales en 12 días (2026-11-20 a
+2026-12-02) sin que el ahorro de batería cortara el servicio. El autor confirmó que todos
+sus movimientos llegaron como aviso. Por banco:
+- **Nu:** compras, transferencias recibidas y enviadas, todas en el canal
+  `NUBANK_NOTIFICATION_CHANNEL_TRANSACTION_UPDATES` con texto fijo. Las promociones van por
+  otros canales. Hay resúmenes de grupo sin texto. Una compra se avisó una hora después,
+  pero el texto trae la fecha y hora de la compra.
+- **Mercado Pago:** la cuenta del autor es argentina (montos `$ 200.000`); promociones y
+  depósitos llegan por el mismo canal.
+- **BBVA:** no está instalada en el teléfono; sin datos.
+- No hubo rechazos ni devoluciones, así que no se conoce su formato.
+
+**Decisión:**
+- `LectorAvisos` (`:core:domain`) convierte un aviso en `AvisoBancario`. Nu se lee con los
+  formatos verificados y solo en su canal de movimientos; un texto que no cuadra no se
+  adivina. Cualquier otra app que el usuario active se lee de forma genérica, **sin
+  verificar**: pide un monto en formato mexicano y una palabra de movimiento, y descarta
+  promociones, rechazos y códigos.
+- `ServicioLecturaBancos` (`NotificationListenerService`) guarda la sugerencia en la tabla
+  `aviso_pendiente` (base versión 8, migración automática). Del aviso solo se guardan monto,
+  comercio, fecha y si está verificado, nunca el texto. De las apps que no se leen solo se
+  recuerda el nombre, y solo si su aviso menciona un monto en pesos, para poder activarlas
+  en Perfil → Privacidad → Leer avisos de bancos. Nu aparece siempre.
+- Nada entra al libro sin confirmar: Inicio muestra los pendientes; tocar uno abre la hoja
+  de registro llena (categoría adivinada por el comercio con el mismo intérprete de la voz)
+  y la ✕ lo descarta. La cuenta con que se guarda se recuerda para ese banco.
+- Kren no manda una notificación propia por cada sugerencia: el banco ya avisó.
+
+**Descartado:** guardar el movimiento directo (un error en el formato ensuciaría el libro);
+una lista fija de paquetes de bancos mexicanos (nombres sin verificar; el usuario elige de
+las apps que de verdad le mandan avisos); Mercado Pago como banco verificado (la cuenta
+observada no es mexicana).
+
+**Consecuencias:** si Nu cambia su texto, sus avisos dejan de sugerir movimientos, pero no
+se registra nada falso. Rechazos y devoluciones quedan pendientes hasta ver su formato.
+Pruebas: 12 del lector con los avisos reales (nombres cambiados), 1 del ViewModel y la
+migración 7→8.
+
+---
+
+## D-028 Desbloqueo con BiometricPrompt y modo discreto en toda la app
+
+**Fecha:** 2026-12-02
+
+**Contexto:** el bloqueo de la 1.0 usaba `KeyguardManager.createConfirmDeviceCredentialIntent`
+para no sumar dependencias ni permisos. Esa pantalla es otra Activity: tapa el splash y
+manda al usuario fuera de Kren para confirmar. `androidx.biometric` 1.1.0 ya llegaba como
+transitiva de `credentials-play-services-auth`, y sus permisos se quitaban del manifiesto.
+El modo discreto solo cubría Inicio y Mercado: Análisis, Metas y el diálogo de archivar una
+cuenta mostraban los montos con el ojo cerrado.
+
+**Decisión:**
+- `MainActivity` pasa a `FragmentActivity` y pide `BiometricPrompt` con
+  `BIOMETRIC_STRONG or DEVICE_CREDENTIAL` (en Android 9 y 10, `BIOMETRIC_WEAK or
+  DEVICE_CREDENTIAL`, porque el sistema rechaza la otra combinación). La hoja aparece encima
+  del splash. Se declara la misma versión 1.1.0 que ya estaba verificada. En Android 8 sigue
+  la pantalla de `KeyguardManager`: ahí la librería muestra su propio diálogo de huella, que
+  exige un tema AppCompat que Kren no usa. Si la app se va al fondo antes de pedir la huella,
+  no se llama a `authenticate` (la librería la ignoraría sin avisar) y tocar el logo la pide.
+- Se aceptan `USE_BIOMETRIC` y `USE_FINGERPRINT` en la guardia de permisos: son permisos
+  normales que permiten pedir la hoja del sistema, no leer la huella.
+- `LocalMontosOcultos` se provee una vez para todas las pestañas y el ojo está en Inicio,
+  Análisis y Metas (`BotonModoDiscreto`). Doble toque sobre el disponible de Inicio también
+  lo alterna (solo gesto; TalkBack usa el botón).
+- Atrás predictivo activado (`enableOnBackInvokedCallback`): cada `BackHandler` se activa solo
+  cuando hay algo que cerrar; salir de la app lo hace el sistema.
+
+**Consecuencias:** un permiso más en el APK que se explica arriba. Con el ojo cerrado aún se
+ve el color de error de un monto negativo y el signo "−" del patrimonio neto, igual que en
+Inicio desde la 1.0.
+
 ## Dependencias y su razón
 
 | Dependencia | Para qué | Alternativa descartada |
@@ -842,7 +948,10 @@ menos una tarjeta de crédito.
 | room-testing (solo pruebas) | `MigrationTestHelper`: crea la base en una versión anterior desde su esquema exportado, migra y valida contra el esquema nuevo (D-012) | Probar la migración con SQL suelto: no compara contra el esquema que Room espera |
 | espresso-core 3.7.0 (solo pruebas) | Lo usan por dentro las pruebas de Compose. La versión que traen (3.5.0) llama por reflexión a `InputManager.getInstance`, que ya no existe en Android 17: fallaba antes de probar nada en el S24 FE. Se fija la estable más nueva | Bajar el `targetSdk` o probar en otro teléfono: no arregla nada |
 | compose ui-test-junit4 y ui-test-manifest (solo pruebas) | Prueba de accesibilidad de la pantalla principal en el teléfono: revisa el árbol de semántica que lee TalkBack (nombre y 48 dp de todo lo tocable). Arrastra Espresso y Hamcrest, también solo de pruebas. Corre con el tipo de compilación `pruebas` (paquete `.pruebas`) porque las pruebas instrumentadas desinstalan la app al terminar | Robolectric: corre en la JVM pero descarga Android completo por su cuenta, fuera de la verificación de dependencias; Accessibility Scanner: manual |
-| firebase-bom 35.2.0 y firebase-auth (solo `:feature:nube` / flavor `nube`) | Autenticación por correo y contraseña en la distribución nube opcional (D-020), sin Analytics, Crashlytics ni Messaging. Fijado con BoM y hashes SHA-256 en `verification-metadata.xml` | Google Services plugin + `google-services.json`: obliga a meter credenciales en la configuración global y complica aislar la distribución privada |
-| androidx.credentials 1.5.0, credentials-play-services-auth y googleid 1.1.1 (solo `:feature:nube` / flavor `nube`) | "Entrar con Google" en el login: el teléfono entrega el ID token y Firebase lo verifica. Vigiladas por la guardia de dependencias para que nunca lleguen a la distribución privada | Google Sign-In clásico (`play-services-auth`): obsoleto y reemplazado por Credential Manager |
+| firebase-bom 35.2.0 y firebase-auth (solo `:feature:nube`) | Autenticación por correo y contraseña en la cuenta opcional (D-020), sin Analytics, Crashlytics ni Messaging. Fijado con BoM y hashes SHA-256 en `verification-metadata.xml` | Google Services plugin + `google-services.json`: obliga a meter credenciales en la configuración global y complica aislar la distribución privada |
+| androidx.credentials 1.5.0, credentials-play-services-auth y googleid 1.1.1 (solo `:feature:nube`) | "Entrar con Google" en el login: el teléfono entrega el ID token y Firebase lo verifica. Vigiladas por la guardia de dependencias para que nunca lleguen a la distribución privada | Google Sign-In clásico (`play-services-auth`): obsoleto y reemplazado por Credential Manager |
+| kotlinx-serialization-json 1.13.0 (solo `:feature:nube`) | Leer las respuestas del backend y escribir la caché de Mercado y el cuerpo del catálogo. Las tasas pasan por `DecimalJson`, que lee y escribe el número exacto sin `Double` | El lector JSON propio (`JsonLector`, 272 líneas): era código nuestro para escapes, unicode y números. `org.json` del sistema: sin tipos y con `Double` para los decimales |
+| Coil 3.6.3 con OkHttp (solo `:feature:nube`) | Imágenes del catálogo y foto de la cuenta: caché en memoria y disco, ajuste al tamaño en pantalla y cancelación al salir | La descarga propia con `HttpURLConnection` y `BitmapFactory`, que decodificaba la imagen completa y no guardaba nada en disco |
+| androidx.biometric 1.1.0 (`:app`) | Bloqueo con huella o PIN en una hoja del sistema encima del splash (D-028). Ya llegaba como transitiva de credentials-play-services-auth | `KeyguardManager.createConfirmDeviceCredentialIntent`: abre otra Activity que tapa el splash y está obsoleta |
 | lottie-compose 6.7.1 (`:app` y `:feature:nube`) | Animaciones vectoriales geométricas 100% locales desde `res/raw/` (éxito, error, carga y estados vacíos) respetando movimiento reducido, sin pedir permiso `INTERNET` ni arrastrar librerías de red (verificado en `privadaRelease`) | Animaciones dibujadas a mano en `Canvas` para cada estado: más código de mantenimiento para secuencias con Trim Paths y curvas cubic-bezier |
 | material-icons | **No se usa**: el único ícono se copió como vector XML | — |

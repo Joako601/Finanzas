@@ -1,5 +1,7 @@
 package io.github.joako601.finanzas.nube.divisas
 
+import io.github.joako601.finanzas.nube.red.DecimalJson
+import kotlinx.serialization.Serializable
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.DecimalFormat
@@ -7,25 +9,27 @@ import java.text.DecimalFormatSymbols
 import java.util.Locale
 
 /** Cotización vigente de una divisa frente a otra devuelta por el backend. */
+@Serializable
 data class TipoCambio(
     val monedaBase: String,
     val monedaDestino: String,
     val fecha: String,
-    val tasa: BigDecimal,
+    val tasa: @Serializable(with = DecimalJson::class) BigDecimal,
     val fuente: String,
-    val desdeCache: Boolean,
+    val desdeCache: Boolean = false,
 )
 
 /** Resultado de convertir un monto entre dos divisas en el backend. */
+@Serializable
 data class ConversionDivisa(
-    val montoOrigen: BigDecimal,
+    val montoOrigen: @Serializable(with = DecimalJson::class) BigDecimal,
     val monedaOrigen: String,
-    val montoDestino: BigDecimal,
+    val montoDestino: @Serializable(with = DecimalJson::class) BigDecimal,
     val monedaDestino: String,
-    val tasa: BigDecimal,
+    val tasa: @Serializable(with = DecimalJson::class) BigDecimal,
     val fechaTasa: String,
     val fuente: String,
-    val desdeCache: Boolean,
+    val desdeCache: Boolean = false,
 )
 
 /** Par rápido disponible en el conversor de divisas. */

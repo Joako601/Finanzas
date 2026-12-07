@@ -3,8 +3,7 @@ package io.github.joako601.finanzas.ui.perfil
 import androidx.compose.ui.graphics.ImageBitmap
 
 /**
- * Lo que la distribución nube le da al Perfil. En la distribución privada no hay cuentas y
- * el Perfil recibe `null` (D-020): `app/main` no conoce `:feature:nube`.
+ * Lo que la sesión de `:feature:nube` le da al Perfil, sin que la pantalla dependa de Firebase.
  *
  * @param correo correo de la sesión; `null` si no hay sesión iniciada.
  * @param nombre nombre visible de la cuenta (Google lo trae); `null` si no se conoce.

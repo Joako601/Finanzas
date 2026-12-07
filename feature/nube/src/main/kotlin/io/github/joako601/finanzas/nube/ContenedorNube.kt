@@ -37,8 +37,8 @@ import java.math.BigDecimal
 /**
  * Contenedor manual de dependencias de `:feature:nube` (D-007, D-020).
  *
- * Vive separado del `Contenedor` principal de `:app` para que la distribución privada no
- * conozca Firebase y `:feature:nube` no tenga acceso a la base de Room.
+ * Vive separado del `Contenedor` principal de `:app` para que `:feature:nube` no tenga
+ * acceso a la base de Room.
  */
 class ContenedorNube(context: Context) {
 

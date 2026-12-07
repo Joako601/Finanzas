@@ -3,6 +3,8 @@ package io.github.joako601.finanzas
 import android.content.Context
 import android.util.Log
 import io.github.joako601.finanzas.core.data.Datos
+import io.github.joako601.finanzas.core.domain.aviso.RepositorioAvisos
+import io.github.joako601.finanzas.lectura.PreferenciasLectura
 import io.github.joako601.finanzas.core.data.respaldo.Respaldo
 import io.github.joako601.finanzas.core.domain.libro.Movimiento
 import io.github.joako601.finanzas.core.domain.libro.RepositorioLibro
@@ -77,7 +79,7 @@ class Contenedor(context: Context) {
     val servicioTarjetas: ServicioTarjetas = ServicioTarjetas(repositorioLibro, repositorioTarjetas)
 
     val repositorioRecurrentes: RepositorioRecurrentes = datos.repositorioRecurrentes
-    val servicioRecurrentes: ServicioRecurrentes = ServicioRecurrentes(repositorioLibro, repositorioRecurrentes)
+    val servicioRecurrentes: ServicioRecurrentes = ServicioRecurrentes(repositorioLibro, repositorioRecurrentes, repositorioTarjetas)
 
     val repositorioMetas: RepositorioMetas = datos.repositorioMetas
     val servicioMetas: ServicioMetas = ServicioMetas(repositorioMetas)
@@ -87,7 +89,11 @@ class Contenedor(context: Context) {
     val repositorioRecordatorios: RepositorioRecordatorios = datos.repositorioRecordatorios
     val avisos: Avisos = Avisos(context.applicationContext)
 
-    /** Días inhábiles y CETES desde Mercado (solo nube); vacíos en la privada. */
+    /** Movimientos sugeridos por avisos bancarios y qué apps se leen. */
+    val repositorioAvisos: RepositorioAvisos = datos.repositorioAvisos
+    val preferenciasLectura: PreferenciasLectura = PreferenciasLectura(context.applicationContext)
+
+    /** Días inhábiles y CETES desde Mercado; vacíos sin sesión ni datos. */
     val datosPublicos: StateFlow<DatosPublicos> = fuenteDatosPublicos(context.applicationContext, alcance)
     val ajustesInhabiles: AjustesInhabiles = AjustesInhabiles(context.applicationContext)
     val calendarioBancario: StateFlow<CalendarioBancario> =

@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -119,6 +120,12 @@ internal fun SimboloKren(
         label = "palomita",
     )
 
+    val tristeza by animateFloatAsState(
+        targetValue = if (estado == EstadoMascotaLogin.Triste) 1f else 0f,
+        animationSpec = if (sinAnimaciones) snap() else spring(dampingRatio = 1f, stiffness = 60f),
+        label = "tristeza",
+    )
+
     val verde = ColoresSemanticosNube.exito()
     val colorBarras by animateColorAsState(
         targetValue = if (estado == EstadoMascotaLogin.Exito) verde else MaterialTheme.colorScheme.onSurface,
@@ -126,7 +133,12 @@ internal fun SimboloKren(
         label = "colorBarras",
     )
     val colorPunto by animateColorAsState(
-        targetValue = if (estado == EstadoMascotaLogin.Error) MaterialTheme.colorScheme.error else verde,
+        targetValue = when (estado) {
+            EstadoMascotaLogin.Error -> MaterialTheme.colorScheme.error
+            // Triste, el ojo se apaga: de verde a gris.
+            EstadoMascotaLogin.Triste -> MaterialTheme.colorScheme.onSurfaceVariant
+            else -> verde
+        },
         animationSpec = if (sinAnimaciones) snap() else tween(220),
         label = "colorPunto",
     )
@@ -180,6 +192,7 @@ internal fun SimboloKren(
             EstadoMascotaLogin.Cargando -> R.string.login_mascota_cargando
             EstadoMascotaLogin.Exito -> R.string.login_mascota_exito
             EstadoMascotaLogin.Error -> R.string.login_mascota_error
+            EstadoMascotaLogin.Triste -> R.string.login_mascota_triste
         },
     )
 
@@ -189,11 +202,13 @@ internal fun SimboloKren(
             .semantics { contentDescription = descripcion },
     ) {
         val escala = size.minDimension / UNIDADES_VISIBLES
-        val tranquilo = estado == EstadoMascotaLogin.Reposo || estado == EstadoMascotaLogin.EscribiendoCorreo
+        val tranquilo = estado == EstadoMascotaLogin.Reposo ||
+            estado == EstadoMascotaLogin.EscribiendoCorreo ||
+            estado == EstadoMascotaLogin.Triste
         val latido = (respiracion?.value ?: 0f) * if (tranquilo || estado == EstadoMascotaLogin.Exito) 1f else 0f
         // El parpadeo cierra un 60 % las barras un instante, solo en reposo (escribiendo se veía raro).
         val enReposo = estado == EstadoMascotaLogin.Reposo
-        val cierreTotal = maxOf(cierre, if (enReposo) (parpadeo?.value ?: 0f) * 0.6f else 0f)
+        val cierreTotal = maxOf(cierre, if (enReposo) (parpadeo?.value ?: 0f) * 0.6f else 0f, 0.3f * tristeza)
 
         withTransform({
             translate(left = size.width / 2f + sacudida.value * escala, top = size.height / 2f)
@@ -204,14 +219,17 @@ internal fun SimboloKren(
                 fun cerrada(p: Offset) = Offset(p.x, lerp(p.y, 0f, cierreTotal * 0.86f))
                 // Mayúsculas: la barra de arriba se levanta como una ceja.
                 val ceja = Offset(0f, -5f * alzado)
+                // Triste: la ceja sube por dentro y cae por fuera; la de abajo cae por su orilla.
+                fun ceño(p: Offset) = girar(p, CENTRO_ARRIBA, -16f * tristeza)
+                fun boca(p: Offset) = girar(p, CENTRO_ABAJO, 14f * tristeza) + Offset(0f, 2f * tristeza)
                 barra(
-                    desde = mezcla(cerrada(ARRIBA_INICIO) + ceja, PALOMITA_CORTA_INICIO, palomita),
-                    hasta = mezcla(cerrada(ARRIBA_FIN) + ceja, PALOMITA_VERTICE, palomita),
+                    desde = mezcla(ceño(cerrada(ARRIBA_INICIO)) + ceja, PALOMITA_CORTA_INICIO, palomita),
+                    hasta = mezcla(ceño(cerrada(ARRIBA_FIN)) + ceja, PALOMITA_VERTICE, palomita),
                     color = colorBarras,
                 )
                 barra(
-                    desde = mezcla(cerrada(ABAJO_INICIO), PALOMITA_VERTICE, palomita),
-                    hasta = mezcla(cerrada(ABAJO_FIN), PALOMITA_LARGA_FIN, palomita),
+                    desde = mezcla(boca(cerrada(ABAJO_INICIO)), PALOMITA_VERTICE, palomita),
+                    hasta = mezcla(boca(cerrada(ABAJO_FIN)), PALOMITA_LARGA_FIN, palomita),
                     color = colorBarras,
                 )
             }
@@ -219,7 +237,7 @@ internal fun SimboloKren(
             // (se asoma si se muestra) y se encoge cuando aparece la palomita.
             val radio = RADIO_PUNTO * (1f - palomita) * (1f - cierreTotal) * puntoVisible
             if (radio > 0.2f) {
-                drawCircle(colorPunto, radius = radio, center = Offset(lerp(-MIRADA_X, MIRADA_X, lado) * mirada, 4.5f * mirada - 4f * alzado))
+                drawCircle(colorPunto, radius = radio, center = Offset(lerp(-MIRADA_X, MIRADA_X, lado) * mirada, 4.5f * mirada - 4f * alzado + 5f * tristeza))
             }
         }
     }
@@ -231,7 +249,35 @@ private const val CARACTERES_CIERRE = 8
 /** Cuánto se desplaza el punto hacia cada lado al seguir el texto (unidades del logo). */
 private const val MIRADA_X = 6f
 
+/** Kren como adorno fuera del login (invitaciones de la app): el texto de al lado ya dice qué pasa. */
+@Composable
+fun KrenMascota(estado: EstadoMascotaLogin, modifier: Modifier = Modifier) {
+    SimboloKren(
+        estado = estado,
+        contrasenaVisible = false,
+        intentoError = 0,
+        avanceCorreo = 0f,
+        largoContrasena = 0,
+        mayusculas = false,
+        modifier = modifier.clearAndSetSemantics {},
+    )
+}
+
 private fun mezcla(a: Offset, b: Offset, t: Float) = Offset(lerp(a.x, b.x, t), lerp(a.y, b.y, t))
+
+private val CENTRO_ARRIBA = (ARRIBA_INICIO + ARRIBA_FIN) / 2f
+private val CENTRO_ABAJO = (ABAJO_INICIO + ABAJO_FIN) / 2f
+
+/** Gira [p] alrededor de [centro]; grados positivos en el sentido del reloj (y hacia abajo). */
+private fun girar(p: Offset, centro: Offset, grados: Float): Offset {
+    if (grados == 0f) return p
+    val r = Math.toRadians(grados.toDouble())
+    val d = p - centro
+    return centro + Offset(
+        (d.x * kotlin.math.cos(r) - d.y * kotlin.math.sin(r)).toFloat(),
+        (d.x * kotlin.math.sin(r) + d.y * kotlin.math.cos(r)).toFloat(),
+    )
+}
 
 private fun DrawScope.barra(desde: Offset, hasta: Offset, color: androidx.compose.ui.graphics.Color) {
     drawLine(color, desde, hasta, strokeWidth = GROSOR, cap = StrokeCap.Round)

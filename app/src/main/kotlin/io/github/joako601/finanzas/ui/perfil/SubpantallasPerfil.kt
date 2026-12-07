@@ -1,8 +1,17 @@
 package io.github.joako601.finanzas.ui.perfil
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import android.content.ClipData
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Icon
+import androidx.annotation.DrawableRes
+import io.github.joako601.finanzas.ui.componentes.HojaFormulario
+import io.github.joako601.finanzas.ui.componentes.BotonSecundario
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.ui.res.painterResource
@@ -11,18 +20,15 @@ import android.content.Intent
 import android.util.Log
 import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
@@ -35,11 +41,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -53,15 +57,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.joako601.finanzas.ETIQUETA_LOG
 import io.github.joako601.finanzas.FinanzasApp
+import io.github.joako601.finanzas.core.domain.aviso.LectorAvisos
 import io.github.joako601.finanzas.MainActivity
 import io.github.joako601.finanzas.R
 import io.github.joako601.finanzas.recordatorios.dispararProgramadorAvisos
 import io.github.joako601.finanzas.recordatorios.abrirAjustesDeAvisos
 import io.github.joako601.finanzas.ui.tarjetas.recordarAvisos
-import io.github.joako601.finanzas.ui.componentes.SelectorSegmentadoSeda
+import io.github.joako601.finanzas.nube.componentes.SelectorSegmentadoSeda
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.material3.FilterChip
-import io.github.joako601.finanzas.ui.movimientos.EditorCategoria
 import io.github.joako601.finanzas.ui.componentes.iconosPorNombre
 import io.github.joako601.finanzas.ui.componentes.iconosElegibles
 import io.github.joako601.finanzas.ui.componentes.iconoDeCategoria
@@ -72,10 +76,8 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.clickable
@@ -92,7 +94,7 @@ import kotlinx.coroutines.launch
 
 /** Privacidad y seguridad: modo discreto, pantalla segura, bloqueo y borrar los datos locales. */
 @Composable
-internal fun ContenidoPrivacidad() {
+internal fun ContenidoPrivacidad(onLecturaBancos: () -> Unit = {}) {
     val contexto = LocalContext.current
     val actividad = LocalActivity.current
     val alcance = rememberCoroutineScope()
@@ -107,8 +109,11 @@ internal fun ContenidoPrivacidad() {
     fun aplicarSegura() {
         actividad?.window?.let { ventana -> aplicarPantallaSegura(ventana, recientes || (bloqueo && seguro)) }
     }
+    val lectura = remember { (contexto.applicationContext as FinanzasApp).contenedor.preferenciasLectura }
+    var accesoLectura by remember { mutableStateOf(lectura.accesoConcedido()) }
     LifecycleResumeEffect(Unit) {
         seguro = dispositivoSeguro(contexto)
+        accesoLectura = lectura.accesoConcedido()
         aplicarSegura()
         onPauseOrDispose {}
     }
@@ -138,6 +143,13 @@ internal fun ContenidoPrivacidad() {
         aplicarSegura()
     }
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    FilaAjuste(
+        icono = R.drawable.ic_banco,
+        titulo = stringResource(R.string.lectura_bancos_titulo),
+        estado = stringResource(if (accesoLectura) R.string.lectura_bancos_insignia_activa else R.string.lectura_bancos_insignia_inactiva),
+        colorEstado = if (accesoLectura) TemaFinanzas.colores.ingreso else MaterialTheme.colorScheme.onSurfaceVariant,
+        onClick = onLecturaBancos,
+    )
     Text(
         stringResource(R.string.privacidad_borrar_texto),
         style = MaterialTheme.typography.bodySmall,
@@ -260,7 +272,7 @@ internal fun ContenidoCuentas(viewModel: MovimientosViewModel = viewModel(factor
                         Text(
                             stringResource(
                                 if (cuenta.tipo == TipoCuenta.PASIVO) R.string.cuentas_aviso_deuda else R.string.cuentas_aviso_saldo,
-                                monto.formatear(),
+                                monto.enPantalla(),
                             ),
                             color = TemaFinanzas.colores.aviso,
                         )
@@ -283,35 +295,34 @@ internal fun ContenidoCuentas(viewModel: MovimientosViewModel = viewModel(factor
  * Archivar no borra: los movimientos conservan su categoría y vuelve al reactivarla.
  */
 @Composable
-internal fun ContenidoCategorias(viewModel: MovimientosViewModel = viewModel(factory = MovimientosViewModel.Fabrica)) {
+internal fun ContenidoCategorias(viewModel: CategoriasViewModel = viewModel(factory = CategoriasViewModel.Fabrica)) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
-    val editor by viewModel.editorCategoria.collectAsStateWithLifecycle()
-    val error by viewModel.errorCuentas.collectAsStateWithLifecycle()
-    DisposableEffect(Unit) { onDispose(viewModel::consumirErrorCuentas) }
+    val editor by viewModel.editor.collectAsStateWithLifecycle()
+    val error by viewModel.error.collectAsStateWithLifecycle()
+    DisposableEffect(Unit) { onDispose(viewModel::consumirError) }
     if (error) Text(stringResource(R.string.error_al_guardar), color = MaterialTheme.colorScheme.error)
 
     listOf(
-        Triple(R.string.categorias_gastos, TipoCuenta.GASTO, estado.categoriasDeGasto),
-        Triple(R.string.categorias_ingresos, TipoCuenta.INGRESO, estado.categoriasDeIngreso),
+        Triple(R.string.categorias_gastos, TipoCuenta.GASTO, estado.deGasto),
+        Triple(R.string.categorias_ingresos, TipoCuenta.INGRESO, estado.deIngreso),
     ).forEach { (titulo, tipo, lista) ->
         Encabezado(titulo)
-        // Orden alfabético: aquí se buscan por nombre, no por uso como en la captura.
-        lista.sortedBy { it.nombre }.forEach { categoria ->
+        lista.forEach { categoria ->
             FilaCategoria(
                 categoria = categoria,
-                onEditar = { viewModel.abrirEditarCategoria(categoria) },
+                onEditar = { viewModel.abrirEditar(categoria) },
                 accion = R.string.archivar,
                 onAccion = { viewModel.cambiarArchivada(categoria, archivada = true) },
             )
         }
-        TextButton(onClick = { viewModel.abrirNuevaCategoria(tipo) }, modifier = Modifier.heightIn(min = 48.dp)) {
+        TextButton(onClick = { viewModel.abrirNueva(tipo) }, modifier = Modifier.heightIn(min = 48.dp)) {
             Text(stringResource(if (tipo == TipoCuenta.GASTO) R.string.categorias_nueva_gasto else R.string.categorias_nueva_ingreso))
         }
     }
 
-    if (estado.categoriasArchivadas.isNotEmpty()) {
+    if (estado.archivadas.isNotEmpty()) {
         Encabezado(R.string.categorias_archivadas)
-        estado.categoriasArchivadas.sortedBy { it.nombre }.forEach { categoria ->
+        estado.archivadas.forEach { categoria ->
             FilaCategoria(
                 categoria = categoria,
                 onEditar = null,
@@ -324,11 +335,11 @@ internal fun ContenidoCategorias(viewModel: MovimientosViewModel = viewModel(fac
     editor?.let { actual ->
         DialogoCategoria(
             editor = actual,
-            onCambio = viewModel::editarCategoria,
+            onCambio = viewModel::editar,
             onAgregarPalabra = viewModel::agregarPalabra,
             onQuitarPalabra = viewModel::quitarPalabra,
-            onGuardar = viewModel::guardarCategoria,
-            onCerrar = viewModel::cerrarEditorCategoria,
+            onGuardar = viewModel::guardar,
+            onCerrar = viewModel::cerrarEditor,
         )
     }
 }
@@ -361,59 +372,49 @@ private fun DialogoCategoria(
     onGuardar: () -> Unit,
     onCerrar: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = { if (!editor.guardando) onCerrar() },
-        title = {
-            Text(
-                stringResource(
-                    when {
-                        editor.editando != null -> R.string.categorias_editar
-                        editor.tipo == TipoCuenta.GASTO -> R.string.categorias_nueva_gasto
-                        else -> R.string.categorias_nueva_ingreso
-                    },
-                ),
-            )
-        },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Campo(
-                    valor = editor.nombre,
-                    onCambio = { texto -> onCambio { copy(nombre = texto.take(Cuenta.LARGO_MAXIMO_NOMBRE)) } },
-                    etiqueta = stringResource(R.string.categorias_nombre),
-                    error = when (editor.error) {
-                        ErrorCategoria.NOMBRE_VACIO -> stringResource(R.string.error_nombre_vacio)
-                        ErrorCategoria.NOMBRE_REPETIDO -> stringResource(R.string.categorias_error_repetida)
-                        null -> null
-                    },
-                    teclado = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-                )
-                Text(stringResource(R.string.categorias_icono), style = MaterialTheme.typography.labelLarge)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    iconosElegibles.forEach { (clave, icono) ->
-                        val elegido = (editor.icono ?: claveDeIconoPorNombre(editor.editando?.nombre)) == clave
-                        val nombre = nombreDeIcono(clave)
-                        Box(
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clip(CircleShape)
-                                .then(if (elegido) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CircleShape) else Modifier)
-                                .selectable(selected = elegido, role = Role.RadioButton) { onCambio { copy(icono = clave) } }
-                                .semantics { contentDescription = nombre },
-                            contentAlignment = Alignment.Center,
-                        ) { IconoEnCirculo(icono, tamano = 36.dp) }
-                    }
-                }
-                PalabrasDeCategoria(editor, onCambio, onAgregarPalabra, onQuitarPalabra)
-                if (editor.errorAlGuardar) Text(stringResource(R.string.error_al_guardar), color = MaterialTheme.colorScheme.error)
+    HojaFormulario(
+        titulo = stringResource(
+            when {
+                editor.editando != null -> R.string.categorias_editar
+                editor.tipo == TipoCuenta.GASTO -> R.string.categorias_nueva_gasto
+                else -> R.string.categorias_nueva_ingreso
+            },
+        ),
+        textoAccion = stringResource(if (editor.editando != null) R.string.guardar else R.string.crear),
+        onAccion = onGuardar,
+        onCerrar = onCerrar,
+        trabajando = editor.guardando,
+    ) {
+        Campo(
+            valor = editor.nombre,
+            onCambio = { texto -> onCambio { copy(nombre = texto.take(Cuenta.LARGO_MAXIMO_NOMBRE)) } },
+            etiqueta = stringResource(R.string.categorias_nombre),
+            error = when (editor.error) {
+                ErrorCategoria.NOMBRE_VACIO -> stringResource(R.string.error_nombre_vacio)
+                ErrorCategoria.NOMBRE_REPETIDO -> stringResource(R.string.categorias_error_repetida)
+                null -> null
+            },
+            teclado = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+        )
+        Text(stringResource(R.string.categorias_icono), style = MaterialTheme.typography.labelLarge)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            iconosElegibles.forEach { (clave, icono) ->
+                val elegido = (editor.icono ?: claveDeIconoPorNombre(editor.editando?.nombre)) == clave
+                val nombre = nombreDeIcono(clave)
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .then(if (elegido) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CircleShape) else Modifier)
+                        .selectable(selected = elegido, role = Role.RadioButton) { onCambio { copy(icono = clave) } }
+                        .semantics { contentDescription = nombre },
+                    contentAlignment = Alignment.Center,
+                ) { IconoEnCirculo(icono, tamano = 36.dp) }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onGuardar, enabled = !editor.guardando) {
-                Text(stringResource(if (editor.editando != null) R.string.guardar else R.string.crear))
-            }
-        },
-        dismissButton = { TextButton(onClick = onCerrar, enabled = !editor.guardando) { Text(stringResource(R.string.cancelar)) } },
-    )
+        }
+        PalabrasDeCategoria(editor, onCambio, onAgregarPalabra, onQuitarPalabra)
+        if (editor.errorAlGuardar) Text(stringResource(R.string.error_al_guardar), color = MaterialTheme.colorScheme.error)
+    }
 }
 
 /**
@@ -531,7 +532,10 @@ internal fun ContenidoAvisos() {
             Text(stringResource(R.string.perfil_abrir_ajustes_avisos))
         }
     } else {
-        BotonPrincipal(texto = stringResource(R.string.activar_avisos_boton), onClick = avisos.activar)
+        BotonPrincipal(
+            texto = stringResource(if (avisos.abreAjustes) R.string.activar_avisos_abrir_ajustes else R.string.activar_avisos_boton),
+            onClick = avisos.activar,
+        )
     }
 
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -549,6 +553,93 @@ internal fun ContenidoAvisos() {
         preferencias.horaNoche = it
         dispararProgramadorAvisos(contexto)
     }
+
+}
+
+/**
+ * Apartado de Privacidad: leer los avisos de los bancos. Estado del acceso (se concede en los
+ * ajustes de Android), qué guarda Kren y qué apps se leen. Nu siempre; las demás que han
+ * avisado se pueden activar, sin verificar.
+ */
+@Composable
+internal fun ContenidoLecturaBancos() {
+    val contexto = LocalContext.current
+    val lectura = remember { (contexto.applicationContext as FinanzasApp).contenedor.preferenciasLectura }
+    var concedido by remember { mutableStateOf(lectura.accesoConcedido()) }
+    LifecycleResumeEffect(Unit) {
+        concedido = lectura.accesoConcedido()
+        onPauseOrDispose { }
+    }
+    val apps by lectura.apps.collectAsStateWithLifecycle()
+
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        IconoEnCirculo(R.drawable.ic_banco, tamano = 48.dp)
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.lectura_bancos_encabezado), style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(if (concedido) R.string.lectura_bancos_activa else R.string.lectura_bancos_sin_acceso),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (concedido) TemaFinanzas.colores.ingreso else TemaFinanzas.colores.aviso,
+            )
+        }
+    }
+    Text(
+        stringResource(R.string.lectura_bancos_explicacion),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    if (concedido) {
+        BotonSecundario(texto = stringResource(R.string.lectura_bancos_quitar_acceso), onClick = { contexto.startActivity(lectura.intentAcceso()) })
+    } else {
+        BotonPrincipal(texto = stringResource(R.string.lectura_bancos_dar_acceso), onClick = { contexto.startActivity(lectura.intentAcceso()) })
+    }
+
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    Encabezado(R.string.lectura_bancos_que_guarda)
+    PuntoLectura(R.drawable.ic_candado, R.string.lectura_bancos_punto_datos)
+    PuntoLectura(R.drawable.ic_ojo_tachado, R.string.lectura_bancos_punto_texto)
+    PuntoLectura(R.drawable.ic_escribir, R.string.lectura_bancos_punto_confirmar)
+
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    Encabezado(R.string.lectura_bancos_apps)
+    Text(
+        stringResource(R.string.lectura_bancos_apps_ayuda),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    apps.forEach { app ->
+        if (app.paquete == LectorAvisos.PAQUETE_NU) {
+            // Nu siempre se lee: en lugar de interruptor, la insignia de verificado.
+            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(app.nombre, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Insignia(stringResource(R.string.lectura_bancos_verificado), TemaFinanzas.colores.ingreso)
+            }
+        } else {
+            FilaInterruptor(
+                titulo = app.nombre,
+                texto = stringResource(R.string.lectura_bancos_sin_verificar),
+                activo = app.leida,
+                onCambiar = { lectura.cambiarLectura(app.paquete, it) },
+            )
+        }
+    }
+    if (apps.size == 1) {
+        Text(
+            stringResource(R.string.lectura_bancos_sin_apps),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun PuntoLectura(@DrawableRes icono: Int, @StringRes texto: Int) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(painterResource(icono), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(12.dp))
+        Text(stringResource(texto), style = MaterialTheme.typography.bodyMedium)
+    }
 }
 
 @Composable
@@ -564,9 +655,9 @@ private fun SelectorHora(opciones: List<Int>, elegida: Int, onElegir: (Int) -> U
     }
 }
 
-/** Acerca de Kren: cómo se calcula el Disponible real, la privacidad local y la versión. */
+/** Acerca de Kren: cómo se calcula el Disponible real, la privacidad local, la versión y el UID. */
 @Composable
-internal fun ContenidoAcerca() {
+internal fun ContenidoAcerca(uid: String? = null) {
     val contexto = LocalContext.current
     val version = remember { contexto.packageManager.getPackageInfo(contexto.packageName, 0).versionName.orEmpty() }
     Encabezado(R.string.acerca_disponible_titulo)
@@ -584,6 +675,34 @@ internal fun ContenidoAcerca() {
         style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+    if (!uid.isNullOrBlank()) FilaUid(uid)
+}
+
+/** Identificador de la cuenta para soporte: se puede seleccionar o copiar con un toque. */
+@Composable
+private fun FilaUid(uid: String) {
+    val portapapeles = LocalClipboard.current
+    val alcance = rememberCoroutineScope()
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                stringResource(R.string.perfil_gafete_uid),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            SelectionContainer {
+                Text(
+                    uid,
+                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        TextButton(
+            onClick = { alcance.launch { portapapeles.setClipEntry(ClipEntry(ClipData.newPlainText("UID", uid))) } },
+            modifier = Modifier.heightIn(min = 48.dp),
+        ) { Text(stringResource(R.string.copiar_uid)) }
+    }
 }
 
 @Composable
@@ -591,11 +710,20 @@ private fun Encabezado(@StringRes texto: Int) {
     Text(stringResource(texto), style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
 }
 
-/** Toda la fila es el interruptor (≥ 56 dp), como en Ajustes de Android. */
 @Composable
 private fun FilaInterruptor(
     @StringRes titulo: Int,
     @StringRes texto: Int,
+    activo: Boolean,
+    habilitado: Boolean = true,
+    onCambiar: (Boolean) -> Unit,
+) = FilaInterruptor(stringResource(titulo), stringResource(texto), activo, habilitado, onCambiar)
+
+/** Toda la fila es el interruptor (≥ 56 dp), como en Ajustes de Android. */
+@Composable
+private fun FilaInterruptor(
+    titulo: String,
+    texto: String,
     activo: Boolean,
     habilitado: Boolean = true,
     onCambiar: (Boolean) -> Unit,
@@ -608,9 +736,9 @@ private fun FilaInterruptor(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(stringResource(titulo), style = MaterialTheme.typography.bodyLarge)
+            Text(titulo, style = MaterialTheme.typography.bodyLarge)
             Text(
-                stringResource(texto),
+                texto,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

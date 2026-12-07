@@ -41,7 +41,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
@@ -117,6 +116,7 @@ import io.github.joako601.finanzas.nube.EntradaNube
 import io.github.joako601.finanzas.nube.R
 import io.github.joako601.finanzas.nube.componentes.AnimacionLottie
 import io.github.joako601.finanzas.nube.componentes.BannerAvisoNube
+import io.github.joako601.finanzas.nube.componentes.CargandoKren
 import io.github.joako601.finanzas.nube.componentes.ColoresSemanticosNube
 import io.github.joako601.finanzas.nube.componentes.IconoVisibilidad
 import io.github.joako601.finanzas.nube.componentes.TransformacionContrasena
@@ -151,7 +151,8 @@ fun PantallaLogin(
     val estado by viewModel.estado.collectAsStateWithLifecycle()
 
     // Atrás del sistema: en la contraseña regresa al correo; en el correo sale y limpia todo.
-    BackHandler {
+    // En la entrada de la app, desde el correo lo atiende el sistema (cierra con Atrás predictivo).
+    BackHandler(enabled = entrada == null || estado.paso == PasoLogin.Contrasena) {
         if (estado.paso == PasoLogin.Contrasena) {
             viewModel.cambiarCorreo()
         } else {
@@ -389,6 +390,7 @@ fun PantallaLogin(
                             onSinFoco = viewModel::onSinFoco,
                             onContinuar = viewModel::continuar,
                             onGoogle = continuarConGoogle,
+                            onGitHub = { (contexto as? android.app.Activity)?.let(viewModel::iniciarSesionConGitHub) },
                             onIrARegistro = onIrARegistro,
                             onUsarSinCuenta = entrada?.onUsarSinCuenta,
                             modificadorCorreo = correoCompartido,
@@ -430,6 +432,7 @@ private fun PasoCorreo(
     onSinFoco: () -> Unit,
     onContinuar: () -> Unit,
     onGoogle: () -> Unit,
+    onGitHub: () -> Unit,
     onIrARegistro: () -> Unit,
     onUsarSinCuenta: (() -> Unit)?,
     modificadorCorreo: Modifier,
@@ -501,6 +504,19 @@ private fun PasoCorreo(
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(stringResource(R.string.login_continuar_google), style = MaterialTheme.typography.labelLarge)
+            }
+            OutlinedButton(
+                onClick = onGitHub,
+                enabled = interactivo,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                shape = MaterialTheme.shapes.small,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                ),
+            ) {
+                Text(stringResource(R.string.login_continuar_github), style = MaterialTheme.typography.labelLarge)
             }
         }
 
@@ -681,16 +697,13 @@ private fun BotonLoginPrincipal(texto: String, cargando: Boolean, habilitado: Bo
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            disabledContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
-            disabledContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            // Gris claro con texto oscuro: se distingue del activo y se sigue leyendo (~13:1).
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+            disabledContentColor = MaterialTheme.colorScheme.onSurface,
         ),
     ) {
         if (cargando) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(20.dp),
-                strokeWidth = 2.dp,
-                color = LocalContentColor.current,
-            )
+            CargandoKren(tamano = 24.dp, color = LocalContentColor.current)
             Spacer(modifier = Modifier.width(10.dp))
             Text(text = stringResource(R.string.login_cargando), style = MaterialTheme.typography.labelLarge)
         } else {

@@ -26,10 +26,17 @@
     <string name="categoria">Categoría</string>
     <string name="cuenta">Cuenta</string>
     <string name="nota_opcional">Nota (opcional)</string>
+    <string name="captura_agregar_nota">Agregar nota</string>
+    <string name="captura_elegir_cuenta">Elegir cuenta</string>
+    <string name="captura_cambiar_a_ingreso">Cambiar a ingreso</string>
+    <string name="captura_cambiar_a_gasto">Cambiar a gasto</string>
+    <string name="guardar_monto">Guardar %1$s</string>
     <string name="guardar">Guardar</string>
     <string name="cancelar">Cancelar</string>
     <string name="aceptar">Aceptar</string>
     <string name="fecha">Fecha</string>
+    <string name="semana_anterior">Semana anterior</string>
+    <string name="semana_siguiente">Semana siguiente</string>
 
     <!-- Errores de captura -->
     <string name="error_monto_vacio">Escribe el monto</string>
@@ -41,6 +48,8 @@
     <string name="error_nota_larga">La nota es demasiado larga</string>
     <string name="error_sin_destino">Elige a qué cuenta llega</string>
     <string name="error_misma_cuenta">Elige dos cuentas distintas</string>
+    <string name="error_sin_fondos">No te alcanza en esta cuenta</string>
+    <string name="error_sin_fondos_cuanto">Solo tienes %1$s disponibles</string>
     <string name="error_al_guardar">No se pudo guardar. Intenta de nuevo.</string>
     <string name="error_al_eliminar">No se pudo eliminar el movimiento. Sigue en la lista; intenta de nuevo.</string>
 
@@ -56,6 +65,10 @@
     <string name="archivar_tarjeta">Archivar tarjeta</string>
     <string name="archivar_tarjeta_ayuda">Deja de aparecer en Inicio, al registrar y en tus avisos. Sus compras y pagos se conservan en tu historial.</string>
     <string name="eliminar_movimiento_pregunta">¿Eliminar este movimiento?</string>
+    <string name="movimiento_eliminado">Movimiento eliminado</string>
+    <string name="pago_omitido">Pago omitido esta vez</string>
+    <string name="deshacer">Deshacer</string>
+    <string name="repetir_hoy">Repetir hoy</string>
 
     <!-- Nueva cuenta / Editar cuenta -->
     <string name="nueva_cuenta">Nueva cuenta</string>
@@ -63,6 +76,15 @@
     <string name="editar_cuenta_ayuda">Si modificas el saldo actual, se registra un ajuste automático para cuadrar la cuenta.</string>
     <string name="chip_agregar_cuenta">+ Agregar cuenta</string>
     <string name="nombre_cuenta">Nombre (por ejemplo, Nu débito)</string>
+    <string name="debito">Débito</string>
+    <string name="banco_otro">Otro</string>
+    <string name="sufijo_debito">débito</string>
+    <string name="sufijo_credito">crédito</string>
+    <string name="datos_opcionales">Opcional</string>
+    <string name="clabe">CLABE (18 dígitos)</string>
+    <string name="terminacion">Últimos 4 dígitos de la tarjeta</string>
+    <string name="error_clabe_invalida">Revisa la CLABE: no coincide</string>
+    <string name="error_terminacion">Escribe los 4 dígitos</string>
     <string name="saldo_actual">Saldo actual</string>
     <string name="crear">Crear</string>
     <string name="error_nombre_vacio">Escribe un nombre</string>
@@ -75,6 +97,9 @@
     <!-- Tarjetas -->
     <string name="tarjetas_de_credito">Tarjetas de crédito</string>
     <string name="agregar_tarjeta">Agregar tarjeta</string>
+    <string name="chip_agregar_tarjeta">Tarjeta</string>
+    <string name="chip_agregar_pago_fijo">Pago fijo</string>
+    <string name="chip_agregar_pago_fijo_hablado">Agregar pago fijo</string>
     <string name="sin_tarjetas">Agrega tus tarjetas para saber cuánto pagar y antes de cuándo.</string>
     <string name="credito">Crédito</string>
     <string name="debes">Debes</string>
@@ -144,7 +169,6 @@
     <string name="pago_rapido_minimo">Mínimo · %1$s</string>
     <string name="pago_rapido_deuda_total">Liquidar todo · %1$s</string>
     <string name="pago_cuenta_con_saldo">%1$s · %2$s</string>
-    <string name="pago_aviso_supera_saldo_cuenta">Supera el saldo actual de %1$s (%2$s).</string>
     <string name="pago_sim_sin_intereses">Cubres el corte actual: $0.00 de intereses. Quedan %1$s para el próximo ciclo.</string>
     <string name="pago_sim_liquidacion_total">Liquidas el 100%% de tu deuda actual: $0.00 de intereses.</string>
     <string name="pago_sim_saldo_a_favor">Supera tu deuda actual: quedarás con %1$s de saldo a favor.</string>
@@ -246,11 +270,56 @@
         <item quantity="many">Faltan %d días para la fecha límite. Así no generas intereses.</item>
         <item quantity="other">Faltan %d días para la fecha límite. Así no generas intereses.</item>
     </plurals>
-    <string name="activar_avisos_titulo">Activa los avisos</string>
-    <string name="activar_avisos_texto">Te avisamos antes de tus fechas límite de tarjeta y de tus pagos fijos para que no se te pase ninguno.</string>
+    <!-- Acabado del plástico de cada tarjeta -->
+    <string name="acabado_titulo">Acabado</string>
+    <string name="acabado_onix">Ónix</string>
+    <string name="acabado_titanio">Titanio</string>
+    <string name="acabado_grafito_azul">Grafito azul</string>
+    <string name="acabado_verde_bosque">Verde bosque</string>
+    <string name="acabado_burdeos">Burdeos</string>
+    <string name="acabado_bronce">Bronce</string>
+    <!-- Movimientos sugeridos por avisos de bancos -->
+    <string name="lectura_bancos_titulo">Leer avisos de bancos</string>
+    <string name="lectura_bancos_encabezado">Registro desde tus avisos</string>
+    <string name="lectura_bancos_insignia_activa">Activa</string>
+    <string name="lectura_bancos_insignia_inactiva">Desactivada</string>
+    <string name="lectura_bancos_activa">Activa · leyendo tus avisos</string>
+    <string name="lectura_bancos_sin_acceso">Sin acceso a notificaciones</string>
+    <string name="lectura_bancos_explicacion">Cuando tu banco te avisa de una compra o transferencia, Kren te la deja lista en Inicio para que la confirmes con un toque.</string>
+    <string name="lectura_bancos_quitar_acceso">Cambiar acceso en Ajustes</string>
+    <string name="lectura_bancos_que_guarda">Qué guarda Kren</string>
+    <string name="lectura_bancos_punto_datos">Solo el monto, el comercio y la fecha</string>
+    <string name="lectura_bancos_punto_texto">Nunca el texto del aviso ni el de otras apps</string>
+    <string name="lectura_bancos_punto_confirmar">Nada se registra sin que lo confirmes</string>
+    <string name="lectura_bancos_apps">Bancos</string>
+    <string name="lectura_bancos_apps_ayuda">Nu se lee siempre. Abajo aparecen otras apps que te han mandado avisos con montos; si activas una, sus sugerencias llegan marcadas para que las revises.</string>
+    <string name="lectura_bancos_sin_apps">Cuando otra app te mande un aviso con un monto, aparecerá aquí para que decidas si leerla.</string>
+    <string name="lectura_bancos_verificado">Verificado</string>
+    <string name="lectura_bancos_sin_verificar">Sin verificar</string>
+    <string name="lectura_bancos_dar_acceso">Dar acceso a notificaciones</string>
+    <plurals name="avisos_bancos_titulo">
+        <item quantity="one">%d movimiento por confirmar</item>
+        <item quantity="other">%d movimientos por confirmar</item>
+    </plurals>
+    <plurals name="avisos_bancos_mas">
+        <item quantity="one">y %d más</item>
+        <item quantity="other">y %d más</item>
+    </plurals>
+    <string name="avisos_bancos_pago">Pago</string>
+    <string name="avisos_bancos_recibido">Dinero recibido</string>
+    <string name="avisos_bancos_sin_verificar">sin verificar</string>
+    <string name="avisos_bancos_revisar">Revisar y guardar</string>
+    <string name="avisos_bancos_descartar">Descartar</string>
+    <string name="activar_avisos_titulo">Que no se te pase ningún pago</string>
+    <string name="activar_avisos_texto">Te avisamos antes de la fecha límite de tu tarjeta y de tus pagos fijos.</string>
     <string name="activar_avisos_boton">Activar avisos</string>
     <string name="activar_avisos_ahora_no">Ahora no</string>
-    <string name="activar_avisos_desde_perfil">Puedes activarlos después en Perfil › Recordatorios.</string>
+    <string name="activar_avisos_desde_perfil">Puedes cambiarlo en Perfil › Recordatorios.</string>
+    <string name="activar_avisos_abrir_ajustes">Abrir ajustes</string>
+    <string name="invitacion_cerrar">Cerrar</string>
+    <string name="lectura_invitacion_titulo">Registra tus compras sin teclear</string>
+    <string name="lectura_invitacion_texto">Cuando tu banco te avisa de una compra, Kren te la deja lista para que la confirmes con un toque.</string>
+    <string name="lectura_invitacion_nota">Te llevamos a Ajustes de Android. Puedes quitarlo cuando quieras.</string>
 
     <!-- Respaldo y exportación (D-018) -->
     <string name="respaldo_cifrado">Respaldo cifrado</string>
@@ -297,6 +366,7 @@
     <string name="nav_perfil">Perfil</string>
 
     <!-- Apartado Análisis: histórico + proyección 30 días -->
+    <string name="analisis_periodo_hoy">Hoy</string>
     <string name="analisis_periodo_mes">Mes</string>
     <string name="analisis_periodo_30_dias">30 días</string>
     <string name="analisis_periodo_3_meses">3 meses</string>
@@ -319,6 +389,7 @@
     <string name="analisis_accion_restablecer">Mostrar disponible real</string>
     <string name="analisis_grafico_cd">Gráfico de liquidez de %1$d días pasados y 30 días futuros. Hoy tienes %2$s en cuentas; tu disponible real es %3$s.</string>
     <string name="analisis_flujo_titulo_mes">Flujo de %1$s</string>
+    <string name="analisis_flujo_titulo_hoy">Flujo de hoy</string>
     <string name="analisis_flujo_titulo_30">Flujo de los últimos 30 días</string>
     <string name="analisis_flujo_titulo_3_meses">Flujo de los últimos 3 meses</string>
     <string name="analisis_neto">Neto</string>
@@ -333,9 +404,12 @@
     <string name="analisis_flujo_subtitulo">Ingresos y gastos · Salidas: %1$s / día</string>
     <string name="analisis_flujo_sin_salidas">Ingresos y gastos registrados en el periodo</string>
     <string name="analisis_entradas">Entradas</string>
+    <string name="analisis_entre_cuentas">Entre tus cuentas</string>
+    <string name="analisis_entre_cuentas_detalle">Transferencias y pagos de tarjeta. No cuentan como gasto.</string>
     <string name="analisis_salidas">Salidas</string>
     <string name="analisis_categorias_titulo">Gastos por categoría</string>
     <string name="analisis_categorias_subtitulo">Efectivo, débito y compras con tarjeta</string>
+    <string name="analisis_categorias_base">%% de los %1$s que tenías en el periodo</string>
     <string name="analisis_categorias_vacio">Sin gastos registrados en este periodo.</string>
     <string name="analisis_ver_movimientos">Ver movimientos</string>
     <string name="analisis_ver_todas">Ver todas las categorías</string>
@@ -347,8 +421,6 @@
     <!-- Perfil (pestaña 4) -->
     <string name="perfil_ajustes">Ajustes</string>
     <string name="perfil_tu_cuenta">Tu cuenta</string>
-    <string name="perfil_privada_titulo">Kren</string>
-    <string name="perfil_privada_texto">Tus datos viven solo en este teléfono</string>
     <string name="perfil_sin_sesion_titulo">Inicia sesión</string>
     <string name="perfil_sin_sesion_texto">Consulta el catálogo en la nube</string>
     <string name="perfil_exportar">Exportar movimientos</string>
@@ -356,6 +428,7 @@
     <string name="perfil_cerrar_sesion">Cerrar sesión</string>
     <string name="perfil_gafete_correo">Correo</string>
     <string name="perfil_gafete_uid">UID</string>
+    <string name="copiar_uid">Copiar UID</string>
     <string name="perfil_gafete_desde">Cuenta creada</string>
     <string name="perfil_volver">Volver</string>
     <string name="perfil_estado_pendiente">Pendiente</string>
@@ -552,24 +625,32 @@
     <string name="metas_ahorro_historial_vacio">Los aportes y retiros aparecen aquí desde esta versión.</string>
     <string name="cuenta_preferida">Se paga con</string>
     <string name="cuenta_preferida_ingreso">Llega a</string>
-    <string name="elegir_al_registrar">Elegir al registrar</string>
+    <string name="elegir_al_registrar">Lo decido al pagar</string>
     <string name="ver_todos_recurrentes">Ver todos (%1$d)</string>
     <string name="ver_menos">Ver menos</string>
 
     <!-- Kren 1.0: bienvenida del Día 1 -->
-    <string name="bienvenida_paso_de">Paso %1$d de 3</string>
+    <string name="bienvenida_paso_de">Paso %1$d de %2$d</string>
     <string name="bienvenida_paso1_titulo">Tu dinero de hoy</string>
     <string name="bienvenida_paso1_texto">Anota cuánto tienes en efectivo y, si quieres, tu cuenta de débito principal.</string>
-    <string name="bienvenida_paso2_titulo">Tu ingreso fijo</string>
-    <string name="bienvenida_paso2_texto">Tu quincena o sueldo alimenta desde hoy tus próximos 30 días.</string>
+    <string name="bienvenida_paso2_titulo">Pagos e ingresos fijos</string>
+    <string name="bienvenida_paso2_texto">Tu quincena suma y tus pagos fijos se apartan: así ves desde hoy lo que de verdad puedes gastar.</string>
+    <string name="bienvenida_sugerencias">Agrega en un toque</string>
+    <string name="bienvenida_agregar_fijo">Agregar otro pago o ingreso</string>
+    <string name="sugerencia_quincena">Quincena</string>
+    <string name="sugerencia_renta">Renta</string>
+    <string name="sugerencia_cfe">CFE</string>
+    <string name="sugerencia_internet">Internet</string>
     <string name="bienvenida_paso3_titulo">¿Usas tarjeta de crédito?</string>
     <string name="bienvenida_paso3_texto">Con su corte y su fecha límite, Kren calcula cuánto apartar para pagarla.</string>
+    <string name="bienvenida_paso4_titulo">Kren hace las cuentas</string>
+    <string name="bienvenida_paso4_texto">¿Saliste con amigos y nadie sabe cuánto le toca a cada quien? Al registrar, usa estos botones junto al monto: escribe la cuenta, como 1200 ÷ 4, y Kren te da el resultado sin sacar la calculadora.</string>
     <string name="bienvenida_saldo_efectivo">Capturar mi efectivo</string>
     <string name="bienvenida_agregar_debito">Agregar cuenta de débito</string>
-    <string name="bienvenida_agregar_ingreso">Agregar ingreso fijo</string>
     <string name="bienvenida_siguiente">Siguiente</string>
     <string name="bienvenida_listo">Listo</string>
     <string name="bienvenida_saltar">Saltar</string>
+    <string name="bienvenida_anterior">Paso anterior</string>
 
     <!-- Kren 1.0: Perfil → Privacidad y seguridad -->
     <string name="perfil_privacidad">Privacidad y seguridad</string>
@@ -624,8 +705,8 @@
 
     <!-- Registrar hablando -->
     <string name="captura_dictar">Registrar hablando</string>
-    <string name="registrar_por_voz">Por voz</string>
-    <string name="registrar_escribiendo">Escribir</string>
+    <string name="registrar_por_voz">Registrar por voz</string>
+    <string name="registrar_cerrar_opciones">Cerrar</string>
     <string name="captura_dictar_ejemplo">Prueba: "gasté 150 en comida" o "120 de uber con la tarjeta". Revisa y toca Guardar.</string>
     <string name="categorias_palabras_titulo">Palabras para registrar hablando</string>
     <string name="categorias_palabras_ayuda">Si dices una de estas palabras al dictar, se elige esta categoría.</string>

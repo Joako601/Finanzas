@@ -26,7 +26,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -58,6 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.joako601.finanzas.nube.R
+import io.github.joako601.finanzas.nube.componentes.CargandoKren
 import io.github.joako601.finanzas.nube.componentes.toqueTactil
 import io.github.joako601.finanzas.nube.mercado.TextoSecundario
 import io.github.joako601.finanzas.nube.mercado.coincideBusqueda
@@ -253,37 +253,57 @@ internal fun PantallaAdminCatalogo(
     }
 
     porEliminar?.let { producto ->
-        var eliminando by remember { mutableStateOf(false) }
-        AlertDialog(
-            onDismissRequest = { if (!eliminando) porEliminar = null },
-            title = { Text(stringResource(R.string.admin_eliminar_titulo, producto.nombre)) },
-            text = { Text(stringResource(R.string.admin_eliminar_texto)) },
-            confirmButton = {
-                TextButton(
-                    enabled = !eliminando,
-                    onClick = {
-                        alcance.launch {
-                            eliminando = true
-                            val error = try {
-                                aplicar(R.string.admin_eliminado_ok) { repositorio.eliminar(producto.id) }
-                            } finally {
-                                eliminando = false
-                            }
-                            porEliminar = null
-                            if (error != null) avisos.showSnackbar(recursos.getString(error))
-                        }
-                    },
-                ) {
-                    Text(stringResource(R.string.admin_eliminar), color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(enabled = !eliminando, onClick = { porEliminar = null }) {
-                    Text(stringResource(R.string.admin_cancelar))
-                }
+        DialogoEliminarProducto(
+            producto = producto,
+            onEliminar = { aplicar(R.string.admin_eliminado_ok) { repositorio.eliminar(producto.id) } },
+            onCerrar = { error ->
+                porEliminar = null
+                if (error != null) alcance.launch { avisos.showSnackbar(recursos.getString(error)) }
             },
         )
     }
+}
+
+/**
+ * Confirma el borrado lógico. Mientras borra no se puede cerrar; al terminar llama a
+ * [onCerrar] con el texto de error, o `null` si salió bien.
+ */
+@Composable
+private fun DialogoEliminarProducto(
+    producto: ProductoFinanciero,
+    onEliminar: suspend () -> Int?,
+    onCerrar: (error: Int?) -> Unit,
+) {
+    val alcance = rememberCoroutineScope()
+    var eliminando by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = { if (!eliminando) onCerrar(null) },
+        title = { Text(stringResource(R.string.admin_eliminar_titulo, producto.nombre)) },
+        text = { Text(stringResource(R.string.admin_eliminar_texto)) },
+        confirmButton = {
+            TextButton(
+                enabled = !eliminando,
+                onClick = {
+                    alcance.launch {
+                        eliminando = true
+                        val error = try {
+                            onEliminar()
+                        } finally {
+                            eliminando = false
+                        }
+                        onCerrar(error)
+                    }
+                },
+            ) {
+                Text(stringResource(R.string.admin_eliminar), color = MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = {
+            TextButton(enabled = !eliminando, onClick = { onCerrar(null) }) {
+                Text(stringResource(R.string.admin_cancelar))
+            }
+        },
+    )
 }
 
 @Composable
@@ -335,7 +355,7 @@ private fun FilaAdmin(
                 )
             }
             when {
-                ocupado -> CircularProgressIndicator(Modifier.padding(horizontal = 14.dp).size(20.dp), strokeWidth = 2.dp)
+                ocupado -> CargandoKren(Modifier.padding(horizontal = 12.dp), tamano = 24.dp)
                 !producto.verificado -> TextButton(
                     onClick = { onVerificado(true) },
                     modifier = Modifier.heightIn(min = 48.dp),

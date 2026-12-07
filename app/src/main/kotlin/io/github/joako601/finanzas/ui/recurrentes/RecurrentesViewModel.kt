@@ -1,5 +1,8 @@
 package io.github.joako601.finanzas.ui.recurrentes
 
+import io.github.joako601.finanzas.ui.movimientos.PreferenciaPalabrasDictado
+import io.github.joako601.finanzas.ui.movimientos.PalabrasDictado
+import io.github.joako601.finanzas.core.domain.voz.interpretarMovimiento
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -27,7 +30,12 @@ import io.github.joako601.finanzas.ui.diasDesde
 import io.github.joako601.finanzas.ui.hoy
 import io.github.joako601.finanzas.ui.movimientos.textoEditable
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -65,6 +73,8 @@ data class ResumenRecurrente(
 )
 
 data class EstadoRecurrentes(
+    /** `true` hasta la primera lectura de la base: Inicio no dibuja la sección vacía antes de tiempo. */
+    val cargando: Boolean = true,
     val recurrentes: List<ResumenRecurrente> = emptyList(),
     val categoriasDeGasto: List<Cuenta> = emptyList(),
     val categoriasDeIngreso: List<Cuenta> = emptyList(),
@@ -90,6 +100,10 @@ data class NuevoRecurrente(
     val nombre: String = "",
     val monto: String = "",
     val categoriaId: CuentaId? = null,
+    /** A la que se vuelve si el nombre deja de sugerir otra: ninguna en un alta, la guardada al editar. */
+    val categoriaBase: CuentaId? = null,
+    /** Se tocó un chip: el nombre ya no cambia la categoría. */
+    val categoriaAMano: Boolean = false,
     /** Cuenta con la que se paga o donde se cobra; `null` = se elige al registrar. */
     val cuentaId: CuentaId? = null,
     val frecuencia: Frecuencia = Frecuencia.MENSUAL,
@@ -113,6 +127,8 @@ data class RegistroRecurrente(
     val fecha: LocalDate,
     val confirmandoEliminar: Boolean = false,
     val errores: Set<ErrorRegistro> = emptySet(),
+    /** Lo que alcanza en la cuenta elegida; solo viene con [ErrorRegistro.SIN_FONDOS]. */
+    val disponible: Dinero? = null,
     val errorAlGuardar: Boolean = false,
     val guardando: Boolean = false,
 )
@@ -126,6 +142,7 @@ class RecurrentesViewModel(
     libro: RepositorioLibro,
     repositorio: RepositorioRecurrentes,
     private val servicio: ServicioRecurrentes,
+    private val palabrasDictado: PalabrasDictado = PalabrasDictado.EnMemoria(),
     private val fechaDeHoy: () -> LocalDate,
 ) : ViewModel() {
 
@@ -142,6 +159,7 @@ class RecurrentesViewModel(
         val tarjetasActivas = activas.filter { it.tipo == TipoCuenta.PASIVO }
 
         EstadoRecurrentes(
+            cargando = false,
             recurrentes = recurrentes.map { ResumenRecurrente(it, porId[it.categoria], hoy.daysUntil(it.proxima)) },
             categoriasDeGasto = activas.filter { it.tipo == TipoCuenta.GASTO },
             categoriasDeIngreso = activas.filter { it.tipo == TipoCuenta.INGRESO },
@@ -160,13 +178,26 @@ class RecurrentesViewModel(
 
     // ---- Alta ----
 
-    /** La bienvenida lo abre como ingreso quincenal: la forma más común de cobrar en México. */
-    fun abrirNuevo(clase: ClaseRegistro = ClaseRegistro.GASTO) {
+    /**
+     * Un ingreso nace quincenal (la forma más común de cobrar en México) y un pago mensual.
+     * Los chips de la bienvenida ("Renta", "CFE"…) traen ya [nombre] y [frecuencia].
+     */
+    fun abrirNuevo(
+        clase: ClaseRegistro = ClaseRegistro.GASTO,
+        nombre: String = "",
+        frecuencia: Frecuencia = if (clase == ClaseRegistro.INGRESO) Frecuencia.QUINCENAL else Frecuencia.MENSUAL,
+    ) {
         _nuevo.value = NuevoRecurrente(
-            clase = clase,
-            frecuencia = if (clase == ClaseRegistro.INGRESO) Frecuencia.QUINCENAL else Frecuencia.MENSUAL,
-            inicio = fechaDeHoy(),
+            clase = clase, nombre = nombre, categoriaId = sugerida(nombre, clase),
+            frecuencia = frecuencia, inicio = fechaDeHoy(),
         )
+    }
+
+    /** La categoría que sugiere el nombre ("CFE" → Luz, agua y gas), con las palabras del usuario. */
+    private fun sugerida(nombre: String, clase: ClaseRegistro): CuentaId? {
+        if (nombre.isBlank()) return null
+        val categorias = estado.value.categoriasDe(clase)
+        return interpretarMovimiento(nombre, categorias, emptyList(), categorias.associate { it.id to palabrasDictado.de(it.nombre) }).categoriaId
     }
 
     fun cerrarNuevo() {
@@ -176,8 +207,16 @@ class RecurrentesViewModel(
     /** Cambia un campo; los errores se limpian para no regañar mientras se corrige. */
     fun editarNuevo(cambio: NuevoRecurrente.() -> NuevoRecurrente) = _nuevo.update { actual ->
         actual?.cambio()?.let { nuevo ->
-            // Las categorías de pago e ingreso son distintas: al cambiar de clase se borra la elegida.
-            val categoria = if (nuevo.clase != actual.clase) null else nuevo.categoriaId
+            val otraClase = nuevo.clase != actual.clase
+            // Las categorías de pago e ingreso son distintas: al cambiar de clase se vuelve a sugerir.
+            val aMano = !otraClase && (nuevo.categoriaAMano || (nuevo.categoriaId != actual.categoriaId && nuevo.nombre == actual.nombre))
+            val base = if (otraClase) null else nuevo.categoriaBase
+            val categoria = when {
+                aMano -> nuevo.categoriaId
+                // Sin coincidencia se vuelve a la base: "Gasolinera" quita la Luz que puso "Gas".
+                otraClase || nuevo.nombre != actual.nombre -> sugerida(nuevo.nombre, nuevo.clase) ?: base
+                else -> nuevo.categoriaId
+            }
             // Un ingreso no llega a una tarjeta: al cambiar de clase se vuelve a elegir.
             val cuenta = if (nuevo.clase != actual.clase) null else nuevo.cuentaId
             val fechaModificada = actual.fechaModificada || nuevo.inicio != actual.inicio
@@ -185,6 +224,8 @@ class RecurrentesViewModel(
             nuevo.copy(
                 monto = limpiarMonto(nuevo.monto),
                 categoriaId = categoria,
+                categoriaBase = base,
+                categoriaAMano = aMano,
                 cuentaId = cuenta,
                 fechaModificada = fechaModificada,
                 periodicidadPersonalizada = personalizada,
@@ -277,6 +318,7 @@ class RecurrentesViewModel(
             nombre = r.nombre,
             monto = r.montoEstimado.textoEditable(),
             categoriaId = r.categoria,
+            categoriaBase = r.categoria,
             cuentaId = r.cuenta,
             frecuencia = frecuenciaConocida ?: Frecuencia.MENSUAL,
             inicio = r.proxima,
@@ -315,12 +357,30 @@ class RecurrentesViewModel(
         val recurrente = actual.resumen.recurrente
         val cuenta = estado.value.cuentasPara(recurrente.clase).firstOrNull { it.id == actual.cuentaId }
         val resultado = servicio.registrar(recurrente, actual.monto, cuenta, actual.resumen.categoria, actual.fecha)
-        if (resultado is ResultadoRegistro.Invalido) actual.copy(errores = resultado.errores, guardando = false) else null
+        if (resultado is ResultadoRegistro.Invalido) actual.copy(errores = resultado.errores, disponible = resultado.disponible, guardando = false) else null
     }
+
+    private val _omitidos = Channel<Recurrente>(Channel.BUFFERED)
+
+    /** Cada pago fijo recién omitido, con su fecha previa, para ofrecer "Deshacer". */
+    val omitidos: Flow<Recurrente> = _omitidos.receiveAsFlow()
 
     fun omitir() = conRegistro { actual ->
         servicio.omitir(actual.resumen.recurrente)
+        _omitidos.send(actual.resumen.recurrente)
         null
+    }
+
+    /** `false` si la base falló. */
+    fun deshacerOmitir(recurrente: Recurrente): Deferred<Boolean> = viewModelScope.async {
+        try {
+            servicio.deshacerOmitir(recurrente)
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            false
+        }
     }
 
     fun eliminar() = conRegistro { actual ->
@@ -351,12 +411,13 @@ class RecurrentesViewModel(
     companion object {
         val Fabrica: ViewModelProvider.Factory = viewModelFactory {
             initializer {
-                val contenedor = (this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as FinanzasApp).contenedor
+                val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as FinanzasApp
                 RecurrentesViewModel(
-                    libro = contenedor.repositorioLibro,
-                    repositorio = contenedor.repositorioRecurrentes,
-                    servicio = contenedor.servicioRecurrentes,
+                    libro = app.contenedor.repositorioLibro,
+                    repositorio = app.contenedor.repositorioRecurrentes,
+                    servicio = app.contenedor.servicioRecurrentes,
                     fechaDeHoy = ::hoy,
+                    palabrasDictado = PreferenciaPalabrasDictado(app),
                 )
             }
         }

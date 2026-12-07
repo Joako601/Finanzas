@@ -9,7 +9,7 @@
 #      (con un solo dispositivo conectado, ANDROID_SERIAL es opcional)
 set -euo pipefail
 
-PAQUETE="io.github.joako601.finanzas.debug"
+PAQUETE="io.github.joako601.finanzas.nube.debug"
 RAIZ="$(cd "$(dirname "$0")/.." && pwd)"
 DESTINO="$RAIZ/evidencia/privado/recordatorios/$(date +%Y%m%d-%H%M%S)"
 

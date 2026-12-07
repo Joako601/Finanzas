@@ -1,9 +1,9 @@
 package io.github.joako601.finanzas
 
 import android.app.KeyguardManager
+import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import io.github.joako601.finanzas.ui.perfil.PreferenciasApp
 import io.github.joako601.finanzas.ui.perfil.ModoTema
@@ -13,6 +13,10 @@ import android.graphics.Color
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.biometric.BiometricManager.Authenticators
+import androidx.biometric.BiometricPrompt
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.LaunchedEffect
@@ -37,23 +41,43 @@ import io.github.joako601.finanzas.ui.tema.TemaFinanzas
  * esta solo pone el contenido en la ventana, coordina el splash animado de apertura y
  * aplica "Privacidad y seguridad": pantalla segura y bloqueo con la credencial del teléfono,
  * que se pide con el logo del splash detenido (no en una pantalla aparte).
+ *
+ * Es [FragmentActivity] porque [BiometricPrompt] muestra su hoja con un fragmento: así la hoja
+ * de huella o PIN queda encima del splash en lugar de abrir otra Activity que lo tape.
  */
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
 
     private val privacidad by lazy { PreferenciasPrivacidad(this) }
     private val bloqueada = mutableStateOf(false)
     private var autenticando = false
+    private lateinit var promptDesbloqueo: BiometricPrompt
 
+    // Android 8: la hoja de huella de androidx.biometric pide un tema AppCompat y la app no lo usa.
     private val pedirCredencial = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         autenticando = false
-        if (it.resultCode == RESULT_OK) {
-            desbloqueada = true
-            bloqueada.value = false
-        }
+        if (it.resultCode == RESULT_OK) desbloquear()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Se crea en onCreate: si la Activity se recrea con la hoja abierta, la hoja vuelve a este callback.
+        promptDesbloqueo = BiometricPrompt(
+            this,
+            ContextCompat.getMainExecutor(this),
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    autenticando = false
+                    desbloquear()
+                }
+
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    autenticando = false
+                    // Si el teléfono ya no tiene PIN, no se puede confirmar nada: no se deja al usuario fuera.
+                    // Cancelar o fallar deja el logo esperando; tocarlo vuelve a pedirla.
+                    if (errorCode == BiometricPrompt.ERROR_NO_DEVICE_CREDENTIAL) bloqueada.value = false
+                }
+            },
+        )
         // Dibuja detrás de las barras del sistema; Scaffold aplica los márgenes necesarios.
         enableEdgeToEdge()
         // Con bloqueo pero sin PIN en el teléfono no hay nada que proteger: no se fuerza la pantalla segura.
@@ -133,18 +157,34 @@ class MainActivity : ComponentActivity() {
     // Si el teléfono ya no tiene PIN, no se puede confirmar nada: no se deja al usuario fuera.
     private fun debeBloquear(): Boolean = privacidad.bloqueo && !desbloqueada && dispositivoSeguro(this)
 
+    private fun desbloquear() {
+        desbloqueada = true
+        bloqueada.value = false
+    }
+
     private fun pedirDesbloqueo() {
-        if (autenticando) return
-        // Sin dependencias nuevas (D-020): la pantalla de credencial del propio sistema.
-        @Suppress("DEPRECATION")
-        val intento = getSystemService(KeyguardManager::class.java)
-            .createConfirmDeviceCredentialIntent(getString(R.string.app_name), getString(R.string.bloqueo_motivo))
-        if (intento == null) {
-            bloqueada.value = false
+        // Con la Activity ya guardada (se fue al fondo) BiometricPrompt ignora la llamada sin avisar:
+        // no se marca `autenticando` para que tocar el logo al volver la pida otra vez.
+        if (autenticando || supportFragmentManager.isStateSaved) return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+            @Suppress("DEPRECATION")
+            val intento = getSystemService(KeyguardManager::class.java)
+                .createConfirmDeviceCredentialIntent(getString(R.string.app_name), getString(R.string.bloqueo_motivo))
+            if (intento == null) {
+                bloqueada.value = false
+            } else {
+                autenticando = true
+                pedirCredencial.launch(intento)
+            }
             return
         }
         autenticando = true
-        pedirCredencial.launch(intento)
+        val info = BiometricPrompt.PromptInfo.Builder()
+            .setTitle(getString(R.string.app_name))
+            .setSubtitle(getString(R.string.bloqueo_motivo))
+            .setAllowedAuthenticators(autenticadoresDesbloqueo(Build.VERSION.SDK_INT))
+            .build()
+        promptDesbloqueo.authenticate(info)
     }
 
     companion object {
@@ -157,5 +197,16 @@ class MainActivity : ComponentActivity() {
 
         /** Elegir un archivo de respaldo o abrir ajustes no debe volver a pedir el PIN. */
         private const val GRACIA_MS = 30_000L
+
+        /**
+         * Huella fuerte o PIN del teléfono. En Android 9 y 10 el sistema no acepta esa combinación
+         * (BiometricPrompt lanza una excepción): ahí va la biometría débil, también con PIN.
+         */
+        internal fun autenticadoresDesbloqueo(sdk: Int): Int =
+            if (sdk >= Build.VERSION_CODES.R) {
+                Authenticators.BIOMETRIC_STRONG or Authenticators.DEVICE_CREDENTIAL
+            } else {
+                Authenticators.BIOMETRIC_WEAK or Authenticators.DEVICE_CREDENTIAL
+            }
     }
 }

@@ -57,6 +57,7 @@ import io.github.joako601.finanzas.core.domain.tarjetas.CategoriaSimulacionPago
 import io.github.joako601.finanzas.core.domain.tarjetas.ErrorEstadoDeCuenta
 import io.github.joako601.finanzas.core.domain.tarjetas.ErrorTarjeta
 import io.github.joako601.finanzas.core.domain.tarjetas.SimulacionPagoTarjeta
+import io.github.joako601.finanzas.ui.componentes.HojaFormulario
 import io.github.joako601.finanzas.ui.componentes.enPantalla
 import io.github.joako601.finanzas.ui.componentes.BotonPrincipal
 import io.github.joako601.finanzas.ui.componentes.BotonSecundario
@@ -67,7 +68,9 @@ import io.github.joako601.finanzas.ui.componentes.TECLADO_MONTO
 import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas
 import io.github.joako601.finanzas.ui.componentes.limpiarMonto
 import io.github.joako601.finanzas.ui.formatoCorto
+import io.github.joako601.finanzas.ui.movimientos.CampoTerminacion
 import io.github.joako601.finanzas.ui.movimientos.ConfirmarArchivar
+import io.github.joako601.finanzas.ui.movimientos.SelectorBanco
 import io.github.joako601.finanzas.ui.movimientos.textoEditable
 import io.github.joako601.finanzas.ui.tema.TemaFinanzas
 import kotlinx.coroutines.launch
@@ -83,63 +86,63 @@ fun DialogoNuevaTarjeta(
     onGuardar: () -> Unit,
     onCerrar: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onCerrar,
-        title = { Text(stringResource(R.string.nueva_tarjeta)) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Campo(
-                    valor = nueva.nombre,
-                    onCambio = { v -> onEditar { copy(nombre = v.take(Cuenta.LARGO_MAXIMO_NOMBRE)) } },
-                    etiqueta = stringResource(R.string.nombre_tarjeta),
-                    error = if (ErrorTarjeta.NOMBRE_VACIO in nueva.errores) stringResource(R.string.error_nombre_vacio) else null,
-                    teclado = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
-                )
-                Campo(
-                    valor = nueva.linea,
-                    onCambio = { v -> onEditar { copy(linea = limpiarMonto(v)) } },
-                    etiqueta = stringResource(R.string.linea_de_credito),
-                    prefijo = "$",
-                    error = if (ErrorTarjeta.LINEA_INVALIDA in nueva.errores) stringResource(R.string.error_linea_invalida) else null,
-                    teclado = TECLADO_MONTO,
-                )
-                Campo(
-                    valor = nueva.diaCorte,
-                    onCambio = { v -> onEditar { copy(diaCorte = limpiarDia(v)) } },
-                    etiqueta = stringResource(R.string.dia_de_corte),
-                    error = if (ErrorTarjeta.DIA_DE_CORTE_INVALIDO in nueva.errores) stringResource(R.string.error_dia_invalido) else null,
-                    teclado = TECLADO_DIA,
-                )
-                Campo(
-                    valor = nueva.diaLimite,
-                    onCambio = { v -> onEditar { copy(diaLimite = limpiarDia(v)) } },
-                    etiqueta = stringResource(R.string.dia_limite),
-                    error = if (ErrorTarjeta.DIA_LIMITE_INVALIDO in nueva.errores) stringResource(R.string.error_dia_invalido) else null,
-                    teclado = TECLADO_DIA,
-                )
-                Campo(
-                    valor = nueva.deuda,
-                    onCambio = { v -> onEditar { copy(deuda = limpiarMonto(v)) } },
-                    etiqueta = stringResource(R.string.deuda_actual),
-                    prefijo = "$",
-                    error = if (ErrorTarjeta.DEUDA_INVALIDA in nueva.errores) stringResource(R.string.error_deuda_invalida) else null,
-                    teclado = TECLADO_MONTO,
-                )
-                Text(stringResource(R.string.ayuda_dias_tarjeta), style = MaterialTheme.typography.bodySmall)
-                ErrorAlGuardar(nueva.errorAlGuardar)
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onGuardar, enabled = !nueva.guardando) { Text(stringResource(R.string.crear)) }
-        },
-        dismissButton = { TextButton(onClick = onCerrar) { Text(stringResource(R.string.cancelar)) } },
-    )
+    HojaFormulario(
+        titulo = stringResource(R.string.nueva_tarjeta),
+        textoAccion = stringResource(R.string.crear),
+        onAccion = onGuardar,
+        onCerrar = onCerrar,
+        trabajando = nueva.guardando,
+    ) {
+        SelectorBanco(nueva.nombre, stringResource(R.string.sufijo_credito)) { v -> onEditar { copy(nombre = v) } }
+        Campo(
+            valor = nueva.nombre,
+            onCambio = { v -> onEditar { copy(nombre = v.take(Cuenta.LARGO_MAXIMO_NOMBRE)) } },
+            etiqueta = stringResource(R.string.nombre_tarjeta),
+            error = if (ErrorTarjeta.NOMBRE_VACIO in nueva.errores) stringResource(R.string.error_nombre_vacio) else null,
+            teclado = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
+        )
+        Campo(
+            valor = nueva.linea,
+            onCambio = { v -> onEditar { copy(linea = limpiarMonto(v)) } },
+            etiqueta = stringResource(R.string.linea_de_credito),
+            prefijo = "$",
+            error = if (ErrorTarjeta.LINEA_INVALIDA in nueva.errores) stringResource(R.string.error_linea_invalida) else null,
+            teclado = TECLADO_MONTO,
+        )
+        Campo(
+            valor = nueva.diaCorte,
+            onCambio = { v -> onEditar { copy(diaCorte = limpiarDia(v)) } },
+            etiqueta = stringResource(R.string.dia_de_corte),
+            error = if (ErrorTarjeta.DIA_DE_CORTE_INVALIDO in nueva.errores) stringResource(R.string.error_dia_invalido) else null,
+            teclado = TECLADO_DIA,
+        )
+        Campo(
+            valor = nueva.diaLimite,
+            onCambio = { v -> onEditar { copy(diaLimite = limpiarDia(v)) } },
+            etiqueta = stringResource(R.string.dia_limite),
+            error = if (ErrorTarjeta.DIA_LIMITE_INVALIDO in nueva.errores) stringResource(R.string.error_dia_invalido) else null,
+            teclado = TECLADO_DIA,
+        )
+        Campo(
+            valor = nueva.deuda,
+            onCambio = { v -> onEditar { copy(deuda = limpiarMonto(v)) } },
+            etiqueta = stringResource(R.string.deuda_actual),
+            prefijo = "$",
+            error = if (ErrorTarjeta.DEUDA_INVALIDA in nueva.errores) stringResource(R.string.error_deuda_invalida) else null,
+            teclado = TECLADO_MONTO,
+        )
+        CampoTerminacion(
+            valor = nueva.terminacion,
+            onCambio = { v -> onEditar { copy(terminacion = v.filter(Char::isDigit).take(4)) } },
+            error = ErrorTarjeta.TERMINACION_INVALIDA in nueva.errores,
+        )
+        Text(stringResource(R.string.ayuda_dias_tarjeta), style = MaterialTheme.typography.bodySmall)
+        SelectorAcabado(nueva.acabado) { a -> onEditar { copy(acabado = a) } }
+        ErrorAlGuardar(nueva.errorAlGuardar)
+    }
 }
 
-/** Edición de nombre, línea de crédito y días de corte/límite de una tarjeta existente. */
+/** Edición de nombre, línea de crédito, días de corte/límite y acabado de una tarjeta existente. */
 @Composable
 fun DialogoEditarTarjeta(
     edicion: EdicionTarjeta,
@@ -161,57 +164,56 @@ fun DialogoEditarTarjeta(
         )
         return
     }
-    AlertDialog(
-        onDismissRequest = onCerrar,
-        title = { Text(stringResource(R.string.editar_tarjeta)) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Campo(
-                    valor = edicion.nombre,
-                    onCambio = { v -> onEditar { copy(nombre = v.take(Cuenta.LARGO_MAXIMO_NOMBRE)) } },
-                    etiqueta = stringResource(R.string.nombre_tarjeta),
-                    error = if (ErrorTarjeta.NOMBRE_VACIO in edicion.errores) stringResource(R.string.error_nombre_vacio) else null,
-                    teclado = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
-                )
-                Campo(
-                    valor = edicion.linea,
-                    onCambio = { v -> onEditar { copy(linea = limpiarMonto(v)) } },
-                    etiqueta = stringResource(R.string.linea_de_credito),
-                    prefijo = "$",
-                    error = if (ErrorTarjeta.LINEA_INVALIDA in edicion.errores) stringResource(R.string.error_linea_invalida) else null,
-                    teclado = TECLADO_MONTO,
-                )
-                Campo(
-                    valor = edicion.diaCorte,
-                    onCambio = { v -> onEditar { copy(diaCorte = limpiarDia(v)) } },
-                    etiqueta = stringResource(R.string.dia_de_corte),
-                    error = if (ErrorTarjeta.DIA_DE_CORTE_INVALIDO in edicion.errores) stringResource(R.string.error_dia_invalido) else null,
-                    teclado = TECLADO_DIA,
-                )
-                Campo(
-                    valor = edicion.diaLimite,
-                    onCambio = { v -> onEditar { copy(diaLimite = limpiarDia(v)) } },
-                    etiqueta = stringResource(R.string.dia_limite),
-                    error = if (ErrorTarjeta.DIA_LIMITE_INVALIDO in edicion.errores) stringResource(R.string.error_dia_invalido) else null,
-                    teclado = TECLADO_DIA.copy(imeAction = ImeAction.Done),
-                )
-                Text(stringResource(R.string.ayuda_dias_tarjeta), style = MaterialTheme.typography.bodySmall)
-                TextButton(
-                    onClick = onPedirArchivar,
-                    enabled = !edicion.guardando,
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) { Text(stringResource(R.string.archivar_tarjeta)) }
-                ErrorAlGuardar(edicion.errorAlGuardar)
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onGuardar, enabled = !edicion.guardando) { Text(stringResource(R.string.guardar)) }
-        },
-        dismissButton = { TextButton(onClick = onCerrar) { Text(stringResource(R.string.cancelar)) } },
-    )
+    HojaFormulario(
+        titulo = stringResource(R.string.editar_tarjeta),
+        textoAccion = stringResource(R.string.guardar),
+        onAccion = onGuardar,
+        onCerrar = onCerrar,
+        trabajando = edicion.guardando,
+    ) {
+        Campo(
+            valor = edicion.nombre,
+            onCambio = { v -> onEditar { copy(nombre = v.take(Cuenta.LARGO_MAXIMO_NOMBRE)) } },
+            etiqueta = stringResource(R.string.nombre_tarjeta),
+            error = if (ErrorTarjeta.NOMBRE_VACIO in edicion.errores) stringResource(R.string.error_nombre_vacio) else null,
+            teclado = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
+        )
+        Campo(
+            valor = edicion.linea,
+            onCambio = { v -> onEditar { copy(linea = limpiarMonto(v)) } },
+            etiqueta = stringResource(R.string.linea_de_credito),
+            prefijo = "$",
+            error = if (ErrorTarjeta.LINEA_INVALIDA in edicion.errores) stringResource(R.string.error_linea_invalida) else null,
+            teclado = TECLADO_MONTO,
+        )
+        Campo(
+            valor = edicion.diaCorte,
+            onCambio = { v -> onEditar { copy(diaCorte = limpiarDia(v)) } },
+            etiqueta = stringResource(R.string.dia_de_corte),
+            error = if (ErrorTarjeta.DIA_DE_CORTE_INVALIDO in edicion.errores) stringResource(R.string.error_dia_invalido) else null,
+            teclado = TECLADO_DIA,
+        )
+        Campo(
+            valor = edicion.diaLimite,
+            onCambio = { v -> onEditar { copy(diaLimite = limpiarDia(v)) } },
+            etiqueta = stringResource(R.string.dia_limite),
+            error = if (ErrorTarjeta.DIA_LIMITE_INVALIDO in edicion.errores) stringResource(R.string.error_dia_invalido) else null,
+            teclado = TECLADO_DIA,
+        )
+        CampoTerminacion(
+            valor = edicion.terminacion,
+            onCambio = { v -> onEditar { copy(terminacion = v.filter(Char::isDigit).take(4)) } },
+            error = ErrorTarjeta.TERMINACION_INVALIDA in edicion.errores,
+        )
+        Text(stringResource(R.string.ayuda_dias_tarjeta), style = MaterialTheme.typography.bodySmall)
+        SelectorAcabado(edicion.acabado) { a -> onEditar { copy(acabado = a) } }
+        TextButton(
+            onClick = onPedirArchivar,
+            enabled = !edicion.guardando,
+            modifier = Modifier.heightIn(min = 48.dp),
+        ) { Text(stringResource(R.string.archivar_tarjeta)) }
+        ErrorAlGuardar(edicion.errorAlGuardar)
+    }
 }
 
 /**
@@ -246,157 +248,136 @@ fun DialogoPagoTarjeta(
         }
     }
 
-    AlertDialog(
-        onDismissRequest = onCerrar,
-        title = {
-            Text(
-                stringResource(
-                    if (pago.editando != null) R.string.editar_pago_tarjeta else R.string.pagar_tarjeta,
-                    pago.tarjeta.cuenta.nombre,
-                ),
-            )
-        },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                // 1. Píldoras de selección rápida de monto (1 toque)
-                if (analisis != null) {
-                    val exigible = analisis.desglose.exigibleCorteActual
-                    val minimo = analisis.progresoCiclo?.restanteMinimo ?: Dinero.CERO
-                    val deudaTotal = analisis.desglose.deudaTotal
+    HojaFormulario(
+        titulo = stringResource(
+            if (pago.editando != null) R.string.editar_pago_tarjeta else R.string.pagar_tarjeta,
+            pago.tarjeta.cuenta.nombre,
+        ),
+        textoAccion = stringResource(R.string.guardar),
+        onAccion = onGuardar,
+        onCerrar = onCerrar,
+        trabajando = pago.guardando,
+    ) {
+        // 1. Píldoras de selección rápida de monto (1 toque)
+        if (analisis != null) {
+            val exigible = analisis.desglose.exigibleCorteActual
+            val minimo = analisis.progresoCiclo?.restanteMinimo ?: Dinero.CERO
+            val deudaTotal = analisis.desglose.deudaTotal
 
-                    if (exigible.esPositivo || deudaTotal.esPositivo) {
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            if (exigible.esPositivo) {
-                                FilterChip(
-                                    selected = montoActual == exigible,
-                                    onClick = { onEditar { copy(montoTexto = exigible.textoEditable()) } },
-                                    label = {
-                                        Text(
-                                            text = stringResource(R.string.pago_rapido_sin_intereses, exigible.formatear()),
-                                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                                        )
-                                    },
-                                )
-                            }
-                            if (minimo.esPositivo && minimo < exigible) {
-                                FilterChip(
-                                    selected = montoActual == minimo,
-                                    onClick = { onEditar { copy(montoTexto = minimo.textoEditable()) } },
-                                    label = {
-                                        Text(
-                                            text = stringResource(R.string.pago_rapido_minimo, minimo.formatear()),
-                                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                                        )
-                                    },
-                                )
-                            }
-                            if (deudaTotal.esPositivo && deudaTotal != exigible) {
-                                FilterChip(
-                                    selected = montoActual == deudaTotal,
-                                    onClick = { onEditar { copy(montoTexto = deudaTotal.textoEditable()) } },
-                                    label = {
-                                        Text(
-                                            text = stringResource(R.string.pago_rapido_deuda_total, deudaTotal.formatear()),
-                                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                                        )
-                                    },
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // 2. Campo de monto
-                Campo(
-                    valor = pago.montoTexto,
-                    onCambio = { v -> onEditar { copy(montoTexto = limpiarMonto(v)) } },
-                    etiqueta = stringResource(R.string.monto),
-                    prefijo = "$",
-                    error = if (ErrorPago.MONTO_INVALIDO in pago.errores) stringResource(R.string.error_monto_pago) else null,
-                    teclado = TECLADO_MONTO,
-                )
-
-                // 3. Termómetro de Consecuencia Financiera e Intereses + IVA en vivo
-                if (simulacion != null) {
-                    BloqueSimulacionIntereses(
-                        simulacion = simulacion,
-                        onCambiarTasa = { nuevaTasa -> onEditar { copy(tasaAnualPorcentaje = nuevaTasa) } },
-                    )
-                }
-
-                // 4. Selector de cuenta origen ("Desde") con saldo disponible a la vista
-                Text(stringResource(R.string.desde), style = MaterialTheme.typography.labelLarge)
+            if (exigible.esPositivo || deudaTotal.esPositivo) {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    opcionesDesde.forEach { cuenta ->
-                        val saldoCuenta = saldosCuentas[cuenta.id]
-                        val etiquetaChip = if (saldoCuenta != null) {
-                            stringResource(R.string.pago_cuenta_con_saldo, cuenta.nombre, saldoCuenta.formatear())
-                        } else {
-                            cuenta.nombre
-                        }
+                    if (exigible.esPositivo) {
                         FilterChip(
-                            selected = pago.desdeId == cuenta.id,
-                            onClick = { onEditar { copy(desdeId = cuenta.id) } },
+                            selected = montoActual == exigible,
+                            onClick = { onEditar { copy(montoTexto = exigible.textoEditable()) } },
                             label = {
                                 Text(
-                                    text = etiquetaChip,
-                                    style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                                    text = stringResource(R.string.pago_rapido_sin_intereses, exigible.formatear()),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                                 )
                             },
                         )
                     }
-                    if (onAgregarCuenta != null) {
+                    if (minimo.esPositivo && minimo < exigible) {
                         FilterChip(
-                            selected = false,
-                            onClick = onAgregarCuenta,
-                            label = { Text(stringResource(R.string.chip_agregar_cuenta)) },
+                            selected = montoActual == minimo,
+                            onClick = { onEditar { copy(montoTexto = minimo.textoEditable()) } },
+                            label = {
+                                Text(
+                                    text = stringResource(R.string.pago_rapido_minimo, minimo.formatear()),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                )
+                            },
+                        )
+                    }
+                    if (deudaTotal.esPositivo && deudaTotal != exigible) {
+                        FilterChip(
+                            selected = montoActual == deudaTotal,
+                            onClick = { onEditar { copy(montoTexto = deudaTotal.textoEditable()) } },
+                            label = {
+                                Text(
+                                    text = stringResource(R.string.pago_rapido_deuda_total, deudaTotal.formatear()),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                )
+                            },
                         )
                     }
                 }
-
-                // Aviso preventivo si el monto supera el saldo actual de la cuenta de débito/efectivo elegida
-                val cuentaElegida = opcionesDesde.firstOrNull { it.id == pago.desdeId }
-                val saldoElegida = cuentaElegida?.let { saldosCuentas[it.id] }
-                if (cuentaElegida != null && saldoElegida != null && montoActual != null && montoActual > saldoElegida) {
-                    Text(
-                        text = stringResource(
-                            R.string.pago_aviso_supera_saldo_cuenta,
-                            cuentaElegida.nombre,
-                            saldoElegida.formatear(),
-                        ),
-                        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                        color = TemaFinanzas.colores.aviso,
-                    )
-                }
-
-                if (ErrorPago.SIN_CUENTA in pago.errores) {
-                    Text(stringResource(R.string.error_sin_cuenta_pago), color = MaterialTheme.colorScheme.error)
-                }
-                SelectorFecha(fecha = pago.fecha, onCambiar = { f -> onEditar { copy(fecha = f) } })
-                if (onEliminar != null) {
-                    TextButton(
-                        onClick = onEliminar,
-                        enabled = !pago.guardando,
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) { Text(stringResource(R.string.eliminar), color = MaterialTheme.colorScheme.error) }
-                }
-                ErrorAlGuardar(pago.errorAlGuardar)
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onGuardar, enabled = !pago.guardando) { Text(stringResource(R.string.guardar)) }
-        },
-        dismissButton = { TextButton(onClick = onCerrar) { Text(stringResource(R.string.cancelar)) } },
-    )
+        }
+
+        // 2. Campo de monto
+        Campo(
+            valor = pago.montoTexto,
+            onCambio = { v -> onEditar { copy(montoTexto = limpiarMonto(v)) } },
+            etiqueta = stringResource(R.string.monto),
+            prefijo = "$",
+            error = when {
+                ErrorPago.MONTO_INVALIDO in pago.errores -> stringResource(R.string.error_monto_pago)
+                ErrorPago.SIN_FONDOS in pago.errores && pago.disponible != null ->
+                    stringResource(R.string.error_sin_fondos_cuanto, pago.disponible.enPantalla())
+                else -> null
+            },
+            teclado = TECLADO_MONTO,
+        )
+
+        // 3. Termómetro de Consecuencia Financiera e Intereses + IVA en vivo
+        if (simulacion != null) {
+            BloqueSimulacionIntereses(
+                simulacion = simulacion,
+                onCambiarTasa = { nuevaTasa -> onEditar { copy(tasaAnualPorcentaje = nuevaTasa) } },
+            )
+        }
+
+        // 4. Selector de cuenta origen ("Desde") con saldo disponible a la vista
+        Text(stringResource(R.string.desde), style = MaterialTheme.typography.labelLarge)
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            opcionesDesde.forEach { cuenta ->
+                val saldoCuenta = saldosCuentas[cuenta.id]
+                val etiquetaChip = if (saldoCuenta != null) {
+                    stringResource(R.string.pago_cuenta_con_saldo, cuenta.nombre, saldoCuenta.formatear())
+                } else {
+                    cuenta.nombre
+                }
+                FilterChip(
+                    selected = pago.desdeId == cuenta.id,
+                    onClick = { onEditar { copy(desdeId = cuenta.id) } },
+                    label = {
+                        Text(
+                            text = etiquetaChip,
+                            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                        )
+                    },
+                )
+            }
+            if (onAgregarCuenta != null) {
+                FilterChip(
+                    selected = false,
+                    onClick = onAgregarCuenta,
+                    label = { Text(stringResource(R.string.chip_agregar_cuenta)) },
+                )
+            }
+        }
+
+        if (ErrorPago.SIN_CUENTA in pago.errores) {
+            Text(stringResource(R.string.error_sin_cuenta_pago), color = MaterialTheme.colorScheme.error)
+        }
+        SelectorFecha(fecha = pago.fecha, onCambiar = { f -> onEditar { copy(fecha = f) } })
+        if (onEliminar != null) {
+            TextButton(
+                onClick = onEliminar,
+                enabled = !pago.guardando,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(stringResource(R.string.eliminar), color = MaterialTheme.colorScheme.error) }
+        }
+        ErrorAlGuardar(pago.errorAlGuardar)
+    }
 }
 
 @Composable
@@ -567,71 +548,64 @@ fun DialogoEstadoDeCuenta(
         )
         return
     }
-    AlertDialog(
-        onDismissRequest = onCerrar,
-        title = { Text(stringResource(R.string.capturar_estado_titulo, captura.tarjeta.cuenta.nombre)) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(stringResource(R.string.ayuda_estado_de_cuenta), style = MaterialTheme.typography.bodySmall)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SelectorFecha(
-                        fecha = captura.fechaCorte,
-                        onCambiar = { f -> onEditar { copy(fechaCorte = f) } },
-                        etiqueta = stringResource(R.string.fecha_de_corte),
-                    )
-                    SelectorFecha(
-                        fecha = captura.fechaLimite,
-                        onCambiar = { f -> onEditar { copy(fechaLimite = f) } },
-                        etiqueta = stringResource(R.string.fecha_limite),
-                    )
-                }
-                if (ErrorEstadoDeCuenta.LIMITE_NO_POSTERIOR_AL_CORTE in captura.errores) {
-                    Text(stringResource(R.string.error_limite_antes_del_corte), color = MaterialTheme.colorScheme.error)
-                }
-                Campo(
-                    valor = captura.pagoSinIntereses,
-                    onCambio = { v -> onEditar { copy(pagoSinIntereses = limpiarMonto(v)) } },
-                    etiqueta = stringResource(R.string.pago_sin_intereses),
-                    prefijo = "$",
-                    error = if (ErrorEstadoDeCuenta.PAGO_SIN_INTERESES_INVALIDO in captura.errores) {
-                        stringResource(R.string.error_pago_invalido)
-                    } else {
-                        null
-                    },
-                    teclado = TECLADO_MONTO,
-                )
-                Campo(
-                    valor = captura.pagoMinimo,
-                    onCambio = { v -> onEditar { copy(pagoMinimo = limpiarMonto(v)) } },
-                    etiqueta = stringResource(R.string.pago_minimo),
-                    prefijo = "$",
-                    error = when {
-                        ErrorEstadoDeCuenta.PAGO_MINIMO_INVALIDO in captura.errores ->
-                            stringResource(R.string.error_pago_invalido)
-                        ErrorEstadoDeCuenta.MINIMO_MAYOR_A_SIN_INTERESES in captura.errores ->
-                            stringResource(R.string.error_minimo_mayor_sin_intereses)
-                        else -> null
-                    },
-                    teclado = TECLADO_MONTO.copy(imeAction = ImeAction.Done),
-                )
-                if (corteOriginal != null) {
-                    TextButton(
-                        onClick = onPedirEliminar,
-                        enabled = !captura.guardando,
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) { Text(stringResource(R.string.eliminar_estado), color = MaterialTheme.colorScheme.error) }
-                }
-                ErrorAlGuardar(captura.errorAlGuardar)
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onGuardar, enabled = !captura.guardando) { Text(stringResource(R.string.guardar)) }
-        },
-        dismissButton = { TextButton(onClick = onCerrar) { Text(stringResource(R.string.cancelar)) } },
-    )
+    HojaFormulario(
+        titulo = stringResource(R.string.capturar_estado_titulo, captura.tarjeta.cuenta.nombre),
+        textoAccion = stringResource(R.string.guardar),
+        onAccion = onGuardar,
+        onCerrar = onCerrar,
+        trabajando = captura.guardando,
+    ) {
+        Text(stringResource(R.string.ayuda_estado_de_cuenta), style = MaterialTheme.typography.bodySmall)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SelectorFecha(
+                fecha = captura.fechaCorte,
+                onCambiar = { f -> onEditar { copy(fechaCorte = f) } },
+                etiqueta = stringResource(R.string.fecha_de_corte),
+            )
+            SelectorFecha(
+                fecha = captura.fechaLimite,
+                onCambiar = { f -> onEditar { copy(fechaLimite = f) } },
+                etiqueta = stringResource(R.string.fecha_limite),
+            )
+        }
+        if (ErrorEstadoDeCuenta.LIMITE_NO_POSTERIOR_AL_CORTE in captura.errores) {
+            Text(stringResource(R.string.error_limite_antes_del_corte), color = MaterialTheme.colorScheme.error)
+        }
+        Campo(
+            valor = captura.pagoSinIntereses,
+            onCambio = { v -> onEditar { copy(pagoSinIntereses = limpiarMonto(v)) } },
+            etiqueta = stringResource(R.string.pago_sin_intereses),
+            prefijo = "$",
+            error = if (ErrorEstadoDeCuenta.PAGO_SIN_INTERESES_INVALIDO in captura.errores) {
+                stringResource(R.string.error_pago_invalido)
+            } else {
+                null
+            },
+            teclado = TECLADO_MONTO,
+        )
+        Campo(
+            valor = captura.pagoMinimo,
+            onCambio = { v -> onEditar { copy(pagoMinimo = limpiarMonto(v)) } },
+            etiqueta = stringResource(R.string.pago_minimo),
+            prefijo = "$",
+            error = when {
+                ErrorEstadoDeCuenta.PAGO_MINIMO_INVALIDO in captura.errores ->
+                    stringResource(R.string.error_pago_invalido)
+                ErrorEstadoDeCuenta.MINIMO_MAYOR_A_SIN_INTERESES in captura.errores ->
+                    stringResource(R.string.error_minimo_mayor_sin_intereses)
+                else -> null
+            },
+            teclado = TECLADO_MONTO.copy(imeAction = ImeAction.Done),
+        )
+        if (corteOriginal != null) {
+            TextButton(
+                onClick = onPedirEliminar,
+                enabled = !captura.guardando,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) { Text(stringResource(R.string.eliminar_estado), color = MaterialTheme.colorScheme.error) }
+        }
+        ErrorAlGuardar(captura.errorAlGuardar)
+    }
 }
 
 /**

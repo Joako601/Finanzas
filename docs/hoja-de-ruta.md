@@ -12,7 +12,8 @@ está en `decisiones.md` y la evidencia en `verificacion.md`.
 | Ingresos y egresos manuales con partida doble, cuentas de efectivo y débito | versionCode 1 | 23 pruebas de dominio, 7 de Room, prueba manual en el S24 FE |
 | Tarjetas de crédito: alta, compras, pagos, captura de estado de cuenta, situación del ciclo | versionCode 2 | 48 pruebas de dominio, 13 de Room con migración 1→2, recorrido en emulador |
 | Identidad visual propia en claro y oscuro; Guardar fijo sobre el teclado | versionCode 3 | Capturas en `evidencia/`, instalada en el S24 FE |
-| Registrador de notificaciones (herramienta de la fase 0) | — | Instalado en el S24 FE el 2026-11-19; falta que el autor conceda el acceso |
+| Registrador de notificaciones (herramienta de la fase 0) | — | Corrió del 2026-11-20 al 2026-12-02 en el S24 FE: 35 avisos, sin cortes |
+| Captura automática desde los avisos del banco: Nu verificado, otras apps sin verificar, pendientes por confirmar en Inicio (D-027) | — | 12 pruebas del lector, 1 del ViewModel, migración 7→8; falta instalar en el S24 FE |
 | Recordatorios: antes del corte, capturar estado de cuenta, pago con monto | versionCode 4 | 12 pruebas del plan, 15 de Room, recorrido con reloj movido y reinicio en emulador; falta la medición de dos semanas en el S24 FE |
 | Disponible real y línea de tiempo de 30 días (D-017) | versionCode 6 | 24 pruebas de dominio; sin cambios en la base; revisada por el autor en el S24 FE (TalkBack pendiente) |
 | Respaldo cifrado con contraseña, restauración con simulacro y exportación a CSV (D-018) | versionCode 7 | 15 pruebas en la JVM, 7 de Room en el S24 FE con el simulacro, 8 del ViewModel; instalada en el S24 FE y simulacro real hecho por el autor |
@@ -54,13 +55,14 @@ Con eso queda completo el alcance de la **versión 0.1**.
 ## Versión 0.2: captura automática
 
 Lector de notificaciones diseñado a partir del corpus del registrador, con movimientos
-pendientes de confirmar con un toque.
+pendientes de confirmar con un toque. Hecho para Nu (D-027); falta ver rechazos y
+devoluciones, y avisos reales de otros bancos.
 
 ## Fase 0 de evidencia (en paralelo)
 
 | Material | Estado |
 |---|---|
-| Notificaciones bancarias reales | Registrador instalado; captura en curso desde que se conceda el acceso |
+| Notificaciones bancarias reales | Hecho: 35 avisos de Nu y Mercado Pago en 12 días (D-027) |
 | Estados de cuenta | Reemplazado por la captura dentro de la app (D-011) |
 | Regulación y contratos (Banxico, CONDUSEF, CNBV) | Pendiente |
 | Recibos de servicios | Pendiente; necesario para el paso 3 |

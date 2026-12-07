@@ -1,59 +1,40 @@
 package io.github.joako601.finanzas.nube.red
 
-import android.graphics.BitmapFactory
-import android.util.LruCache
-import androidx.compose.foundation.Image
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.core.graphics.get
+import coil3.compose.AsyncImage
+import coil3.imageLoader
+import coil3.request.ImageRequest
+import coil3.request.SuccessResult
+import coil3.request.allowHardware
+import coil3.toBitmap
 import io.github.joako601.finanzas.nube.R
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import java.net.HttpURLConnection
-import java.net.URL
-
-/** Imágenes ya descargadas en esta sesión de la app: el catálogo no las vuelve a pedir al regresar. */
-private val cache = LruCache<String, ImageBitmap>(32)
 
 /**
- * Descarga una imagen (foto de la cuenta, imágenes del catálogo en Supabase) sin agregar una
- * librería de imágenes. Solo acepta `https`; ante cualquier falla devuelve `null`.
+ * Foto de la cuenta como [ImageBitmap] para el Perfil de `:app`, que no depende de Coil.
+ * Solo acepta `https`; ante cualquier falla devuelve `null`. Coil la guarda en caché.
  */
-suspend fun descargarImagen(url: String): ImageBitmap? {
-    cache.get(url)?.let { return it }
+suspend fun descargarImagen(context: Context, url: String): ImageBitmap? {
     if (!url.startsWith("https://")) return null
-    return withContext(Dispatchers.IO) {
-        try {
-            val conexion = URL(url).openConnection() as HttpURLConnection
-            conexion.connectTimeout = 10_000
-            conexion.readTimeout = 10_000
-            try {
-                if (conexion.responseCode != HttpURLConnection.HTTP_OK) return@withContext null
-                conexion.inputStream.use { BitmapFactory.decodeStream(it) }?.asImageBitmap()
-            } finally {
-                conexion.disconnect()
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            null
-        }
-    }?.also { cache.put(url, it) }
+    val resultado = context.imageLoader.execute(ImageRequest.Builder(context).data(url).build())
+    return (resultado as? SuccessResult)?.image?.toBitmap()?.asImageBitmap()
 }
 
 /**
@@ -65,34 +46,29 @@ suspend fun descargarImagen(url: String): ImageBitmap? {
  */
 @Composable
 internal fun ImagenRemota(url: String, modifier: Modifier = Modifier) {
-    val estado by produceState<Resultado>(Resultado.Cargando, url) {
-        value = descargarImagen(url)?.let { Resultado.Lista(it) } ?: Resultado.Fallo
-    }
-    val lista = estado as? Resultado.Lista
-    val fondo = remember(lista) { lista?.let { Color(it.imagen.asAndroidBitmap()[0, 0]) } }
+    var fallo by remember(url) { mutableStateOf(!url.startsWith("https://")) }
+    var fondo by remember(url) { mutableStateOf<Color?>(null) }
     Box(
         modifier = modifier.background(fondo ?: MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center,
     ) {
-        when (val e = estado) {
-            is Resultado.Lista -> Image(
-                bitmap = e.imagen,
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.matchParentSize(),
-            )
-            Resultado.Fallo -> Icon(
+        if (fallo) {
+            Icon(
                 painter = painterResource(R.drawable.ic_imagen_no_disponible),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Resultado.Cargando -> Unit
+        } else {
+            val context = LocalContext.current
+            AsyncImage(
+                // Sin bitmap de hardware: hay que leer el pixel de la esquina para el fondo.
+                model = remember(url) { ImageRequest.Builder(context).data(url).allowHardware(false).build() },
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.matchParentSize(),
+                onSuccess = { fondo = Color(it.result.image.toBitmap()[0, 0]) },
+                onError = { fallo = true },
+            )
         }
     }
-}
-
-private sealed interface Resultado {
-    data object Cargando : Resultado
-    data object Fallo : Resultado
-    class Lista(val imagen: ImageBitmap) : Resultado
 }

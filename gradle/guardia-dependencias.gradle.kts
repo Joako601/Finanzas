@@ -3,9 +3,9 @@
 // y queda registrada la tarea `verificarDependencias`, que corre con `check`.
 //
 // Qué vigila, según el módulo:
-// - :core:domain, :core:data y las variantes privada* de :app: que su classpath de
-//   ejecución (lo que llega al APK) no tenga NINGUNA librería de red o de nube, ni el
-//   módulo :feature:nube. La distribución privada debe seguir sin red (D-005).
+// - :core:domain y :core:data: que su classpath de ejecución (lo que llega al APK) no tenga
+//   NINGUNA librería de red o de nube, ni el módulo :feature:nube. La red vive solo en
+//   :feature:nube; :app los junta (D-026).
 // - :core:voz: lo mismo, y además sin :core:data (la usa :feature:nube).
 // - :feature:nube: que no dependa de :core:data, ni directo ni de rebote. Así el código
 //   que habla con Firebase no puede abrir la base de Room del usuario.
@@ -66,17 +66,10 @@ val politica: Politica = when (project.path) {
         proyectosProhibidos = listOf(":feature:nube"),
     )
     ":core:voz" -> Politica(
-        // Lo usan la privada y la nube: sin red, y sin la base para que :feature:nube no la alcance de rebote.
+        // Sin red, y sin la base para que :feature:nube no la alcance de rebote.
         vigila = { it.endsWith("RuntimeClasspath") && sinTest(it) },
         gruposProhibidos = gruposDeRed,
         proyectosProhibidos = listOf(":feature:nube", ":core:data"),
-    )
-    ":app" -> Politica(
-        // privadaDebug, privadaRelease, privadaPruebas. La nube no se vigila aquí: ahí la
-        // red es esperada y la frontera la cuida la política de :feature:nube.
-        vigila = { it.startsWith("privada") && it.endsWith("RuntimeClasspath") && sinTest(it) },
-        gruposProhibidos = gruposDeRed,
-        proyectosProhibidos = listOf(":feature:nube"),
     )
     ":feature:nube" -> Politica(
         // Todas, también compilación y pruebas: ni siquiera para compilar puede ver core:data.

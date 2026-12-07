@@ -1,5 +1,8 @@
 package io.github.joako601.finanzas.ui.metas
 
+import io.github.joako601.finanzas.ui.componentes.fundidoAlOcultar
+import io.github.joako601.finanzas.ui.componentes.enPantalla
+import io.github.joako601.finanzas.ui.componentes.BotonModoDiscreto
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
@@ -23,7 +26,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -57,22 +59,29 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.joako601.finanzas.R
-import io.github.joako601.finanzas.core.domain.libro.MovimientoId
 import io.github.joako601.finanzas.core.domain.libro.Cuenta
 import io.github.joako601.finanzas.core.domain.libro.CuentaId
+import io.github.joako601.finanzas.core.domain.libro.MovimientoId
 import io.github.joako601.finanzas.core.domain.metas.AnalisisTope
 import io.github.joako601.finanzas.core.domain.metas.EstadoRitmoTope
 import io.github.joako601.finanzas.core.domain.metas.ResumenTopesMes
+import io.github.joako601.finanzas.nube.componentes.CargandoKren
 import io.github.joako601.finanzas.ui.componentes.BotonPrincipal
 import io.github.joako601.finanzas.ui.componentes.BotonSecundario
 import io.github.joako601.finanzas.ui.componentes.IconoEnCirculo
-import io.github.joako601.finanzas.ui.componentes.SelectorSegmentadoSeda
+import io.github.joako601.finanzas.nube.componentes.SelectorSegmentadoSeda
 import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas
 import io.github.joako601.finanzas.ui.componentes.TextoMontoAnimado
 import io.github.joako601.finanzas.ui.componentes.iconoDeCategoria
 import io.github.joako601.finanzas.ui.componentes.rememberAnimacionesDesactivadas
 import io.github.joako601.finanzas.ui.formatoMes
 import io.github.joako601.finanzas.ui.tema.TemaFinanzas
+
+/** Sub-pestañas dentro del apartado `Metas`. */
+enum class SubPestanaMetas {
+    TOPES,
+    AHORRO,
+}
 
 /**
  * Pestaña 3 ("Metas"): Topes mensuales tranquilos por categoría (Tanda 1) y Apartados de ahorro
@@ -81,40 +90,43 @@ import io.github.joako601.finanzas.ui.tema.TemaFinanzas
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PantallaMetas(
-    viewModel: MetasViewModel = viewModel(factory = MetasViewModel.Fabrica),
+    topes: TopesViewModel = viewModel(factory = TopesViewModel.Fabrica),
+    ahorro: AhorroViewModel = viewModel(factory = AhorroViewModel.Fabrica),
     margenInferiorExtra: Dp = 0.dp,
     categoriaPedida: CuentaId? = null,
     onCategoriaAtendida: () -> Unit = {},
     /** "Retirar y registrar gasto": lleva el monto y la nota a la captura de Inicio. */
     onRegistrarGasto: (GastoDesdeRetiro) -> Unit = {},
+    onAlternarMontos: () -> Unit = {},
     /** Abre un movimiento del detalle de un tope para editarlo en Inicio. */
     onEditarMovimiento: (MovimientoId) -> Unit = {},
 ) {
-    val gastoDesdeRetiro by viewModel.gastoDesdeRetiro.collectAsStateWithLifecycle()
+    val gastoDesdeRetiro by ahorro.gastoDesdeRetiro.collectAsStateWithLifecycle()
     LaunchedEffect(gastoDesdeRetiro) {
         gastoDesdeRetiro?.let {
-            viewModel.consumirGastoDesdeRetiro()
+            ahorro.consumirGastoDesdeRetiro()
             onRegistrarGasto(it)
         }
     }
-    val aportesDetalle by viewModel.aportesDetalle.collectAsStateWithLifecycle()
+    val aportesDetalle by ahorro.aportesDetalle.collectAsStateWithLifecycle()
     // Llegada desde una categoría de Análisis: abre su tope (o uno nuevo) una sola vez.
     LaunchedEffect(categoriaPedida) {
         if (categoriaPedida != null) {
-            viewModel.abrirTopeDeCategoria(categoriaPedida)
+            topes.abrirTopeDeCategoria(categoriaPedida)
             onCategoriaAtendida()
         }
     }
 
-    val estado by viewModel.estado.collectAsStateWithLifecycle()
-    val editorTope by viewModel.editorTope.collectAsStateWithLifecycle()
-    val detalleTopeId by viewModel.detalleTopeId.collectAsStateWithLifecycle()
-    val topePorEliminar by viewModel.topePorEliminar.collectAsStateWithLifecycle()
-    val editorMeta by viewModel.editorMeta.collectAsStateWithLifecycle()
-    val movimientoMeta by viewModel.movimientoMeta.collectAsStateWithLifecycle()
-    val detalleMetaId by viewModel.detalleMetaId.collectAsStateWithLifecycle()
-    val accionDetalleMeta by viewModel.accionDetalleMeta.collectAsStateWithLifecycle()
-    val metaPorEliminar by viewModel.metaPorEliminar.collectAsStateWithLifecycle()
+    val estadoTopes by topes.estado.collectAsStateWithLifecycle()
+    val estadoAhorro by ahorro.estado.collectAsStateWithLifecycle()
+    val editorTope by topes.editorTope.collectAsStateWithLifecycle()
+    val detalleTopeId by topes.detalleTopeId.collectAsStateWithLifecycle()
+    val topePorEliminar by topes.topePorEliminar.collectAsStateWithLifecycle()
+    val editorMeta by ahorro.editorMeta.collectAsStateWithLifecycle()
+    val movimientoMeta by ahorro.movimientoMeta.collectAsStateWithLifecycle()
+    val detalleMetaId by ahorro.detalleMetaId.collectAsStateWithLifecycle()
+    val accionDetalleMeta by ahorro.accionDetalleMeta.collectAsStateWithLifecycle()
+    val metaPorEliminar by ahorro.metaPorEliminar.collectAsStateWithLifecycle()
     var subPestana by rememberSaveable { mutableStateOf(SubPestanaMetas.TOPES) }
 
     Scaffold(
@@ -128,17 +140,19 @@ fun PantallaMetas(
                         modifier = Modifier.semantics { heading() },
                     )
                 },
+                actions = { BotonModoDiscreto(onAlternarMontos) },
             )
         },
     ) { margenes ->
-        if (estado.cargando) {
+        // Cada sub-pestaña espera solo a su propio cálculo.
+        if (if (subPestana == SubPestanaMetas.TOPES) estadoTopes.cargando else estadoAhorro.cargando) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(margenes),
                 contentAlignment = Alignment.Center,
             ) {
-                CircularProgressIndicator()
+                CargandoKren()
             }
             return@Scaffold
         }
@@ -147,7 +161,9 @@ fun PantallaMetas(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = margenes.calculateTopPadding())
-                .consumeWindowInsets(margenes),
+                .consumeWindowInsets(margenes)
+                // Con el ojo, los montos de toda la pantalla cambian con un solo fundido.
+                .fundidoAlOcultar(),
             contentAlignment = Alignment.TopCenter,
         ) {
             Column(
@@ -179,26 +195,26 @@ fun PantallaMetas(
 
                 when (subPestana) {
                     SubPestanaMetas.TOPES -> {
-                        val resumen = estado.resumenTopes
+                        val resumen = estadoTopes.resumen
                         if (resumen == null || resumen.topes.isEmpty()) {
                             EstadoVacioTopes(
-                                categoriasSugeridas = estado.categoriasSinTope.take(3),
-                                puedeAgregar = estado.categoriasSinTope.isNotEmpty(),
-                                onElegirCategoria = { viewModel.abrirNuevoTope(it) },
-                                onAgregarTope = { viewModel.abrirNuevoTope() },
+                                categoriasSugeridas = estadoTopes.categoriasSinTope.take(3),
+                                puedeAgregar = estadoTopes.categoriasSinTope.isNotEmpty(),
+                                onElegirCategoria = { topes.abrirNuevoTope(it) },
+                                onAgregarTope = { topes.abrirNuevoTope() },
                             )
                         } else {
                             TarjetaResumenTopes(
                                 resumen = resumen,
-                                puedeAgregarMas = estado.categoriasSinTope.isNotEmpty(),
-                                onAgregarTope = { viewModel.abrirNuevoTope() },
+                                puedeAgregarMas = estadoTopes.categoriasSinTope.isNotEmpty(),
+                                onAgregarTope = { topes.abrirNuevoTope() },
                             )
 
                             resumen.topes.forEach { analisis ->
                                 TarjetaTopeCategoria(
                                     analisis = analisis,
                                     resumen = resumen,
-                                    onClick = { viewModel.abrirDetalleTope(analisis.categoria.id) },
+                                    onClick = { topes.abrirDetalleTope(analisis.categoria.id) },
                                 )
                             }
                         }
@@ -206,11 +222,11 @@ fun PantallaMetas(
 
                     SubPestanaMetas.AHORRO -> {
                         ContenidoAhorro(
-                            resumen = estado.resumenAhorro,
-                            onNuevaMeta = viewModel::abrirNuevaMeta,
-                            onAportar = { viewModel.abrirMovimientoMeta(it, TipoMovimientoMeta.APORTAR) },
-                            onRetirar = { viewModel.abrirMovimientoMeta(it, TipoMovimientoMeta.RETIRAR) },
-                            onVerDetalle = viewModel::abrirDetalleMeta,
+                            resumen = estadoAhorro.resumen,
+                            onNuevaMeta = ahorro::abrirNuevaMeta,
+                            onAportar = { ahorro.abrirMovimientoMeta(it, TipoMovimientoMeta.APORTAR) },
+                            onRetirar = { ahorro.abrirMovimientoMeta(it, TipoMovimientoMeta.RETIRAR) },
+                            onVerDetalle = ahorro::abrirDetalleMeta,
                         )
                     }
                 }
@@ -219,29 +235,29 @@ fun PantallaMetas(
     }
 
     editorTope?.let { actual ->
-        val sugerencia = actual.categoriaId?.let { estado.sugerenciasPorCategoria[it] }
+        val sugerencia = actual.categoriaId?.let { estadoTopes.sugerenciasPorCategoria[it] }
         DialogoTope(
             editor = actual,
-            categoriasDisponibles = estado.categoriasSinTope,
+            categoriasDisponibles = estadoTopes.categoriasSinTope,
             sugerencia = sugerencia,
-            onElegirCategoria = viewModel::elegirCategoriaTope,
-            onCambiarMonto = viewModel::cambiarMontoTope,
-            onUsarSugerencia = viewModel::aplicarSugerenciaTope,
-            onGuardar = viewModel::guardarTope,
-            onCerrar = viewModel::cerrarEditorTope,
+            onElegirCategoria = topes::elegirCategoriaTope,
+            onCambiarMonto = topes::cambiarMontoTope,
+            onUsarSugerencia = topes::aplicarSugerenciaTope,
+            onGuardar = topes::guardarTope,
+            onCerrar = topes::cerrarEditorTope,
         )
     }
 
     detalleTopeId?.let { id ->
-        val resumen = estado.resumenTopes
+        val resumen = estadoTopes.resumen
         val analisis = resumen?.topes?.firstOrNull { it.categoria.id == id }
         if (resumen != null && analisis != null) {
             HojaDetalleTope(
                 analisis = analisis,
                 resumen = resumen,
-                onEditar = { viewModel.abrirEditarTope(analisis) },
-                onEliminar = { viewModel.pedirEliminarTope(analisis) },
-                onCerrar = viewModel::cerrarDetalleTope,
+                onEditar = { topes.abrirEditarTope(analisis) },
+                onEliminar = { topes.pedirEliminarTope(analisis) },
+                onCerrar = topes::cerrarDetalleTope,
                 onTocarMovimiento = { mov -> mov.movimiento.id?.let(onEditarMovimiento) },
             )
         }
@@ -250,39 +266,39 @@ fun PantallaMetas(
     topePorEliminar?.let { actual ->
         DialogoConfirmarEliminarTope(
             eliminacion = actual,
-            onConfirmar = viewModel::confirmarEliminarTope,
-            onCancelar = viewModel::cancelarEliminarTope,
+            onConfirmar = topes::confirmarEliminarTope,
+            onCancelar = topes::cancelarEliminarTope,
         )
     }
 
     editorMeta?.let { actual ->
         DialogoMeta(
             editor = actual,
-            onEditar = viewModel::editarMeta,
-            onGuardar = viewModel::guardarMeta,
-            onCerrar = viewModel::cerrarEditorMeta,
+            onEditar = ahorro::editarMeta,
+            onGuardar = ahorro::guardarMeta,
+            onCerrar = ahorro::cerrarEditorMeta,
         )
     }
 
     movimientoMeta?.let { actual ->
-        val resumen = estado.resumenAhorro
+        val resumen = estadoAhorro.resumen
         val analisisVivo = (resumen?.metasActivas.orEmpty() + resumen?.metasArchivadas.orEmpty())
             .firstOrNull { it.meta.id == actual.analisis.meta.id }
             ?: actual.analisis
         DialogoMovimientoMeta(
             dialogo = actual,
             analisisVivo = analisisVivo,
-            onCambiarMonto = viewModel::cambiarMontoMovimientoMeta,
-            onSumarMonto = viewModel::sumarMontoMovimientoMeta,
-            onCambiarArchivarAlVaciar = viewModel::cambiarArchivarAlVaciar,
-            onConfirmar = viewModel::confirmarMovimientoMeta,
-            onCerrar = viewModel::cerrarMovimientoMeta,
-            onCambiarRegistrarComoGasto = viewModel::cambiarRegistrarComoGasto,
+            onCambiarMonto = ahorro::cambiarMontoMovimientoMeta,
+            onSumarMonto = ahorro::sumarMontoMovimientoMeta,
+            onCambiarArchivarAlVaciar = ahorro::cambiarArchivarAlVaciar,
+            onConfirmar = ahorro::confirmarMovimientoMeta,
+            onCerrar = ahorro::cerrarMovimientoMeta,
+            onCambiarRegistrarComoGasto = ahorro::cambiarRegistrarComoGasto,
         )
     }
 
     detalleMetaId?.let { id ->
-        val resumen = estado.resumenAhorro
+        val resumen = estadoAhorro.resumen
         val analisis = (resumen?.metasActivas.orEmpty() + resumen?.metasArchivadas.orEmpty())
             .firstOrNull { it.meta.id == id }
         if (analisis != null) {
@@ -290,12 +306,12 @@ fun PantallaMetas(
                 HojaDetalleMeta(
                     analisis = analisis,
                     accionDetalle = accionDetalleMeta,
-                    onAportar = { viewModel.abrirMovimientoMeta(analisis, TipoMovimientoMeta.APORTAR) },
-                    onRetirar = { viewModel.abrirMovimientoMeta(analisis, TipoMovimientoMeta.RETIRAR) },
-                    onEditar = { viewModel.abrirEditarMeta(analisis.meta) },
-                    onAlternarArchivar = { viewModel.alternarArchivarMeta(analisis.meta) },
-                    onEliminar = { viewModel.pedirEliminarMeta(analisis.meta) },
-                    onCerrar = viewModel::cerrarDetalleMeta,
+                    onAportar = { ahorro.abrirMovimientoMeta(analisis, TipoMovimientoMeta.APORTAR) },
+                    onRetirar = { ahorro.abrirMovimientoMeta(analisis, TipoMovimientoMeta.RETIRAR) },
+                    onEditar = { ahorro.abrirEditarMeta(analisis.meta) },
+                    onAlternarArchivar = { ahorro.alternarArchivarMeta(analisis.meta) },
+                    onEliminar = { ahorro.pedirEliminarMeta(analisis.meta) },
+                    onCerrar = ahorro::cerrarDetalleMeta,
                     aportes = aportesDetalle,
                 )
             }
@@ -305,8 +321,8 @@ fun PantallaMetas(
     metaPorEliminar?.let { actual ->
         DialogoConfirmarEliminarMeta(
             eliminacion = actual,
-            onConfirmar = viewModel::confirmarEliminarMeta,
-            onCancelar = viewModel::cancelarEliminarMeta,
+            onConfirmar = ahorro::confirmarEliminarMeta,
+            onCancelar = ahorro::cancelarEliminarMeta,
         )
     }
 }
@@ -426,7 +442,7 @@ private fun TarjetaResumenTopes(
                         },
                     )
                     Text(
-                        text = stringResource(R.string.metas_topes_de_limite, resumen.totalLimite.formatear()),
+                        text = stringResource(R.string.metas_topes_de_limite, resumen.totalLimite.enPantalla()),
                         style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(bottom = 3.dp),
@@ -447,17 +463,17 @@ private fun TarjetaResumenTopes(
             val textoResumen = when {
                 resumen.totalExcedente.esPositivo -> stringResource(
                     R.string.metas_topes_excedido_por,
-                    resumen.totalExcedente.formatear(),
+                    resumen.totalExcedente.enPantalla(),
                 )
                 !resumen.totalRestante.esPositivo -> stringResource(R.string.metas_topes_sin_margen)
                 resumen.diasRestantes == 0 -> stringResource(
                     R.string.metas_topes_restante_ultimo_dia,
-                    resumen.totalRestante.formatear(),
+                    resumen.totalRestante.enPantalla(),
                 )
                 else -> pluralStringResource(
                     R.plurals.metas_topes_restante_dias,
                     resumen.diasRestantes,
-                    resumen.totalRestante.formatear(),
+                    resumen.totalRestante.enPantalla(),
                     resumen.diasRestantes,
                 )
             }
@@ -494,7 +510,7 @@ private fun TarjetaResumenTopes(
             // Lo que ningún tope vigila: ayuda a decidir si falta uno.
             if (resumen.gastadoSinTope.esPositivo) {
                 Text(
-                    text = stringResource(R.string.metas_fuera_de_topes, resumen.gastadoSinTope.formatear()),
+                    text = stringResource(R.string.metas_fuera_de_topes, resumen.gastadoSinTope.enPantalla()),
                     style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -559,7 +575,7 @@ private fun TarjetaTopeCategoria(
                 itemVerticalAlignment = Alignment.Bottom,
             ) {
                 Text(
-                    text = analisis.gastadoMesActual.formatear(),
+                    text = analisis.gastadoMesActual.enPantalla(),
                     style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
                     color = if (analisis.ritmo == EstadoRitmoTope.EXCEDIDO) {
                         MaterialTheme.colorScheme.error
@@ -568,7 +584,7 @@ private fun TarjetaTopeCategoria(
                     },
                 )
                 Text(
-                    text = stringResource(R.string.metas_topes_de_limite, analisis.tope.limiteMensual.formatear()),
+                    text = stringResource(R.string.metas_topes_de_limite, analisis.tope.limiteMensual.enPantalla()),
                     style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -707,12 +723,12 @@ internal fun InsigniaRitmoTope(ritmo: EstadoRitmoTope) {
 internal fun textoEstadoTope(analisis: AnalisisTope): String = when {
     analisis.excedente.esPositivo -> stringResource(
         R.string.metas_topes_excedido_por,
-        analisis.excedente.formatear(),
+        analisis.excedente.enPantalla(),
     )
     !analisis.restante.esPositivo -> stringResource(R.string.metas_topes_sin_margen)
     else -> stringResource(
         R.string.metas_topes_restante_por_dia,
-        analisis.restante.formatear(),
-        analisis.disponiblePorDiaRestante.formatear(),
+        analisis.restante.enPantalla(),
+        analisis.disponiblePorDiaRestante.enPantalla(),
     )
 }

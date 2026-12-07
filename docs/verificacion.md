@@ -19,28 +19,14 @@ Contraprueba de la guardia de pureza: crear
 `core/domain/src/commonMain/kotlin/Prueba.kt` con `internal fun p(): Any = java.math.BigDecimal.ONE`,
 correr el mismo comando y ver `Unresolved reference 'java'`. Borrar el archivo.
 
-## 2. Permisos por distribución (`privada` sin red, `nube` solo lo mínimo)
+## 2. Permisos
 
 ```bash
-./gradlew :app:assemblePrivadaRelease :app:assembleNubeDebug check
-~/Android/Sdk/build-tools/36.0.0/aapt2 dump permissions app/build/outputs/apk/privada/release/app-privada-release-unsigned.apk
-~/Android/Sdk/build-tools/36.0.0/aapt2 dump permissions app/build/outputs/apk/nube/debug/app-nube-debug.apk
+./gradlew :app:assembleDebug check
+~/Android/Sdk/build-tools/36.0.0/aapt2 dump permissions app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Esperado en `privadaRelease`, exactamente (paquete `io.github.joako601.finanzas`, sin `INTERNET`;
-`RECORD_AUDIO` es del dictado, que se procesa en el teléfono sin red):
-
-```
-package: io.github.joako601.finanzas
-uses-permission: name='android.permission.POST_NOTIFICATIONS'
-uses-permission: name='android.permission.RECEIVE_BOOT_COMPLETED'
-uses-permission: name='android.permission.RECORD_AUDIO'
-permission: io.github.joako601.finanzas.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
-uses-permission: name='io.github.joako601.finanzas.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
-```
-
-Esperado en `nubeDebug`, exactamente (paquete `io.github.joako601.finanzas.nube.debug`, solo
-`INTERNET`, `ACCESS_NETWORK_STATE` y `RECORD_AUDIO` adicionales, sin `READ_GSERVICES`;
+Esperado, exactamente (paquete `io.github.joako601.finanzas.nube.debug`, sin `READ_GSERVICES`;
 `RECORD_AUDIO` es del dictado, procesado en el teléfono):
 
 ```
@@ -59,7 +45,7 @@ reporte en `app/build/reportes/permisos/<variante>.txt`.
 
 Pendiente para la fase de auditoría: Exodus Privacy y MobSF sobre el APK firmado.
 
-## 2b. Aislamiento de dependencias entre `privada`, `core:*` y `:feature:nube` (D-020)
+## 2b. Aislamiento de dependencias entre `core:*` y `:feature:nube` (D-020)
 
 ```bash
 ./gradlew verificarDependencias
@@ -89,7 +75,7 @@ Sin teléfono, sirve el emulador. Si el AVD es de tipo Play Store y aparece como
 1. Compilar la versión anterior en un worktree (`git worktree add <dir> <commit>`) e
    instalarla.
 2. Capturar datos en ella (un gasto y una cuenta con saldo).
-3. Instalar la versión nueva encima con `adb install -r app-privada-debug.apk`.
+3. Instalar la versión nueva encima con `scripts/instalar-celular.sh`.
 4. Abrir: los movimientos y saldos deben ser los mismos, y la app no debe cerrarse.
 
 ## 4. Las dependencias no cambiaron
@@ -119,8 +105,8 @@ En el emulador (no hace falta esperar días: se mueve el reloj):
 export ANDROID_SERIAL=emulator-5554
 adb shell settings put global auto_time 0
 adb shell cmd alarm set-time <milisegundos un minuto antes del aviso>
-adb shell dumpsys alarm | grep -A2 io.github.joako601.finanzas.debug   # hora y ventana
-adb shell dumpsys notification --noredact | grep -A40 io.github.joako601.finanzas.debug
+adb shell dumpsys alarm | grep -A2 io.github.joako601.finanzas.nube.debug   # hora y ventana
+adb shell dumpsys notification --noredact | grep -A40 io.github.joako601.finanzas.nube.debug
 herramientas/medir-recordatorios.sh                                     # programado vs entregado
 adb reboot   # al volver, la alarma debe estar programada sin abrir la app
 adb shell settings put global auto_time 1
@@ -178,6 +164,7 @@ dos semanas. Pendiente: pruebas con `dumpsys deviceidle force-idle` y
 | 2026-11-26 | Análisis muestra el ícono elegido de una categoría propia (antes buscaba solo por nombre y caía en el genérico). Prueba nueva en `CalculadorAnalisisTest`; 70 pruebas de la app y lint en verde. Instalada con respaldo previo (`respaldo-nube-icono-analisis-20261126-095323`) | Computadora y Samsung Galaxy S24 FE | Base **idéntica**, sin cierres | Claude |
 | 2026-11-26 | Pestaña Mercado (fase 3, rama `feature/mercado`): 5.ª pestaña solo en nube con sesión o datos guardados; conversor offline con prueba nueva `ConversorLocalTest`; `check` y ensamblado de ambas distribuciones en verde. **Pendiente:** capturas en claro, oscuro y texto al 130 %, y revisar a 360 dp que las 5 etiquetas no se corten | Computadora (sin dispositivo) | — | Claude |
 | 2026-11-26 | Mercado en el libro (fase 4, rama `feature/mercado`): puente `fuenteDatosPublicos` por distribución; tarjeta, detalle, avisos y línea de tiempo usan días inhábiles con la elección del usuario; detalle compara deuda contra CETES 28; captura estima MSI con CETES. 3 pruebas nuevas en `TarjetasViewModelTest`; `check` y ensamblado de ambas distribuciones en verde. **Pendiente:** capturas en claro, oscuro y texto al 130 % con datos de Mercado | Computadora (sin dispositivo) | — | Claude |
+| 2026-12-01 | Una sola distribución y refactor (rama `refactor/solo-nube`, D-026): sin flavors, JSON con kotlinx-serialization, imágenes con Coil, ViewModels divididos y correcciones de la revisión. `check` + `assembleRelease` con 438 pruebas JVM/JS en verde. Instalado encima con `instalar-celular.sh`: base idéntica (respaldo `respaldo-refactor-solo-nube-20261201-093924`), abre sin errores en logcat; `connectedPruebasAndroidTest` 8/8. **Pendiente:** revisión visual de captura, Análisis, Metas, Categorías y Mercado | Samsung Galaxy S24 FE | 8/8 | Claude |
 
 Hallazgos abiertos de la revisión de la v8 en el S24 FE (2026-11-19):
 - ~~El disponible decía −$3,128.50 y el texto "Hoy te faltan $1,128.50"~~: el texto
@@ -211,3 +198,7 @@ Instalada `1.0.0-nube-debug` en el S24 FE. Respaldo previo en
 `evidencia/privado/respaldo-nube-mercado-f6-20261126-213537` (10 tablas); base idéntica tras
 instalar. Sin pruebas instrumentadas ni capturas. Con el catálogo de ejemplo el comparador no
 aparece (solo compara tarjetas verificadas).
+| 2026-12-02 | Captura automática desde los avisos del banco (D-027): base versión 8 con `aviso_pendiente`, servicio de lectura, tarjeta en Inicio y sección en Perfil → Avisos | S24 FE | `check` en verde; 12 pruebas del lector y 28 del ViewModel en la JVM; `:core:data` 49/49 en el teléfono (migración 7→8 incluida); instalada encima con respaldo, integridad ok y las 10 tablas con las mismas filas; sin crash. Pendiente: el autor concede el acceso y prueba con una compra real de Nu | Claude |
+| 2026-12-02 | Modo discreto en todas las pestañas, doble toque en el disponible, desbloqueo con `BiometricPrompt` sobre el splash (Android 8 sigue con `KeyguardManager`) y Atrás predictivo (D-028) | S24 FE | `check` + `assembleRelease` + `assembleDebug` en verde (2 pruebas nuevas de autenticadores). Revisión por subagente: 2 bloqueantes (candado sin salida si la app se iba al fondo antes de pedir la huella; cierre en Android 8 por el tema) y montos visibles en hojas de Metas, corregidos. En el teléfono: BASE IDÉNTICA, sin cierres al abrir, `USE_BIOMETRIC`/`USE_FINGERPRINT` concedidos, `:core:data` 50/50 y pantalla 8/8. **Pendiente a mano:** ver la hoja encima del logo, la respiración, el doble toque y el Atrás predictivo | Claude, subagente e instalador |
+| 2026-12-02 | Tanda 4.2: selector Seda movido a `:feature:nube` y usado en Mercado, Alertas y fijos; encabezado `TopAppBar` y 480 dp en las 5 pestañas; botón deshabilitado `surfaceVariant`/`onSurface` (15.5:1 claro, 12.8:1 oscuro); UID a Acerca de; 8 formularios a `HojaFormulario`; bienvenida a pantalla completa con Disponible real y chips de fijos (1 prueba nueva) | Computadora de desarrollo (sin dispositivo) | `check` y `compilePruebasAndroidTestKotlin` en verde; `RecurrentesViewModelTest` 8/8. Revisión de un subagente: sin bloqueantes, 5 menores corregidos. **Pendiente en el S24 FE:** capturas claro/oscuro/130 %, TalkBack y color de íconos de la status bar en la bienvenida | Claude y subagente |
+| 2026-12-02 | Tanda 4.2 instalada como actualización (`1.0.0-debug`, `.nube.debug`) | Samsung Galaxy S24 FE | Respaldo `evidencia/privado/respaldo-tanda42-20261202-121836`; base **idéntica**; 0 cierres. AccesibilidadTest 5/5, CarruselTarjetasTest 3/3 y 58/58 de base (migración, repositorios, respaldo). Capturas no posibles: `FLAG_SECURE` activo por la preferencia de privacidad. Pendiente: revisión visual del autor | Claude (instalador) |
