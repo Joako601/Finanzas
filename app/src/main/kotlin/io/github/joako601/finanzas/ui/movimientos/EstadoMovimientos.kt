@@ -61,6 +61,8 @@ data class EstadoMovimientos(
     val archivadas: List<SaldoCuenta> = emptyList(),
     /** Saldo de cada cuenta; en una tarjeta es negativo cuando se debe. */
     val saldos: Map<CuentaId, Dinero> = emptyMap(),
+    /** Línea de crédito de cada tarjeta, para no gastar más de lo disponible. */
+    val lineas: Map<CuentaId, Dinero> = emptyMap(),
     /** Categorías de gasto e ingreso archivadas, para reactivarlas desde Perfil. */
     val categoriasArchivadas: List<Cuenta> = emptyList(),
 )
@@ -149,7 +151,7 @@ fun avisoTope(captura: Captura, topes: List<TopeCategoria>, dias: List<DiaDeMovi
     if (captura.clase != ClaseRegistro.GASTO) return null
     val categoriaId = captura.categoriaId ?: return null
     val tope = topes.firstOrNull { it.categoriaId == categoriaId } ?: return null
-    val monto = Dinero.parsear(captura.montoTexto)?.takeIf { it.esPositivo } ?: return null
+    val monto = Dinero.parsear(montoCalculado(captura.montoTexto))?.takeIf { it.esPositivo } ?: return null
     val fecha = captura.fecha
     val gastado = dias.asSequence()
         .filter { it.fecha.year == fecha.year && it.fecha.month == fecha.month }
@@ -189,6 +191,8 @@ data class Captura(
     val fecha: LocalDate,
     val nota: String = "",
     val errores: Set<ErrorRegistro> = emptySet(),
+    /** Lo que alcanza en la cuenta elegida; solo viene con [ErrorRegistro.SIN_FONDOS]. */
+    val disponible: Dinero? = null,
     val errorAlGuardar: Boolean = false,
     val guardando: Boolean = false,
     /** Movimiento que se está editando; `null` al capturar uno nuevo. */
@@ -209,6 +213,8 @@ data class Transferencia(
     val fecha: LocalDate,
     val nota: String = "",
     val errores: Set<ErrorRegistro> = emptySet(),
+    /** Lo que alcanza en la cuenta de origen; solo viene con [ErrorRegistro.SIN_FONDOS]. */
+    val disponible: Dinero? = null,
     val errorAlGuardar: Boolean = false,
     val guardando: Boolean = false,
     val editando: MovimientoId? = null,

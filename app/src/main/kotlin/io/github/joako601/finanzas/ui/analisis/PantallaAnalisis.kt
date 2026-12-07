@@ -75,6 +75,7 @@ import io.github.joako601.finanzas.core.domain.disponible.EventoFuturo
 import io.github.joako601.finanzas.core.domain.disponible.LineaDeTiempo
 import io.github.joako601.finanzas.core.domain.disponible.TipoEvento
 import io.github.joako601.finanzas.core.domain.libro.CuentaId
+import io.github.joako601.finanzas.core.domain.libro.MovimientoId
 import io.github.joako601.finanzas.ui.componentes.IconoEnCirculo
 import io.github.joako601.finanzas.nube.componentes.SelectorSegmentadoSeda
 import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas
@@ -106,6 +107,7 @@ fun PantallaAnalisis(
     margenInferiorExtra: Dp = 0.dp,
     onTocarCategoria: (CuentaId) -> Unit = {},
     onAlternarMontos: () -> Unit = {},
+    onEditarMovimiento: (MovimientoId) -> Unit = {},
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     val estadoTarjetas by tarjetasViewModel.estado.collectAsStateWithLifecycle()
@@ -123,6 +125,7 @@ fun PantallaAnalisis(
         onTocarCategoria = onTocarCategoria,
         onMoverMes = viewModel::moverMes,
         onAlternarMontos = onAlternarMontos,
+        onEditarMovimiento = onEditarMovimiento,
     )
 
     if (verLineaDeTiempo) {
@@ -199,6 +202,7 @@ fun ContenidoAnalisis(
     onTocarCategoria: (CuentaId) -> Unit = {},
     onMoverMes: (Int) -> Unit = {},
     onAlternarMontos: () -> Unit = {},
+    onEditarMovimiento: (MovimientoId) -> Unit = {},
 ) {
     var periodoSeleccionado by rememberSaveable { mutableStateOf(PeriodoAnalisis.MES) }
     // Categoría cuyos movimientos se ven en la hoja; null = cerrada.
@@ -308,6 +312,10 @@ fun ContenidoAnalisis(
                 categoriaAbierta = null
                 onTocarCategoria(id)
             },
+            onTocarMovimiento = { id ->
+                categoriaAbierta = null
+                onEditarMovimiento(id)
+            },
             onCerrar = { categoriaAbierta = null },
         )
     }
@@ -323,6 +331,7 @@ private fun HojaMovimientosCategoria(
     categoria: GastoCategoria,
     gastos: List<MovimientoResumido>,
     onVerTope: ((CuentaId) -> Unit),
+    onTocarMovimiento: (MovimientoId) -> Unit,
     onCerrar: () -> Unit,
 ) {
     val propios = remember(categoria, gastos) {
@@ -347,7 +356,7 @@ private fun HojaMovimientosCategoria(
             TarjetaFinanzas(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                 propios.forEachIndexed { indice, movimiento ->
                     if (indice > 0) HorizontalDivider(Modifier.padding(start = 72.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                    FilaMovimiento(movimiento, onClick = null)
+                    FilaMovimiento(movimiento, onClick = movimiento.movimiento.id?.let { id -> { onTocarMovimiento(id) } })
                 }
             }
             categoria.categoriaId?.let { id ->

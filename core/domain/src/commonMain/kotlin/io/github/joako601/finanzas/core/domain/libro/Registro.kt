@@ -1,6 +1,7 @@
 package io.github.joako601.finanzas.core.domain.libro
 
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
+import io.github.joako601.finanzas.core.domain.dinero.sumar
 import kotlinx.datetime.LocalDate
 
 /** Lo que el usuario elige en la pantalla de captura. */
@@ -32,11 +33,15 @@ public enum class ErrorRegistro {
 
     /** Transferencia de una cuenta a ella misma. */
     MISMA_CUENTA,
+
+    /** El monto deja en negativo una cuenta de dinero o pasa la línea de la tarjeta. */
+    SIN_FONDOS,
 }
 
 public sealed interface ResultadoRegistro {
     public data class Valido(val movimiento: Movimiento) : ResultadoRegistro
-    public data class Invalido(val errores: Set<ErrorRegistro>) : ResultadoRegistro
+    /** [disponible] solo viene con [ErrorRegistro.SIN_FONDOS], para decir cuánto alcanza. */
+    public data class Invalido(val errores: Set<ErrorRegistro>, val disponible: Dinero? = null) : ResultadoRegistro
 }
 
 /**
@@ -183,6 +188,7 @@ public object Registro {
         fecha: LocalDate,
         nota: String,
         meses: Int? = null,
+        disponible: Dinero? = null,
     ): ResultadoRegistro {
         val errores = mutableSetOf<ErrorRegistro>()
         val monto = montoCapturado(montoTexto, errores)
@@ -199,6 +205,7 @@ public object Registro {
         }
 
         if (errores.isNotEmpty()) return ResultadoRegistro.Invalido(errores)
+        if (clase == ClaseRegistro.GASTO) sinFondos(monto!!, disponible)?.let { return it }
 
         // Aquí ninguno es null: cualquier null habría agregado un error arriba.
         val movimiento = when (clase) {
@@ -217,6 +224,7 @@ public object Registro {
         hacia: Cuenta?,
         fecha: LocalDate,
         nota: String,
+        disponible: Dinero? = null,
     ): ResultadoRegistro {
         val errores = mutableSetOf<ErrorRegistro>()
         val monto = montoCapturado(montoTexto, errores)
@@ -226,8 +234,28 @@ public object Registro {
         if (nota.trim().length > Movimiento.LARGO_MAXIMO_DESCRIPCION) errores += ErrorRegistro.NOTA_DEMASIADO_LARGA
 
         if (errores.isNotEmpty()) return ResultadoRegistro.Invalido(errores)
+        sinFondos(monto!!, disponible)?.let { return it }
         return ResultadoRegistro.Valido(transferencia(fecha, monto!!, desde!!, hacia!!, nota))
     }
+
+    /**
+     * Cuánto se puede sacar de [cuenta]: su saldo si es de dinero, o la línea menos la deuda
+     * si es tarjeta ([saldo] negativo = deuda). Null = sin límite (tarjeta sin línea, categoría).
+     * Al editar, [anterior] devuelve lo que ese movimiento ya sacaba de esta misma cuenta.
+     */
+    public fun disponibleEn(cuenta: Cuenta, saldo: Dinero, linea: Dinero?, anterior: Movimiento? = null): Dinero? {
+        val limite = when (cuenta.tipo) {
+            TipoCuenta.ACTIVO -> saldo
+            TipoCuenta.PASIVO -> (linea ?: return null) + saldo
+            else -> return null
+        }
+        val yaSacado = -(anterior?.asientos.orEmpty().filter { it.cuenta == cuenta.id }.map { it.monto }.sumar())
+        // Nunca menos de lo que el movimiento editado ya sacaba: editar sin empeorar una cuenta en negativo se permite.
+        return maxOf(limite + yaSacado, yaSacado, Dinero.CERO)
+    }
+
+    private fun sinFondos(monto: Dinero, disponible: Dinero?): ResultadoRegistro.Invalido? =
+        if (disponible != null && monto > disponible) ResultadoRegistro.Invalido(setOf(ErrorRegistro.SIN_FONDOS), disponible) else null
 
     /** El monto escrito, o null con su error agregado a [errores]. */
     private fun montoCapturado(texto: String, errores: MutableSet<ErrorRegistro>): Dinero? {

@@ -27,6 +27,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -53,7 +54,10 @@ class MovimientosViewModelTest {
     private val gimnasio = Cuenta(CuentaId(5), "Gimnasio", TipoCuenta.GASTO, archivada = true)
     private val nu = Cuenta(CuentaId(6), "Nu", TipoCuenta.PASIVO)
 
-    private val libro = LibroEnMemoria(listOf(efectivo, debito, super_, comida, gimnasio, nu))
+    private val libro = LibroEnMemoria(
+        listOf(efectivo, debito, super_, comida, gimnasio, nu),
+        fondos = mapOf(efectivo.id to Dinero.pesos(10_000), debito.id to Dinero.pesos(10_000)),
+    )
     private val palabras = PalabrasDictado.EnMemoria()
 
     @Before
@@ -63,8 +67,10 @@ class MovimientosViewModelTest {
     fun despues() = Dispatchers.resetMain()
 
     /** Suscribe el estado como lo haría la pantalla y espera a que cargue. */
-    private suspend fun kotlinx.coroutines.test.TestScope.viewModel(): MovimientosViewModel {
-        val vm = MovimientosViewModel(libro, ServicioLibro(libro), fechaDeHoy = { hoy }, palabrasDictado = palabras)
+    private suspend fun kotlinx.coroutines.test.TestScope.viewModel(lineas: Map<CuentaId, Dinero> = emptyMap()): MovimientosViewModel {
+        val vm = MovimientosViewModel(
+            libro, ServicioLibro(libro), fechaDeHoy = { hoy }, palabrasDictado = palabras, lineasDeCredito = flowOf(lineas),
+        )
         backgroundScope.launch { vm.estado.collect {} }
         vm.estado.first { !it.cargando }
         return vm
@@ -105,6 +111,63 @@ class MovimientosViewModelTest {
         val unico = libro.movimientos.value.single()
         assertEquals(id, unico.id)
         assertEquals(Dinero(8_550), saldosPorCuenta(listOf(unico))[comida.id])
+    }
+
+    @Test
+    fun gastar_mas_que_el_saldo_marca_el_monto_y_no_guarda() = runTest {
+        val vm = viewModel()
+        vm.abrirCaptura()
+        vm.elegirCuenta(efectivo.id)
+        vm.elegirCategoria(super_.id)
+
+        vm.cambiarMonto("10000.01")
+        vm.guardarCaptura()
+
+        assertEquals(setOf(ErrorRegistro.SIN_FONDOS), vm.captura.value!!.errores)
+        assertEquals(Dinero.pesos(10_000), vm.captura.value!!.disponible)
+        assertTrue(libro.movimientos.value.isEmpty())
+
+        vm.cambiarMonto("10000")
+        assertTrue("el error se quita al corregir", vm.captura.value!!.errores.isEmpty())
+        vm.guardarCaptura()
+        assertNull(vm.captura.value)
+    }
+
+    @Test
+    fun editar_un_gasto_a_otra_cuenta_valida_contra_la_nueva() = runTest {
+        // Efectivo quedó en $2,000 por este gasto de $8,000; débito quedó en $9,000.
+        val id = libro.registrar(Registro.gasto(hoy, Dinero.pesos(8_000), efectivo, super_))
+        libro.registrar(Registro.gasto(hoy, Dinero.pesos(1_000), debito, super_))
+        val vm = viewModel()
+        vm.abrirEdicion(resumenDe(vm, id))
+
+        // En efectivo cabría (2,000 + los 8,000 que ya había sacado), en débito no.
+        vm.cambiarMonto("9500")
+        vm.elegirCuenta(debito.id)
+        vm.guardarCaptura()
+        assertEquals(setOf(ErrorRegistro.SIN_FONDOS), vm.captura.value!!.errores)
+        assertEquals(Dinero.pesos(9_000), vm.captura.value!!.disponible)
+
+        vm.elegirCuenta(efectivo.id)
+        vm.guardarCaptura()
+        assertNull(vm.captura.value)
+    }
+
+    @Test
+    fun gastar_con_tarjeta_sobre_su_linea_no_guarda() = runTest {
+        libro.registrar(Registro.gasto(hoy, Dinero.pesos(4_800), nu, super_))
+        val vm = viewModel(lineas = mapOf(nu.id to Dinero.pesos(5_000)))
+        vm.abrirCaptura()
+        vm.elegirCuenta(nu.id)
+        vm.elegirCategoria(super_.id)
+
+        vm.cambiarMonto("300")
+        vm.elegirMeses(3)
+        vm.guardarCaptura()
+
+        assertEquals(setOf(ErrorRegistro.SIN_FONDOS), vm.captura.value!!.errores)
+        assertEquals(Dinero.pesos(200), vm.captura.value!!.disponible)
+        assertEquals(1, libro.movimientos.value.size)
     }
 
     @Test
@@ -250,6 +313,90 @@ class MovimientosViewModelTest {
         assertEquals(setOf(ErrorRegistro.MONTO_VACIO), vm.captura.value!!.errores)
 
         assertFalse(vm.aplicarDictado("hola"))
+    }
+
+    @Test
+    fun dictar_conserva_la_nota_ayer_y_el_plazo() = runTest {
+        val vm = viewModel()
+        vm.abrirCaptura()
+        vm.cambiarNota("se queda si no se dicta otra")
+        assertTrue(vm.aplicarDictado("ayer gasté 6000 en tacos el califa con la tarjeta a 6 meses"))
+        val c = vm.captura.value!!
+        assertEquals("6000", c.montoTexto)
+        assertEquals(comida.id, c.categoriaId)
+        assertEquals(nu.id, c.cuentaId)
+        assertEquals(6, c.meses)
+        assertEquals(LocalDate(2026, 11, 18), c.fecha)
+        assertEquals("Tacos el califa", c.nota)
+
+        vm.abrirCaptura()
+        vm.cambiarNota("despensa")
+        vm.aplicarDictado("gasté 150 en comida")
+        assertEquals("despensa", vm.captura.value!!.nota)
+        assertEquals(hoy, vm.captura.value!!.fecha)
+    }
+
+    @Test
+    fun una_cuenta_en_el_monto_guarda_su_resultado() = runTest {
+        val vm = viewModel()
+        vm.abrirCaptura()
+        vm.cambiarMonto("940 ÷ 4")
+        assertEquals("940÷4", vm.captura.value!!.montoTexto)
+        vm.elegirCategoria(comida.id)
+        vm.guardarCaptura()
+        assertEquals(Dinero.pesos(235), saldosPorCuenta(libro.movimientos.value)[comida.id])
+
+        vm.abrirCaptura()
+        vm.cambiarMonto("100−200")
+        vm.elegirCategoria(comida.id)
+        vm.guardarCaptura()
+        assertEquals(setOf(ErrorRegistro.MONTO_INVALIDO), vm.captura.value!!.errores)
+    }
+
+    @Test
+    fun repetir_hoy_abre_una_captura_nueva_igual() = runTest {
+        val id = libro.registrar(Registro.gasto(LocalDate(2026, 11, 2), Dinero.pesos(6000), nu, super_, "tele").copy(meses = 6))
+        val vm = viewModel()
+        vm.abrirEdicion(resumenDe(vm, id))
+
+        vm.repetirHoy()
+        vm.guardarCaptura()
+
+        val nuevo = libro.movimientos.value.single { it.id != id }
+        assertEquals(hoy, nuevo.fecha)
+        assertEquals("tele", nuevo.descripcion)
+        assertEquals(6, nuevo.meses)
+        assertEquals(Dinero.pesos(6000), saldosPorCuenta(listOf(nuevo))[super_.id])
+        assertEquals(LocalDate(2026, 11, 2), libro.movimientos.value.single { it.id == id }.fecha)
+    }
+
+    @Test
+    fun repetir_hoy_una_transferencia() = runTest {
+        val id = libro.registrar(Registro.transferencia(LocalDate(2026, 11, 2), Dinero.pesos(500), debito, efectivo, "cajero"))
+        val vm = viewModel()
+        vm.abrirEdicion(resumenDe(vm, id))
+
+        vm.repetirTransferenciaHoy()
+        vm.guardarTransferencia()
+
+        assertEquals(2, libro.movimientos.value.size)
+        assertEquals(hoy, libro.movimientos.value.single { it.id != id }.fecha)
+    }
+
+    @Test
+    fun eliminar_avisa_y_deshacer_lo_restaura_completo() = runTest {
+        val id = libro.registrar(Registro.gasto(hoy, Dinero.pesos(6000), nu, super_, "tele").copy(meses = 6))
+        val original = libro.movimientos.value.single()
+        val vm = viewModel()
+
+        vm.eliminar(original)
+        val eliminado = vm.eliminados.first()
+        assertTrue(libro.movimientos.value.isEmpty())
+
+        assertTrue(vm.restaurar(eliminado).await())
+        val restaurado = libro.movimientos.value.single()
+        assertEquals(original.copy(id = restaurado.id), restaurado)
+        assertTrue(restaurado.id != id)
     }
 
     @Test
@@ -458,7 +605,7 @@ class MovimientosViewModelTest {
         libro.fallarAlEliminar = true
         val vm = viewModel()
 
-        vm.eliminar(id)
+        vm.eliminar(libro.observarMovimientos().first().single { it.id == id })
 
         assertEquals(true, vm.errorAlEliminar.value)
         assertEquals(1, libro.observarMovimientos().first().size)
@@ -466,6 +613,7 @@ class MovimientosViewModelTest {
 
     @Test
     fun editar_cuenta_con_saldo_negativo_conserva_el_signo_y_permite_ajustarlo() = runTest {
+        libro.fondos = emptyMap()
         libro.registrar(Registro.gasto(hoy, Dinero.pesos(50), efectivo, super_))
         val vm = viewModel()
         vm.abrirEditarCuenta(SaldoCuenta(efectivo, -Dinero.pesos(50)))
@@ -545,7 +693,8 @@ class MovimientosViewModelTest {
 }
 
 /** Libro en memoria con registrar, actualizar y eliminar reales, para probar el ViewModel. */
-private class LibroEnMemoria(cuentas: List<Cuenta>) : RepositorioLibro {
+/** [fondos] es dinero que ya había en las cuentas, fuera de [movimientos], para poder gastar. */
+private class LibroEnMemoria(cuentas: List<Cuenta>, var fondos: Map<CuentaId, Dinero> = emptyMap()) : RepositorioLibro {
     private val cuentas = MutableStateFlow(cuentas)
     private val capital = Cuenta(CuentaId(99), "Saldos iniciales", TipoCuenta.CAPITAL)
     val movimientos = MutableStateFlow(emptyList<Movimiento>())
@@ -557,7 +706,10 @@ private class LibroEnMemoria(cuentas: List<Cuenta>) : RepositorioLibro {
     fun cuentasActuales(): List<Cuenta> = cuentas.value
 
     override fun observarCuentas(): Flow<List<Cuenta>> = cuentas
-    override fun observarSaldos(): Flow<Map<CuentaId, Dinero>> = movimientos.map { saldosPorCuenta(it) }
+    override fun observarSaldos(): Flow<Map<CuentaId, Dinero>> = movimientos.map { m ->
+        val saldos = saldosPorCuenta(m)
+        (saldos.keys + fondos.keys).associateWith { (saldos[it] ?: Dinero.CERO) + (fondos[it] ?: Dinero.CERO) }
+    }
     override fun observarMovimientos(): Flow<List<Movimiento>> = movimientos
     override suspend fun registrar(movimiento: Movimiento): MovimientoId {
         val id = MovimientoId(siguiente++)

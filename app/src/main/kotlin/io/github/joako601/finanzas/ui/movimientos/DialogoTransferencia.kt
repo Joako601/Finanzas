@@ -29,13 +29,15 @@ class AccionesTransferencia(
     val editar: (Transferencia.() -> Transferencia) -> Unit,
     val guardar: () -> Unit,
     val eliminar: (() -> Unit)?,
+    /** Solo al editar: abre una transferencia nueva igual, fechada hoy. */
+    val repetirHoy: (() -> Unit)? = null,
     val cerrar: () -> Unit,
 )
 
 /** Pasar dinero entre efectivo y débito: retirar del cajero, mover a otra cuenta. */
 @Composable
 fun DialogoTransferencia(transferencia: Transferencia, cuentas: List<Cuenta>, acciones: AccionesTransferencia) {
-    val erroresMonto = setOf(ErrorRegistro.MONTO_VACIO, ErrorRegistro.MONTO_INVALIDO, ErrorRegistro.MONTO_CERO)
+    val erroresMonto = setOf(ErrorRegistro.MONTO_VACIO, ErrorRegistro.MONTO_INVALIDO, ErrorRegistro.MONTO_CERO, ErrorRegistro.SIN_FONDOS)
     HojaFormulario(
         titulo = stringResource(if (transferencia.editando == null) R.string.transferencia else R.string.editar_transferencia),
         textoAccion = stringResource(R.string.guardar),
@@ -48,7 +50,7 @@ fun DialogoTransferencia(transferencia: Transferencia, cuentas: List<Cuenta>, ac
             onCambio = { v -> acciones.editar { copy(montoTexto = v) } },
             etiqueta = stringResource(R.string.monto),
             prefijo = "$",
-            error = transferencia.errores.firstOrNull { it in erroresMonto }?.let { textoError(it) },
+            error = transferencia.errores.firstOrNull { it in erroresMonto }?.let { textoError(it, transferencia.disponible) },
             teclado = TECLADO_MONTO.copy(imeAction = ImeAction.Done),
         )
         ElegirCuenta(
@@ -84,6 +86,9 @@ fun DialogoTransferencia(transferencia: Transferencia, cuentas: List<Cuenta>, ac
                 enabled = !transferencia.guardando,
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
             ) { Text(stringResource(R.string.eliminar)) }
+        }
+        acciones.repetirHoy?.let { repetir ->
+            TextButton(onClick = repetir, enabled = !transferencia.guardando) { Text(stringResource(R.string.repetir_hoy)) }
         }
     }
 }

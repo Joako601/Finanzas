@@ -14,6 +14,20 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.joako601.finanzas.R
+import io.github.joako601.finanzas.ui.movimientos.MovimientosViewModel
+import io.github.joako601.finanzas.ui.recurrentes.RecurrentesViewModel
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -90,6 +104,34 @@ fun ContenedorPrincipal(
         pestanaActual = PestanaPrincipal.INICIO
     }
 
+    // "Deshacer" tras eliminar un movimiento u omitir un pago fijo, en cualquier pestaña.
+    val movimientosViewModel: MovimientosViewModel = viewModel(factory = MovimientosViewModel.Fabrica)
+    val recurrentesViewModel: RecurrentesViewModel = viewModel(factory = RecurrentesViewModel.Fabrica)
+    val avisos = remember { SnackbarHostState() }
+    val textoEliminado = stringResource(R.string.movimiento_eliminado)
+    val textoOmitido = stringResource(R.string.pago_omitido)
+    val textoDeshacer = stringResource(R.string.deshacer)
+    val textoError = stringResource(R.string.error_al_guardar)
+    // collect y no collectLatest: si se borran dos seguidos, cada uno conserva su "Deshacer" (van en fila).
+    LaunchedEffect(Unit) {
+        launch {
+            movimientosViewModel.eliminados.collect { m ->
+                if (avisos.showSnackbar(textoEliminado, textoDeshacer, duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed &&
+                    !movimientosViewModel.restaurar(m).await()
+                ) {
+                    avisos.showSnackbar(textoError)
+                }
+            }
+        }
+        recurrentesViewModel.omitidos.collect { r ->
+            if (avisos.showSnackbar(textoOmitido, textoDeshacer, duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed &&
+                !recurrentesViewModel.deshacerOmitir(r).await()
+            ) {
+                avisos.showSnackbar(textoError)
+            }
+        }
+    }
+
     val sinAnimaciones = rememberAnimacionesDesactivadas()
     val desplazamientoPx = with(LocalDensity.current) { 18.dp.roundToPx() }
 
@@ -132,6 +174,10 @@ fun ContenedorPrincipal(
                             onTocarCategoria = {
                                 categoriaParaMetas = it
                                 pestanaActual = PestanaPrincipal.METAS
+                            },
+                            onEditarMovimiento = {
+                                movimientoParaEditar = it
+                                pestanaActual = PestanaPrincipal.INICIO
                             },
                         )
 
@@ -179,6 +225,20 @@ fun ContenedorPrincipal(
                         traversalIndex = 1f
                     },
             )
+
+            SnackbarHost(
+                avisos,
+                Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = AlturaBarraNavegacion),
+            ) { datos ->
+                // Tinta sobre papel: el tema no define los colores inverse* y saldrían los morados de Material.
+                Snackbar(
+                    datos,
+                    shape = MaterialTheme.shapes.medium,
+                    containerColor = MaterialTheme.colorScheme.onSurface,
+                    contentColor = MaterialTheme.colorScheme.surface,
+                    actionColor = MaterialTheme.colorScheme.surface,
+                )
+            }
         }
     }
 }

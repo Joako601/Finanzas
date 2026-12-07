@@ -27,10 +27,16 @@ import io.github.joako601.finanzas.core.domain.libro.totalEnCuentas
 import io.github.joako601.finanzas.ui.componentes.limpiarMonto
 import io.github.joako601.finanzas.ui.hoy
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
+import io.github.joako601.finanzas.core.domain.dinero.evaluarMonto
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import io.github.joako601.finanzas.core.domain.metas.TopeCategoria
 import io.github.joako601.finanzas.core.domain.voz.MovimientoDictado
 import io.github.joako601.finanzas.core.domain.voz.interpretarMovimiento
@@ -66,6 +72,7 @@ class MovimientosViewModel(
     topes: Flow<List<TopeCategoria>> = flowOf(emptyList()),
     private val avisosBancarios: RepositorioAvisos? = null,
     private val cuentasPorBanco: CuentasPorBanco = CuentasPorBanco.EnMemoria(),
+    lineasDeCredito: Flow<Map<CuentaId, Dinero>> = flowOf(emptyMap()),
 ) : ViewModel() {
 
     /** Movimientos que sugirieron los avisos de los bancos, del más reciente al más viejo. */
@@ -104,7 +111,8 @@ class MovimientosViewModel(
         repositorio.observarCuentas(),
         repositorio.observarSaldos(),
         repositorio.observarMovimientos(),
-    ) { cuentas, saldos, movimientos ->
+        lineasDeCredito,
+    ) { cuentas, saldos, movimientos, lineas ->
         val porId = cuentas.associateBy { it.id }
         val activas = cuentas.filterNot { it.archivada }
         val dias = movimientos
@@ -125,6 +133,7 @@ class MovimientosViewModel(
                 .filter { it.archivada && it.tipo.esDeDinero }
                 .map { SaldoCuenta(it, saldos[it.id] ?: Dinero.CERO) },
             saldos = saldos,
+            lineas = lineas,
             categoriasArchivadas = cuentas.filter { it.archivada && (it.tipo == TipoCuenta.GASTO || it.tipo == TipoCuenta.INGRESO) },
         )
     }
@@ -254,6 +263,9 @@ class MovimientosViewModel(
         r.monto?.let { cambiarMonto(it.textoEditable()) }
         r.categoriaId?.let(::elegirCategoria)
         r.cuentaId?.let(::elegirCuenta)
+        r.meses?.let(::elegirMeses)
+        if (r.nota.isNotEmpty()) cambiarNota(r.nota)
+        if (r.ayer) cambiarFecha(fechaDeHoy().minus(1, DateTimeUnit.DAY))
         _captura.update { c ->
             c?.copy(
                 errores = buildSet {
@@ -345,8 +357,19 @@ class MovimientosViewModel(
         }
     }
 
+    /** Admite una cuenta simple ("940÷4"); se resuelve al validar. */
     fun cambiarMonto(texto: String) = editarCaptura {
-        it.copy(montoTexto = limpiarMonto(texto))
+        it.copy(montoTexto = limpiarExpresion(texto))
+    }
+
+    /** Al editar: cierra la edición y abre una captura nueva con lo mismo, fechada hoy. */
+    fun repetirHoy() = _captura.update {
+        it?.let { c ->
+            Captura(
+                clase = c.clase, montoTexto = c.montoTexto, cuentaId = c.cuentaId, categoriaId = c.categoriaId,
+                fecha = fechaDeHoy(), nota = c.nota, meses = c.meses,
+            )
+        }
     }
 
     fun elegirCategoria(id: CuentaId) = editarCaptura { it.copy(categoriaId = id) }
@@ -363,7 +386,7 @@ class MovimientosViewModel(
         val actual = _captura.value ?: return
         if (actual.guardando) return
         when (val resultado = validar(actual)) {
-            is ResultadoRegistro.Invalido -> _captura.value = actual.copy(errores = resultado.errores)
+            is ResultadoRegistro.Invalido -> _captura.value = actual.copy(errores = resultado.errores, disponible = resultado.disponible)
             is ResultadoRegistro.Valido -> {
                 _captura.value = actual.copy(errores = emptySet(), guardando = true, errorAlGuardar = false)
                 viewModelScope.launch {
@@ -400,8 +423,8 @@ class MovimientosViewModel(
                 if (nueva.errores.isEmpty()) {
                     nueva
                 } else {
-                    val resultado = validar(nueva)
-                    nueva.copy(errores = (resultado as? ResultadoRegistro.Invalido)?.errores.orEmpty())
+                    val resultado = validar(nueva) as? ResultadoRegistro.Invalido
+                    nueva.copy(errores = resultado?.errores.orEmpty(), disponible = resultado?.disponible)
                 }
             }
         }
@@ -418,15 +441,28 @@ class MovimientosViewModel(
                 .filter { captura.clase == ClaseRegistro.GASTO || it.tipo != TipoCuenta.PASIVO }
                 .forEach { put(it.id, it) }
         }
+        val cuenta = captura.cuentaId?.let(porId::get)
         return Registro.desdeCaptura(
             clase = captura.clase,
-            montoTexto = captura.montoTexto,
-            cuenta = captura.cuentaId?.let(porId::get),
+            montoTexto = montoCalculado(captura.montoTexto),
+            cuenta = cuenta,
             categoria = captura.categoriaId?.let(porId::get),
             fecha = captura.fecha,
             nota = captura.nota,
             meses = captura.meses,
+            disponible = disponible(cuenta, captura.editando),
         )
+    }
+
+    /**
+     * Lo que alcanza en [cuenta], devolviendo lo que ya sacaba el movimiento que se edita.
+     * shortcut: usa los saldos en memoria, no una transacción; basta con una sola persona usando la app.
+     */
+    private fun disponible(cuenta: Cuenta?, editando: MovimientoId?): Dinero? {
+        val e = estado.value
+        cuenta ?: return null
+        val anterior = editando?.let { id -> e.dias.firstNotNullOfOrNull { dia -> dia.movimientos.firstOrNull { it.movimiento.id == id } }?.movimiento }
+        return Registro.disponibleEn(cuenta, e.saldos[cuenta.id] ?: Dinero.CERO, e.lineas[cuenta.id], anterior)
     }
 
     // ---- Transferencia entre cuentas propias ----
@@ -437,6 +473,10 @@ class MovimientosViewModel(
         _transferencia.value = Transferencia(fecha = fechaDeHoy(), desdeId = cuentas.getOrNull(0), haciaId = cuentas.getOrNull(1))
     }
 
+    fun repetirTransferenciaHoy() = _transferencia.update {
+        it?.let { t -> Transferencia(montoTexto = t.montoTexto, desdeId = t.desdeId, haciaId = t.haciaId, fecha = fechaDeHoy(), nota = t.nota) }
+    }
+
     fun cerrarTransferencia() {
         _transferencia.value = null
     }
@@ -445,8 +485,13 @@ class MovimientosViewModel(
     fun editarTransferencia(cambio: Transferencia.() -> Transferencia) {
         _transferencia.update { actual ->
             actual?.cambio()?.let { nueva ->
-                val errores = if (nueva.errores.isEmpty()) emptySet() else validar(nueva).erroresO()
-                nueva.copy(montoTexto = limpiarMonto(nueva.montoTexto), errores = errores, errorAlGuardar = false)
+                val invalido = if (nueva.errores.isEmpty()) null else validar(nueva) as? ResultadoRegistro.Invalido
+                nueva.copy(
+                    montoTexto = limpiarMonto(nueva.montoTexto),
+                    errores = invalido?.errores.orEmpty(),
+                    disponible = invalido?.disponible,
+                    errorAlGuardar = false,
+                )
             }
         }
     }
@@ -455,7 +500,7 @@ class MovimientosViewModel(
         val actual = _transferencia.value ?: return
         if (actual.guardando) return
         when (val resultado = validar(actual)) {
-            is ResultadoRegistro.Invalido -> _transferencia.value = actual.copy(errores = resultado.errores)
+            is ResultadoRegistro.Invalido -> _transferencia.value = actual.copy(errores = resultado.errores, disponible = resultado.disponible)
             is ResultadoRegistro.Valido -> {
                 _transferencia.value = actual.copy(errores = emptySet(), guardando = true, errorAlGuardar = false)
                 viewModelScope.launch {
@@ -474,12 +519,15 @@ class MovimientosViewModel(
 
     private fun validar(transferencia: Transferencia): ResultadoRegistro {
         val porId = (estado.value.cuentasDeDinero.map { it.cuenta } + transferencia.archivadas).associateBy { it.id }
+        val desde = transferencia.desdeId?.let(porId::get)
+        // shortcut: solo se valida el origen; bajar una transferencia ya gastada en el destino lo deja en negativo. Validar ambos si molesta.
         return Registro.desdeTransferencia(
             montoTexto = transferencia.montoTexto,
-            desde = transferencia.desdeId?.let(porId::get),
+            desde = desde,
             hacia = transferencia.haciaId?.let(porId::get),
             fecha = transferencia.fecha,
             nota = transferencia.nota,
+            disponible = disponible(desde, transferencia.editando),
         )
     }
 
@@ -496,15 +544,35 @@ class MovimientosViewModel(
         _errorAlEliminar.value = false
     }
 
-    fun eliminar(id: MovimientoId) {
+    private val _eliminados = Channel<Movimiento>(Channel.BUFFERED)
+
+    /** Cada movimiento recién eliminado, para ofrecer "Deshacer". */
+    val eliminados: Flow<Movimiento> = _eliminados.receiveAsFlow()
+
+    fun eliminar(movimiento: Movimiento) {
+        val id = movimiento.id ?: return
         viewModelScope.launch {
             try {
                 repositorio.eliminar(id)
+                _eliminados.send(movimiento)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 _errorAlEliminar.value = true
             }
+        }
+    }
+
+    // shortcut: deshacer no revisa fondos; regresa el estado previo aunque la cuenta quede en negativo.
+    /** Vuelve a registrar un movimiento eliminado, completo; `false` si la base falló. */
+    fun restaurar(movimiento: Movimiento): Deferred<Boolean> = viewModelScope.async {
+        try {
+            repositorio.registrar(movimiento.copy(id = null))
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            false
         }
     }
 
@@ -631,13 +699,21 @@ class MovimientosViewModel(
                     topes = app.contenedor.repositorioMetas.observarTopes(),
                     avisosBancarios = app.contenedor.repositorioAvisos,
                     cuentasPorBanco = app.contenedor.preferenciasLectura,
+                    lineasDeCredito = app.contenedor.repositorioTarjetas.observarTarjetas()
+                        .map { tarjetas -> tarjetas.associate { it.id to it.lineaDeCredito } },
                 )
             }
         }
     }
 }
 
-private fun ResultadoRegistro.erroresO(): Set<ErrorRegistro> = (this as? ResultadoRegistro.Invalido)?.errores.orEmpty()
+
+/** Lo que admite el campo de monto: dígitos, separadores y operadores. */
+internal fun limpiarExpresion(texto: String): String = texto.filter { it.isDigit() || it in ".,+-−×÷*/" }.take(40)
+
+/** El resultado de una cuenta ("940÷4" → "235") si da más de cero; si no, el texto tal cual. */
+internal fun montoCalculado(texto: String): String =
+    evaluarMonto(texto)?.takeIf { it.esPositivo }?.textoEditable() ?: texto
 
 /** "1234.50", o "100" si no tiene centavos: lo que el usuario escribiría en el campo de monto. */
 internal fun Dinero.textoEditable(): String {

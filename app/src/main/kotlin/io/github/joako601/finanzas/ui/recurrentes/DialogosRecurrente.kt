@@ -145,7 +145,7 @@ fun DialogoRegistroRecurrente(
     acciones: AccionesRegistroRecurrente,
 ) {
     val recurrente = registro.resumen.recurrente
-    val erroresMonto = setOf(ErrorRegistro.MONTO_VACIO, ErrorRegistro.MONTO_INVALIDO, ErrorRegistro.MONTO_CERO)
+    val erroresMonto = setOf(ErrorRegistro.MONTO_VACIO, ErrorRegistro.MONTO_INVALIDO, ErrorRegistro.MONTO_CERO, ErrorRegistro.SIN_FONDOS)
 
     if (registro.confirmandoEliminar) {
         AlertDialog(
@@ -178,7 +178,7 @@ fun DialogoRegistroRecurrente(
             onCambio = { v -> acciones.editar { copy(monto = limpiarMonto(v)) } },
             etiqueta = stringResource(R.string.monto),
             prefijo = "$",
-            error = registro.errores.firstOrNull { it in erroresMonto }?.let { textoError(it) },
+            error = registro.errores.firstOrNull { it in erroresMonto }?.let { textoError(it, registro.disponible) },
             teclado = TECLADO_MONTO.copy(imeAction = ImeAction.Done),
         )
         Grupo(

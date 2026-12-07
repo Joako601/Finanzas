@@ -302,7 +302,12 @@ fun DialogoPagoTarjeta(
             onCambio = { v -> onEditar { copy(montoTexto = limpiarMonto(v)) } },
             etiqueta = stringResource(R.string.monto),
             prefijo = "$",
-            error = if (ErrorPago.MONTO_INVALIDO in pago.errores) stringResource(R.string.error_monto_pago) else null,
+            error = when {
+                ErrorPago.MONTO_INVALIDO in pago.errores -> stringResource(R.string.error_monto_pago)
+                ErrorPago.SIN_FONDOS in pago.errores && pago.disponible != null ->
+                    stringResource(R.string.error_sin_fondos_cuanto, pago.disponible.enPantalla())
+                else -> null
+            },
             teclado = TECLADO_MONTO,
         )
 
@@ -345,21 +350,6 @@ fun DialogoPagoTarjeta(
                     label = { Text(stringResource(R.string.chip_agregar_cuenta)) },
                 )
             }
-        }
-
-        // Aviso preventivo si el monto supera el saldo actual de la cuenta de débito/efectivo elegida
-        val cuentaElegida = opcionesDesde.firstOrNull { it.id == pago.desdeId }
-        val saldoElegida = cuentaElegida?.let { saldosCuentas[it.id] }
-        if (cuentaElegida != null && saldoElegida != null && montoActual != null && montoActual > saldoElegida) {
-            Text(
-                text = stringResource(
-                    R.string.pago_aviso_supera_saldo_cuenta,
-                    cuentaElegida.nombre,
-                    saldoElegida.formatear(),
-                ),
-                style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                color = TemaFinanzas.colores.aviso,
-            )
         }
 
         if (ErrorPago.SIN_CUENTA in pago.errores) {

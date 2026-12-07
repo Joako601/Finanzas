@@ -455,6 +455,7 @@ fun PantallaMovimientos(
                 cerrar = viewModel::cerrarCaptura,
                 agregarCuenta = viewModel::abrirNuevaCuenta,
                 eliminar = actual.editando?.let { id -> { pedirEliminar(id, estado, viewModel::cerrarCaptura) { porEliminar = it } } },
+                repetirHoy = viewModel::repetirHoy.takeIf { actual.editando != null },
             ),
         )
     }
@@ -468,6 +469,7 @@ fun PantallaMovimientos(
                 guardar = viewModel::guardarTransferencia,
                 eliminar = actual.editando?.let { id -> { pedirEliminar(id, estado, viewModel::cerrarTransferencia) { porEliminar = it } } },
                 cerrar = viewModel::cerrarTransferencia,
+                repetirHoy = viewModel::repetirTransferenciaHoy.takeIf { actual.editando != null },
             ),
         )
     }
@@ -582,7 +584,7 @@ fun PantallaMovimientos(
             },
             confirmButton = {
                 TextButton(onClick = {
-                    movimiento.movimiento.id?.let(viewModel::eliminar)
+                    viewModel.eliminar(movimiento.movimiento)
                     porEliminar = null
                 }) { Text(stringResource(R.string.eliminar)) }
             },

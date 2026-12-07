@@ -27,7 +27,12 @@ import io.github.joako601.finanzas.ui.diasDesde
 import io.github.joako601.finanzas.ui.hoy
 import io.github.joako601.finanzas.ui.movimientos.textoEditable
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -115,6 +120,8 @@ data class RegistroRecurrente(
     val fecha: LocalDate,
     val confirmandoEliminar: Boolean = false,
     val errores: Set<ErrorRegistro> = emptySet(),
+    /** Lo que alcanza en la cuenta elegida; solo viene con [ErrorRegistro.SIN_FONDOS]. */
+    val disponible: Dinero? = null,
     val errorAlGuardar: Boolean = false,
     val guardando: Boolean = false,
 )
@@ -321,12 +328,30 @@ class RecurrentesViewModel(
         val recurrente = actual.resumen.recurrente
         val cuenta = estado.value.cuentasPara(recurrente.clase).firstOrNull { it.id == actual.cuentaId }
         val resultado = servicio.registrar(recurrente, actual.monto, cuenta, actual.resumen.categoria, actual.fecha)
-        if (resultado is ResultadoRegistro.Invalido) actual.copy(errores = resultado.errores, guardando = false) else null
+        if (resultado is ResultadoRegistro.Invalido) actual.copy(errores = resultado.errores, disponible = resultado.disponible, guardando = false) else null
     }
+
+    private val _omitidos = Channel<Recurrente>(Channel.BUFFERED)
+
+    /** Cada pago fijo recién omitido, con su fecha previa, para ofrecer "Deshacer". */
+    val omitidos: Flow<Recurrente> = _omitidos.receiveAsFlow()
 
     fun omitir() = conRegistro { actual ->
         servicio.omitir(actual.resumen.recurrente)
+        _omitidos.send(actual.resumen.recurrente)
         null
+    }
+
+    /** `false` si la base falló. */
+    fun deshacerOmitir(recurrente: Recurrente): Deferred<Boolean> = viewModelScope.async {
+        try {
+            servicio.deshacerOmitir(recurrente)
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            false
+        }
     }
 
     fun eliminar() = conRegistro { actual ->

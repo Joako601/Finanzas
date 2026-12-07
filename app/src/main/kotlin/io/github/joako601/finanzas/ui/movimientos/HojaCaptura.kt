@@ -64,7 +64,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -118,6 +121,8 @@ class AccionesCaptura(
     val elegirMeses: (Int?) -> Unit = {},
     /** Llena la hoja con una frase dictada; `false` si no entendió nada. Sin él no hay micrófono. */
     val dictar: ((String) -> Boolean)? = null,
+    /** Solo al editar: abre una captura nueva igual, fechada hoy. */
+    val repetirHoy: (() -> Unit)? = null,
 )
 
 /**
@@ -169,7 +174,8 @@ fun HojaCaptura(
                 }
                 CalendarioSemana(fecha = captura.fecha, onCambiar = acciones.cambiarFecha)
                 val errorMonto = captura.errores.firstOrNull {
-                    it == ErrorRegistro.MONTO_VACIO || it == ErrorRegistro.MONTO_INVALIDO || it == ErrorRegistro.MONTO_CERO
+                    it == ErrorRegistro.MONTO_VACIO || it == ErrorRegistro.MONTO_INVALIDO || it == ErrorRegistro.MONTO_CERO ||
+                        it == ErrorRegistro.SIN_FONDOS
                 }
                 CampoMonto(
                     captura,
@@ -224,7 +230,12 @@ fun HojaCaptura(
                         modifier = Modifier.padding(end = 8.dp),
                     ) { Text(stringResource(R.string.eliminar)) }
                 }
-                val monto = Dinero.parsear(captura.montoTexto)?.takeIf { it.esPositivo }
+                acciones.repetirHoy?.let { repetir ->
+                    TextButton(onClick = repetir, enabled = !captura.guardando, modifier = Modifier.padding(end = 8.dp)) {
+                        Text(stringResource(R.string.repetir_hoy))
+                    }
+                }
+                val monto = Dinero.parsear(montoCalculado(captura.montoTexto))?.takeIf { it.esPositivo }
                 BotonPrincipal(
                     texto = monto?.let { stringResource(R.string.guardar_monto, it.enPantalla()) } ?: stringResource(R.string.guardar),
                     onClick = acciones.guardar,
@@ -492,6 +503,14 @@ private fun CampoMonto(
     val nombreClase = stringResource(if (esGasto) R.string.gasto else R.string.ingreso)
     val etiquetaMonto = stringResource(R.string.monto)
     val cambiarA = stringResource(if (esGasto) R.string.captura_cambiar_a_ingreso else R.string.captura_cambiar_a_gasto)
+    // Con TextFieldValue el cursor queda al final cuando el texto cambia desde fuera (operador, dictado).
+    var campo by remember { mutableStateOf(TextFieldValue(captura.montoTexto, TextRange(captura.montoTexto.length))) }
+    LaunchedEffect(captura.montoTexto) {
+        if (campo.text != captura.montoTexto) campo = TextFieldValue(captura.montoTexto, TextRange(captura.montoTexto.length))
+    }
+    var enfocado by remember { mutableStateOf(false) }
+    // "940÷4" → "= $235.00"; un número solo no muestra nada.
+    val resultado = if (Dinero.parsear(captura.montoTexto) != null) null else Dinero.parsear(montoCalculado(captura.montoTexto))
 
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -515,10 +534,20 @@ private fun CampoMonto(
                 )
             }
             BasicTextField(
-                value = captura.montoTexto,
-                onValueChange = onCambiarMonto,
+                value = campo,
+                onValueChange = {
+                    // Mismo filtro que el ViewModel: si quitó algo, el campo no debe seguir mostrándolo.
+                    val limpio = limpiarExpresion(it.text)
+                    campo = if (limpio == it.text) it else TextFieldValue(limpio, TextRange(limpio.length))
+                    onCambiarMonto(limpio)
+                },
                 modifier = Modifier
                     .weight(1f)
+                    .onFocusChanged {
+                        // Al salir del campo, la cuenta se vuelve su resultado.
+                        if (enfocado && !it.isFocused) resultado?.let { r -> onCambiarMonto(r.textoEditable()) }
+                        enfocado = it.isFocused
+                    }
                     .graphicsLayer {
                         scaleX = latido.value
                         scaleY = latido.value
@@ -542,11 +571,32 @@ private fun CampoMonto(
             Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { microfono() }
         }
         Text(
-            if (error != null) textoError(error) else nombreClase,
-            style = MaterialTheme.typography.labelLarge,
+            when {
+                error != null -> textoError(error, captura.disponible)
+                resultado != null -> "= " + resultado.enPantalla()
+                else -> nombreClase
+            },
+            style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
             color = if (error != null) MaterialTheme.colorScheme.error else color,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
+        // El teclado numérico no trae operadores: van aquí mientras se escribe el monto.
+        if (enfocado) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 8.dp)) {
+                listOf("+", "−", "×", "÷").forEach { operador ->
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .background(TemaFinanzas.colores.fondoIcono)
+                            .clickable(role = Role.Button) { onCambiarMonto(captura.montoTexto + operador) },
+                    ) {
+                        Text(operador, style = MaterialTheme.typography.titleLarge, color = TemaFinanzas.colores.icono)
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -583,9 +633,20 @@ private fun Seccion(
     }
 }
 
-/** Texto de un error de captura; también lo usa el registro de pagos fijos. */
+/**
+ * Texto de un error de captura; también lo usa el registro de pagos fijos.
+ * [disponible] solo se usa con [ErrorRegistro.SIN_FONDOS], para decir cuánto alcanza.
+ */
 @Composable
-fun textoError(error: ErrorRegistro): String = stringResource(
+fun textoError(error: ErrorRegistro, disponible: Dinero? = null): String =
+    if (error == ErrorRegistro.SIN_FONDOS && disponible != null) {
+        stringResource(R.string.error_sin_fondos_cuanto, disponible.enPantalla())
+    } else {
+        textoErrorFijo(error)
+    }
+
+@Composable
+private fun textoErrorFijo(error: ErrorRegistro): String = stringResource(
     when (error) {
         ErrorRegistro.MONTO_VACIO -> R.string.error_monto_vacio
         ErrorRegistro.MONTO_INVALIDO -> R.string.error_monto_invalido
@@ -596,6 +657,7 @@ fun textoError(error: ErrorRegistro): String = stringResource(
         ErrorRegistro.NOTA_DEMASIADO_LARGA -> R.string.error_nota_larga
         ErrorRegistro.SIN_DESTINO -> R.string.error_sin_destino
         ErrorRegistro.MISMA_CUENTA -> R.string.error_misma_cuenta
+        ErrorRegistro.SIN_FONDOS -> R.string.error_sin_fondos
     },
 )
 
@@ -603,7 +665,7 @@ fun textoError(error: ErrorRegistro): String = stringResource(
 @Composable
 private fun LineaMsiCetes(captura: Captura, tasa: Double?) {
     val meses = captura.meses ?: return
-    val total = Dinero.parsear(captura.montoTexto)?.takeIf { it.esPositivo } ?: return
+    val total = Dinero.parsear(montoCalculado(captura.montoTexto))?.takeIf { it.esPositivo } ?: return
     val estimacion = tasa?.let { CalculadoraMsi.estimar(total, meses, it) } ?: return
     if (!estimacion.ventaja.esPositivo) return
     Text(

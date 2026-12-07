@@ -205,7 +205,8 @@ private class LibroFalso(cuentas: List<Cuenta>) : RepositorioLibro {
     val registrados = mutableListOf<Movimiento>()
 
     override fun observarCuentas(): Flow<List<Cuenta>> = cuentas
-    override fun observarSaldos(): Flow<Map<CuentaId, Dinero>> = flowOf(emptyMap())
+    // Con saldo en efectivo para poder registrar los pagos fijos.
+    override fun observarSaldos(): Flow<Map<CuentaId, Dinero>> = flowOf(mapOf(CuentaId(1) to Dinero.pesos(10_000)))
     override fun observarMovimientos(): Flow<List<Movimiento>> = flowOf(registrados.toList())
     override suspend fun registrar(movimiento: Movimiento): MovimientoId {
         registrados += movimiento

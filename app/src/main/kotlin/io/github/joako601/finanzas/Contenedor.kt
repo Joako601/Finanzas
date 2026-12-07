@@ -79,7 +79,7 @@ class Contenedor(context: Context) {
     val servicioTarjetas: ServicioTarjetas = ServicioTarjetas(repositorioLibro, repositorioTarjetas)
 
     val repositorioRecurrentes: RepositorioRecurrentes = datos.repositorioRecurrentes
-    val servicioRecurrentes: ServicioRecurrentes = ServicioRecurrentes(repositorioLibro, repositorioRecurrentes)
+    val servicioRecurrentes: ServicioRecurrentes = ServicioRecurrentes(repositorioLibro, repositorioRecurrentes, repositorioTarjetas)
 
     val repositorioMetas: RepositorioMetas = datos.repositorioMetas
     val servicioMetas: ServicioMetas = ServicioMetas(repositorioMetas)

@@ -48,6 +48,8 @@
     <string name="error_nota_larga">La nota es demasiado larga</string>
     <string name="error_sin_destino">Elige a qué cuenta llega</string>
     <string name="error_misma_cuenta">Elige dos cuentas distintas</string>
+    <string name="error_sin_fondos">No te alcanza en esta cuenta</string>
+    <string name="error_sin_fondos_cuanto">Solo tienes %1$s disponibles</string>
     <string name="error_al_guardar">No se pudo guardar. Intenta de nuevo.</string>
     <string name="error_al_eliminar">No se pudo eliminar el movimiento. Sigue en la lista; intenta de nuevo.</string>
 
@@ -63,6 +65,10 @@
     <string name="archivar_tarjeta">Archivar tarjeta</string>
     <string name="archivar_tarjeta_ayuda">Deja de aparecer en Inicio, al registrar y en tus avisos. Sus compras y pagos se conservan en tu historial.</string>
     <string name="eliminar_movimiento_pregunta">¿Eliminar este movimiento?</string>
+    <string name="movimiento_eliminado">Movimiento eliminado</string>
+    <string name="pago_omitido">Pago omitido esta vez</string>
+    <string name="deshacer">Deshacer</string>
+    <string name="repetir_hoy">Repetir hoy</string>
 
     <!-- Nueva cuenta / Editar cuenta -->
     <string name="nueva_cuenta">Nueva cuenta</string>
@@ -154,7 +160,6 @@
     <string name="pago_rapido_minimo">Mínimo · %1$s</string>
     <string name="pago_rapido_deuda_total">Liquidar todo · %1$s</string>
     <string name="pago_cuenta_con_saldo">%1$s · %2$s</string>
-    <string name="pago_aviso_supera_saldo_cuenta">Supera el saldo actual de %1$s (%2$s).</string>
     <string name="pago_sim_sin_intereses">Cubres el corte actual: $0.00 de intereses. Quedan %1$s para el próximo ciclo.</string>
     <string name="pago_sim_liquidacion_total">Liquidas el 100%% de tu deuda actual: $0.00 de intereses.</string>
     <string name="pago_sim_saldo_a_favor">Supera tu deuda actual: quedarás con %1$s de saldo a favor.</string>

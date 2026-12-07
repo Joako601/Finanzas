@@ -19,6 +19,7 @@ import io.github.joako601.finanzas.core.domain.libro.Cuenta
 import io.github.joako601.finanzas.core.domain.libro.CuentaId
 import io.github.joako601.finanzas.core.domain.libro.MovimientoId
 import io.github.joako601.finanzas.core.domain.libro.MovimientoResumido
+import io.github.joako601.finanzas.core.domain.libro.Movimiento
 import io.github.joako601.finanzas.core.domain.libro.Registro
 import io.github.joako601.finanzas.core.domain.libro.RepositorioLibro
 import io.github.joako601.finanzas.core.domain.libro.TipoCuenta
@@ -76,7 +77,7 @@ data class EstadoTarjetas(
     val tarjetas: List<ResumenTarjeta> = emptyList(),
     /** Cuentas desde las que se puede pagar una tarjeta (efectivo y débito). */
     val cuentasParaPagar: List<Cuenta> = emptyList(),
-    /** Saldo disponible actual en cada cuenta de efectivo o débito. */
+    /** Saldo actual en cada cuenta de efectivo o débito, archivadas incluidas (para corregir pagos viejos). */
     val saldosCuentasParaPagar: Map<CuentaId, Dinero> = emptyMap(),
 )
 
@@ -108,7 +109,13 @@ data class EdicionTarjeta(
     val confirmandoArchivar: Boolean = false,
 )
 
-enum class ErrorPago { MONTO_INVALIDO, SIN_CUENTA }
+enum class ErrorPago {
+    MONTO_INVALIDO,
+    SIN_CUENTA,
+
+    /** El pago deja en negativo la cuenta de origen. */
+    SIN_FONDOS,
+}
 
 /** Diálogo de pago de tarjeta con análisis y simulación de intereses en vivo. */
 data class PagoTarjeta(
@@ -127,6 +134,10 @@ data class PagoTarjeta(
     val nota: String = "",
     /** Cuenta origen del pago que se corrige, si ya fue archivada: sigue siendo elegible. */
     val origenArchivado: Cuenta? = null,
+    /** Pago que se corrige, para devolver lo que ya había salido de su cuenta. */
+    val anterior: Movimiento? = null,
+    /** Lo que alcanza en la cuenta de origen; solo viene con [ErrorPago.SIN_FONDOS]. */
+    val disponible: Dinero? = null,
 )
 
 /** Diálogo de captura de estado de cuenta. */
@@ -173,7 +184,7 @@ class TarjetasViewModel(
         val pagos = pagosATarjetas(movimientos, porId)
         val compras = comprasAMeses(movimientos, porId, tarjetas).filter { it.activaAl(hoy) }
         val cuentasActivas = cuentas.filter { it.tipo == TipoCuenta.ACTIVO && !it.archivada }
-        val saldosActivas = cuentasActivas.associate { it.id to (saldos[it.id] ?: Dinero.CERO) }
+        val saldosActivas = cuentas.filter { it.tipo == TipoCuenta.ACTIVO }.associate { it.id to (saldos[it.id] ?: Dinero.CERO) }
 
         EstadoTarjetas(
             cargando = false,
@@ -395,6 +406,7 @@ class TarjetasViewModel(
             editando = id,
             nota = resumen.movimiento.descripcion,
             origenArchivado = resumen.cuenta?.takeIf { it.archivada },
+            anterior = resumen.movimiento,
         )
     }
 
@@ -432,12 +444,15 @@ class TarjetasViewModel(
         if (actual.guardando) return
         val monto = Dinero.parsear(actual.montoTexto)?.takeIf { it.esPositivo }
         val desde = (estado.value.cuentasParaPagar + listOfNotNull(actual.origenArchivado)).firstOrNull { it.id == actual.desdeId }
+        // shortcut: usa los saldos en memoria, no una transacción; basta con una sola persona usando la app.
+        val disponible = desde?.let { Registro.disponibleEn(it, estado.value.saldosCuentasParaPagar[it.id] ?: Dinero.CERO, null, actual.anterior) }
         val errores = buildSet {
             if (monto == null) add(ErrorPago.MONTO_INVALIDO)
             if (desde == null) add(ErrorPago.SIN_CUENTA)
+            if (monto != null && disponible != null && monto > disponible) add(ErrorPago.SIN_FONDOS)
         }
         if (errores.isNotEmpty()) {
-            _pago.value = actual.copy(errores = errores)
+            _pago.value = actual.copy(errores = errores, disponible = disponible)
             return
         }
         _pago.value = actual.copy(guardando = true)
