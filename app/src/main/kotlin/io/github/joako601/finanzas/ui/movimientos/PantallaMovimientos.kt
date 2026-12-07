@@ -223,7 +223,7 @@ fun PantallaMovimientos(
             estadoTarjetas = estadoTarjetas,
             onRegistrar = { viewModel.abrirCaptura() },
             onRegistrarPorVoz = { viewModel.abrirCaptura(porVoz = true) }.takeIf { conVoz },
-            onAgregarCuenta = viewModel::abrirNuevaCuenta,
+            onAgregarCuenta = { viewModel.abrirNuevaCuenta(permitirCredito = true) },
             onEditarCuenta = viewModel::abrirEditarCuenta,
             onTransferir = viewModel::abrirTransferencia,
             avisosBancos = AvisosBancos(avisosPendientes, viewModel::revisarAviso, viewModel::descartarAviso),
@@ -373,7 +373,7 @@ fun PantallaMovimientos(
             },
             acciones = AccionesBienvenida(
                 saldoEfectivo = estado.cuentasDeDinero.firstOrNull()?.let { { viewModel.abrirEditarCuenta(it) } },
-                agregarDebito = viewModel::abrirNuevaCuenta,
+                agregarDebito = { viewModel.abrirNuevaCuenta(permitirCredito = true) },
                 agregarFijo = { sugerencia ->
                     if (sugerencia == null) {
                         recurrentesViewModel.abrirNuevo()
@@ -536,11 +536,21 @@ fun PantallaMovimientos(
 
     // DialogoNuevaCuenta va después de los diálogos de pago y recurrentes para que, al abrirse
     // desde "+ Agregar cuenta", su ventana siempre quede encima incluso tras rotar la pantalla.
+    val sufijoDebito = stringResource(R.string.sufijo_debito)
+    val sufijoCredito = stringResource(R.string.sufijo_credito)
     nuevaCuenta?.let { actual ->
         DialogoNuevaCuenta(
             nuevaCuenta = actual,
             onCambiarNombre = viewModel::cambiarNombreCuenta,
             onCambiarSaldo = viewModel::cambiarSaldoCuenta,
+            onCambiarClabe = viewModel::cambiarClabe,
+            onCambiarTerminacion = viewModel::cambiarTerminacion,
+            onElegirCredito = {
+                viewModel.cerrarNuevaCuenta()
+                // "BBVA débito" pasa como "BBVA crédito"; solo se cambia la palabra final.
+                val nombre = actual.nombre.removeSuffix(" $sufijoDebito").let { if (it != actual.nombre) "$it $sufijoCredito" else it }
+                tarjetasViewModel.abrirNuevaTarjeta(nombre, actual.terminacion)
+            },
             onPedirArchivar = viewModel::pedirArchivarCuenta,
             onCancelarArchivar = viewModel::cancelarArchivarCuenta,
             onArchivar = viewModel::archivarCuenta,

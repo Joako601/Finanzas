@@ -46,6 +46,8 @@ import io.github.joako601.finanzas.core.domain.libro.CatalogoInicial
  * - 7: `tarjeta.tasa_anual`, `recurrente.cuenta_id`, `cuenta.icono` y la tabla `aporte_meta`
  *   (D-023). Automática: columnas nulas y tabla vacía; nada existente cambia.
  * - 8: tabla `aviso_pendiente` (movimientos sugeridos por avisos bancarios). Automática.
+ * - 9: `cuenta.clabe` y `cuenta.terminacion` (datos opcionales del banco). Automática:
+ *   columnas nulas. Nunca se guarda el número completo de la tarjeta.
  *
  * Todavía sin cifrar. SQLCipher o no se decide con el modelo de amenazas, antes de la
  * primera versión que use alguien más.
@@ -64,7 +66,7 @@ import io.github.joako601.finanzas.core.domain.libro.CatalogoInicial
         AporteMetaEntity::class,
         AvisoPendienteEntity::class,
     ],
-    version = 8,
+    version = 9,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
@@ -74,6 +76,7 @@ import io.github.joako601.finanzas.core.domain.libro.CatalogoInicial
         AutoMigration(from = 5, to = 6),
         AutoMigration(from = 6, to = 7),
         AutoMigration(from = 7, to = 8),
+        AutoMigration(from = 8, to = 9),
     ],
 )
 internal abstract class FinanzasDatabase : RoomDatabase() {

@@ -33,6 +33,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
 import io.github.joako601.finanzas.core.domain.dinero.evaluarMonto
+import io.github.joako601.finanzas.core.domain.libro.clabeValida
+import io.github.joako601.finanzas.core.domain.libro.terminacionValida
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.Flow
@@ -578,8 +580,8 @@ class MovimientosViewModel(
 
     // ---- Nueva cuenta y edición de cuenta ----
 
-    fun abrirNuevaCuenta() {
-        _nuevaCuenta.value = NuevaCuenta()
+    fun abrirNuevaCuenta(permitirCredito: Boolean = false) {
+        _nuevaCuenta.value = NuevaCuenta(permitirCredito = permitirCredito)
     }
 
     fun abrirEditarCuenta(saldoCuenta: SaldoCuenta) {
@@ -587,6 +589,8 @@ class MovimientosViewModel(
         _nuevaCuenta.value = NuevaCuenta(
             nombre = saldoCuenta.cuenta.nombre,
             saldoTexto = if (saldoCuenta.saldo.esNegativo) "-$monto" else monto,
+            clabe = saldoCuenta.cuenta.clabe.orEmpty(),
+            terminacion = saldoCuenta.cuenta.terminacion.orEmpty(),
             editando = saldoCuenta,
         )
     }
@@ -639,6 +643,12 @@ class MovimientosViewModel(
         }
     }
 
+    fun cambiarClabe(texto: String) =
+        _nuevaCuenta.update { it?.copy(clabe = texto.filter(Char::isDigit).take(18), errorClabe = false, errorAlGuardar = false) }
+
+    fun cambiarTerminacion(texto: String) =
+        _nuevaCuenta.update { it?.copy(terminacion = texto.filter(Char::isDigit).take(4), errorTerminacion = false, errorAlGuardar = false) }
+
     fun guardarNuevaCuenta(onCuentaCreada: (CuentaId) -> Unit = {}) {
         val actual = _nuevaCuenta.value ?: return
         if (actual.guardando) return
@@ -650,17 +660,27 @@ class MovimientosViewModel(
                 Dinero.parsear(actual.saldoTexto.removePrefix("-"))?.let { -it }
             else -> Dinero.parsear(actual.saldoTexto)
         }
+        val clabe = actual.clabe.ifBlank { null }
+        val terminacion = actual.terminacion.ifBlank { null }
         val errorNombre = actual.nombre.isBlank()
         val errorSaldo = saldo == null
-        if (errorNombre || errorSaldo) {
-            _nuevaCuenta.value = actual.copy(errorNombre = errorNombre, errorSaldo = errorSaldo, errorAlGuardar = false)
+        val errorClabe = clabe != null && !clabeValida(clabe)
+        val errorTerminacion = terminacion != null && !terminacionValida(terminacion)
+        if (errorNombre || errorSaldo || errorClabe || errorTerminacion) {
+            _nuevaCuenta.value = actual.copy(
+                errorNombre = errorNombre,
+                errorSaldo = errorSaldo,
+                errorClabe = errorClabe,
+                errorTerminacion = errorTerminacion,
+                errorAlGuardar = false,
+            )
             return
         }
         _nuevaCuenta.value = actual.copy(guardando = true, errorAlGuardar = false)
         viewModelScope.launch {
             try {
                 if (editando == null) {
-                    val creada = servicio.crearCuentaDeDinero(actual.nombre, saldo, fechaDeHoy())
+                    val creada = servicio.crearCuentaDeDinero(actual.nombre, saldo, fechaDeHoy(), clabe, terminacion)
                     ultimaCuenta = creada.id
                     // Si el usuario abrió "+ Agregar cuenta" desde HojaCaptura, seleccionarla de inmediato.
                     _captura.update { cap ->
@@ -674,6 +694,8 @@ class MovimientosViewModel(
                         saldoActual = editando.saldo,
                         nuevoSaldo = saldo,
                         fecha = fechaDeHoy(),
+                        clabe = clabe,
+                        terminacion = terminacion,
                     )
                 }
                 _nuevaCuenta.value = null

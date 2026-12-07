@@ -76,6 +76,15 @@
     <string name="editar_cuenta_ayuda">Si modificas el saldo actual, se registra un ajuste automático para cuadrar la cuenta.</string>
     <string name="chip_agregar_cuenta">+ Agregar cuenta</string>
     <string name="nombre_cuenta">Nombre (por ejemplo, Nu débito)</string>
+    <string name="debito">Débito</string>
+    <string name="banco_otro">Otro</string>
+    <string name="sufijo_debito">débito</string>
+    <string name="sufijo_credito">crédito</string>
+    <string name="datos_opcionales">Opcional</string>
+    <string name="clabe">CLABE (18 dígitos)</string>
+    <string name="terminacion">Últimos 4 dígitos de la tarjeta</string>
+    <string name="error_clabe_invalida">Revisa la CLABE: no coincide</string>
+    <string name="error_terminacion">Escribe los 4 dígitos</string>
     <string name="saldo_actual">Saldo actual</string>
     <string name="crear">Crear</string>
     <string name="error_nombre_vacio">Escribe un nombre</string>

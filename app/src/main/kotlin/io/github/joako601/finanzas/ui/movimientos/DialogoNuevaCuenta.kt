@@ -2,17 +2,27 @@ package io.github.joako601.finanzas.ui.movimientos
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.github.joako601.finanzas.R
 import io.github.joako601.finanzas.ui.componentes.Campo
@@ -27,6 +37,10 @@ fun DialogoNuevaCuenta(
     nuevaCuenta: NuevaCuenta,
     onCambiarNombre: (String) -> Unit,
     onCambiarSaldo: (String) -> Unit,
+    onCambiarClabe: (String) -> Unit,
+    onCambiarTerminacion: (String) -> Unit,
+    /** Solo al crear: el usuario marcó Crédito; la tarjeta tiene su propio formulario. */
+    onElegirCredito: () -> Unit,
     onGuardar: () -> Unit,
     onCerrar: () -> Unit,
     onPedirArchivar: () -> Unit = {},
@@ -53,7 +67,21 @@ fun DialogoNuevaCuenta(
         onDismissRequest = onCerrar,
         title = { Text(stringResource(if (esEdicion) R.string.editar_cuenta else R.string.nueva_cuenta)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
+                if (!esEdicion) {
+                    if (nuevaCuenta.permitirCredito) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(selected = true, onClick = {}, label = { Text(stringResource(R.string.debito)) })
+                            FilterChip(
+                                selected = false,
+                                onClick = onElegirCredito,
+                                enabled = !nuevaCuenta.guardando,
+                                label = { Text(stringResource(R.string.credito)) },
+                            )
+                        }
+                    }
+                    SelectorBanco(nuevaCuenta.nombre, stringResource(R.string.sufijo_debito), onCambiarNombre)
+                }
                 Campo(
                     valor = nuevaCuenta.nombre,
                     onCambio = onCambiarNombre,
@@ -67,8 +95,21 @@ fun DialogoNuevaCuenta(
                     etiqueta = stringResource(R.string.saldo_actual),
                     prefijo = "$",
                     error = if (nuevaCuenta.errorSaldo) stringResource(R.string.error_saldo_invalido) else null,
-                    teclado = TECLADO_MONTO.copy(imeAction = ImeAction.Done),
+                    teclado = TECLADO_MONTO.copy(imeAction = ImeAction.Next),
                 )
+                Text(
+                    text = stringResource(R.string.datos_opcionales),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Campo(
+                    valor = nuevaCuenta.clabe,
+                    onCambio = onCambiarClabe,
+                    etiqueta = stringResource(R.string.clabe),
+                    error = if (nuevaCuenta.errorClabe) stringResource(R.string.error_clabe_invalida) else null,
+                    teclado = TECLADO_DIGITOS,
+                )
+                CampoTerminacion(nuevaCuenta.terminacion, onCambiarTerminacion, nuevaCuenta.errorTerminacion)
                 if (esEdicion) {
                     Text(
                         text = stringResource(R.string.editar_cuenta_ayuda),
@@ -104,6 +145,54 @@ fun DialogoNuevaCuenta(
         dismissButton = {
             TextButton(onClick = onCerrar) { Text(stringResource(R.string.cancelar)) }
         },
+    )
+}
+
+/** Bancos que más se usan en México; solo nombre, sin logos ni colores (D-014). */
+private val BANCOS = listOf("BBVA", "Nu", "Santander", "Banorte", "Banamex", "Mercado Pago", "HSBC", "Banco Azteca")
+
+private val TECLADO_DIGITOS = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Next)
+
+/**
+ * Chips de banco: tocar uno escribe "BBVA débito" en el nombre, que sigue editable.
+ * "Otro" lo borra para escribirlo. El banco no se guarda aparte: el nombre basta.
+ */
+@Composable
+internal fun SelectorBanco(nombre: String, sufijo: String, onCambiarNombre: (String) -> Unit) {
+    var otro by rememberSaveable { mutableStateOf(false) }
+    val elegido = BANCOS.firstOrNull { nombre == it || nombre.startsWith("$it ") }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        BANCOS.forEach { banco ->
+            FilterChip(
+                selected = banco == elegido,
+                onClick = {
+                    otro = false
+                    onCambiarNombre("$banco $sufijo")
+                },
+                label = { Text(banco) },
+            )
+        }
+        FilterChip(
+            selected = elegido == null && (otro || nombre.isNotBlank()),
+            onClick = {
+                otro = true
+                // Solo borra lo que puso un chip; "BBVA nómina" escrito a mano se queda.
+                if (nombre == "$elegido $sufijo") onCambiarNombre("")
+            },
+            label = { Text(stringResource(R.string.banco_otro)) },
+        )
+    }
+}
+
+/** Últimos 4 dígitos de la tarjeta; lo usan la cuenta de débito y la tarjeta de crédito. */
+@Composable
+internal fun CampoTerminacion(valor: String, onCambio: (String) -> Unit, error: Boolean) {
+    Campo(
+        valor = valor,
+        onCambio = onCambio,
+        etiqueta = stringResource(R.string.terminacion),
+        error = if (error) stringResource(R.string.error_terminacion) else null,
+        teclado = TECLADO_DIGITOS.copy(imeAction = ImeAction.Done),
     )
 }
 

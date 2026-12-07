@@ -217,6 +217,7 @@ private class LibroFalso(cuentas: List<Cuenta>) : RepositorioLibro {
     override suspend fun crearCuenta(nombre: String, tipo: TipoCuenta): Cuenta = error("no se usa")
     override suspend fun actualizarNombreCuenta(id: CuentaId, nombre: String) = error("no se usa")
     override suspend fun actualizarIcono(id: CuentaId, icono: String?) = error("no se usa")
+    override suspend fun actualizarDatosBanco(id: CuentaId, clabe: String?, terminacion: String?) = error("no se usa")
     override suspend fun cambiarArchivada(id: CuentaId, archivada: Boolean) = error("no se usa")
     override suspend fun cuentaDeSaldosIniciales(): Cuenta = error("no se usa")
     override suspend fun <T> enTransaccion(bloque: suspend () -> T): T = bloque()

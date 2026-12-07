@@ -690,6 +690,46 @@ class MovimientosViewModelTest {
         assertTrue(creadaId != null)
         assertEquals("BBVA", libro.cuentasActuales().last().nombre)
     }
+
+    @Test
+    fun clabe_o_terminacion_mal_escritas_no_guardan_y_marcan_el_campo() = runTest {
+        val vm = viewModel()
+        vm.abrirNuevaCuenta()
+        vm.cambiarNombreCuenta("BBVA débito")
+        vm.cambiarClabe("002010077777777772") // dígito de control equivocado
+        vm.cambiarTerminacion("12")
+        val antes = libro.cuentasActuales().size
+        vm.guardarNuevaCuenta()
+
+        assertTrue(vm.nuevaCuenta.value!!.errorClabe)
+        assertTrue(vm.nuevaCuenta.value!!.errorTerminacion)
+        assertEquals(antes, libro.cuentasActuales().size)
+    }
+
+    @Test
+    fun clabe_y_terminacion_se_guardan_se_precargan_y_se_pueden_quitar() = runTest {
+        val vm = viewModel()
+        vm.abrirNuevaCuenta()
+        vm.cambiarNombreCuenta("BBVA débito")
+        // Lo que no es dígito se descarta al escribir.
+        vm.cambiarClabe("002 010 077777777771")
+        vm.cambiarTerminacion("12-34")
+        vm.guardarNuevaCuenta()
+
+        assertNull(vm.nuevaCuenta.value)
+        val creada = libro.cuentasActuales().last()
+        assertEquals("002010077777777771", creada.clabe)
+        assertEquals("1234", creada.terminacion)
+
+        vm.abrirEditarCuenta(SaldoCuenta(creada, Dinero.CERO))
+        assertEquals("002010077777777771", vm.nuevaCuenta.value?.clabe)
+        assertEquals("1234", vm.nuevaCuenta.value?.terminacion)
+
+        vm.cambiarClabe("")
+        vm.guardarNuevaCuenta()
+        assertNull(libro.cuentasActuales().single { it.id == creada.id }.clabe)
+        assertEquals("1234", libro.cuentasActuales().single { it.id == creada.id }.terminacion)
+    }
 }
 
 /** Libro en memoria con registrar, actualizar y eliminar reales, para probar el ViewModel. */
@@ -735,6 +775,9 @@ private class LibroEnMemoria(cuentas: List<Cuenta>, var fondos: Map<CuentaId, Di
     }
     override suspend fun actualizarIcono(id: CuentaId, icono: String?) {
         cuentas.value = cuentas.value.map { if (it.id == id) it.copy(icono = icono) else it }
+    }
+    override suspend fun actualizarDatosBanco(id: CuentaId, clabe: String?, terminacion: String?) {
+        cuentas.value = cuentas.value.map { if (it.id == id) it.copy(clabe = clabe, terminacion = terminacion) else it }
     }
     override suspend fun cambiarArchivada(id: CuentaId, archivada: Boolean) {
         cuentas.value = cuentas.value.map { if (it.id == id) it.copy(archivada = archivada) else it }

@@ -225,10 +225,17 @@ data class Transferencia(
 data class NuevaCuenta(
     val nombre: String = "",
     val saldoTexto: String = "",
+    /** Opcionales: vacío = sin dato. */
+    val clabe: String = "",
+    val terminacion: String = "",
     val editando: SaldoCuenta? = null,
+    /** Solo desde la lista de cuentas o la bienvenida; en un pago o un ingreso una tarjeta no sirve. */
+    val permitirCredito: Boolean = false,
     val saldoModificado: Boolean = false,
     val errorNombre: Boolean = false,
     val errorSaldo: Boolean = false,
+    val errorClabe: Boolean = false,
+    val errorTerminacion: Boolean = false,
     val errorAlGuardar: Boolean = false,
     val guardando: Boolean = false,
     /** Al editar: el diálogo muestra la confirmación de archivar en lugar de los campos. */

@@ -300,4 +300,18 @@ class MigracionTest {
             db.query("SELECT COUNT(*) FROM aviso_pendiente").use { c -> c.moveToFirst(); assertEquals(0, c.getInt(0)) }
         }
     }
+
+    @Test
+    fun de_8_a_9_conserva_cuentas_con_clabe_y_terminacion_vacias() {
+        ayudante.createDatabase(nombre, 8).use { db ->
+            db.execSQL("INSERT INTO cuenta (id, nombre, tipo, archivada, orden) VALUES (1, 'Nu', 'ACTIVO', 0, 1)")
+        }
+        ayudante.runMigrationsAndValidate(nombre, 9, true).use { db ->
+            db.query("SELECT nombre, clabe, terminacion FROM cuenta WHERE id = 1").use { c ->
+                c.moveToFirst()
+                assertEquals("Nu", c.getString(0))
+                assertTrue(c.isNull(1) && c.isNull(2))
+            }
+        }
+    }
 }

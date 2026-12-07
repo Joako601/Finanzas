@@ -255,6 +255,21 @@ class TarjetasTest {
     }
 
     @Test
+    fun la_terminacion_se_guarda_al_crear_y_cambia_al_editar() = runTest {
+        val libro = RepositorioEnMemoria()
+        val servicio = ServicioTarjetas(libro, RepositorioTarjetasEnMemoria())
+
+        val tarjeta = servicio.crearTarjeta("Nu", Dinero.pesos(30_000), 15, 5, Dinero.CERO, fecha("2026-11-18"), terminacion = "4321")
+        assertEquals("4321", tarjeta.cuenta.terminacion)
+        assertEquals("4321", libro.observarCuentas().first().single { it.id == tarjeta.id }.terminacion)
+
+        val editada = servicio.actualizarTarjeta(tarjeta, "Nu", Dinero.pesos(30_000), 15, 5, terminacion = null)
+        assertEquals(null, editada.cuenta.terminacion)
+        assertEquals(null, libro.observarCuentas().first().single { it.id == tarjeta.id }.terminacion)
+        assertEquals(2, libro.transacciones)
+    }
+
+    @Test
     fun validar_alta_junta_los_errores() {
         val servicio = ServicioTarjetas(RepositorioEnMemoria(), RepositorioTarjetasEnMemoria())
         assertEquals(

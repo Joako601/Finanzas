@@ -1,5 +1,6 @@
 package io.github.joako601.finanzas.ui.tarjetas
 
+import io.github.joako601.finanzas.core.domain.tarjetas.ErrorTarjeta
 import kotlinx.coroutines.flow.flowOf
 import io.github.joako601.finanzas.core.domain.tarjetas.CalendarioTarjeta
 import io.github.joako601.finanzas.core.domain.tarjetas.CalendarioBancario
@@ -82,6 +83,21 @@ class TarjetasViewModelTest {
         backgroundScope.launch { vm.estado.collect {} }
         vm.estado.first { it.tarjetas.isNotEmpty() }
         return vm
+    }
+
+    @Test
+    fun terminacion_incompleta_no_deja_crear_ni_editar_la_tarjeta() = runTest {
+        val vm = viewModel(LocalDate(2026, 12, 7), emptyList())
+
+        vm.abrirNuevaTarjeta("BBVA crédito", "12")
+        vm.editarNuevaTarjeta { copy(linea = "30000", diaCorte = "15", diaLimite = "5") }
+        vm.guardarNuevaTarjeta()
+        assertEquals(setOf(ErrorTarjeta.TERMINACION_INVALIDA), vm.nuevaTarjeta.value?.errores)
+
+        vm.abrirEdicionTarjeta(nu)
+        vm.editarTarjetaExistente { copy(terminacion = "999") }
+        vm.guardarEdicionTarjeta()
+        assertEquals(setOf(ErrorTarjeta.TERMINACION_INVALIDA), vm.edicionTarjeta.value?.errores)
     }
 
     @Test
@@ -294,6 +310,7 @@ private class LibroFalsoTarjetas(cuentas: List<Cuenta>, movimientos: List<Movimi
     override suspend fun crearCuenta(nombre: String, tipo: TipoCuenta): Cuenta = error("no se usa")
     override suspend fun actualizarNombreCuenta(id: CuentaId, nombre: String) = error("no se usa")
     override suspend fun actualizarIcono(id: CuentaId, icono: String?) = error("no se usa")
+    override suspend fun actualizarDatosBanco(id: CuentaId, clabe: String?, terminacion: String?) = error("no se usa")
     override suspend fun cambiarArchivada(id: CuentaId, archivada: Boolean) {
         if (archivada) archivadas += id
     }

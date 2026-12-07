@@ -1,5 +1,6 @@
 package io.github.joako601.finanzas.ui.tarjetas
 
+import io.github.joako601.finanzas.core.domain.libro.terminacionValida
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.Flow
@@ -88,6 +89,8 @@ data class NuevaTarjeta(
     val diaCorte: String = "",
     val diaLimite: String = "",
     val deuda: String = "",
+    /** Últimos 4 dígitos, opcional. */
+    val terminacion: String = "",
     val acabado: AcabadoTarjeta = AcabadoTarjeta.ONIX,
     val errores: Set<ErrorTarjeta> = emptySet(),
     val errorAlGuardar: Boolean = false,
@@ -101,6 +104,7 @@ data class EdicionTarjeta(
     val linea: String,
     val diaCorte: String,
     val diaLimite: String,
+    val terminacion: String = actual.cuenta.terminacion.orEmpty(),
     val acabado: AcabadoTarjeta = AcabadoTarjeta.de(actual.cuenta.icono),
     val errores: Set<ErrorTarjeta> = emptySet(),
     val errorAlGuardar: Boolean = false,
@@ -289,7 +293,8 @@ class TarjetasViewModel(
     fun guardarEdicionTarjeta() {
         val actual = _edicionTarjeta.value ?: return
         if (actual.guardando) return
-        val errores = servicio.validarEdicion(actual.nombre, actual.linea, actual.diaCorte, actual.diaLimite)
+        val errores = servicio.validarEdicion(actual.nombre, actual.linea, actual.diaCorte, actual.diaLimite) +
+            erroresTerminacion(actual.terminacion)
         if (errores.isNotEmpty()) {
             _edicionTarjeta.value = actual.copy(errores = errores)
             return
@@ -304,6 +309,7 @@ class TarjetasViewModel(
                     diaDeCorte = actual.diaCorte.trim().toInt(),
                     diaLimite = actual.diaLimite.trim().toInt(),
                     acabado = actual.acabado.claveGuardada,
+                    terminacion = actual.terminacion.ifBlank { null },
                 )
                 _edicionTarjeta.value = null
             } catch (e: CancellationException) {
@@ -316,8 +322,9 @@ class TarjetasViewModel(
 
     // ---- Alta ----
 
-    fun abrirNuevaTarjeta() {
-        _nuevaTarjeta.value = NuevaTarjeta()
+    /** [nombre] y [terminacion] llegan puestos cuando se cambia de "Nueva cuenta" a Crédito. */
+    fun abrirNuevaTarjeta(nombre: String = "", terminacion: String = "") {
+        _nuevaTarjeta.value = NuevaTarjeta(nombre = nombre, terminacion = terminacion)
     }
 
     fun cerrarNuevaTarjeta() {
@@ -331,7 +338,8 @@ class TarjetasViewModel(
     fun guardarNuevaTarjeta() {
         val actual = _nuevaTarjeta.value ?: return
         if (actual.guardando) return
-        val errores = servicio.validarAlta(actual.nombre, actual.linea, actual.diaCorte, actual.diaLimite, actual.deuda)
+        val errores = servicio.validarAlta(actual.nombre, actual.linea, actual.diaCorte, actual.diaLimite, actual.deuda) +
+            erroresTerminacion(actual.terminacion)
         if (errores.isNotEmpty()) {
             _nuevaTarjeta.value = actual.copy(errores = errores)
             return
@@ -347,6 +355,7 @@ class TarjetasViewModel(
                     deudaActual = if (actual.deuda.isBlank()) Dinero.CERO else Dinero.parsear(actual.deuda)!!,
                     hoy = fechaDeHoy(),
                     acabado = actual.acabado.claveGuardada,
+                    terminacion = actual.terminacion.ifBlank { null },
                 )
                 _nuevaTarjeta.value = null
             } catch (e: CancellationException) {
@@ -589,3 +598,7 @@ private fun fechaInhabil(tarjeta: Tarjeta, situacion: SituacionTarjeta, calendar
     if (!calendario.esInhabil(nominal)) return null
     return FechaInhabil(nominal, situacion.limitePredicho.takeUnless { calendario.requiereEleccion(tarjeta, situacion.cortePredicho) })
 }
+
+/** Vacío es válido: la terminación es opcional. */
+private fun erroresTerminacion(texto: String): Set<ErrorTarjeta> =
+    if (texto.isBlank() || terminacionValida(texto)) emptySet() else setOf(ErrorTarjeta.TERMINACION_INVALIDA)
