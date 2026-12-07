@@ -625,7 +625,7 @@
     <string name="metas_ahorro_historial_vacio">Los aportes y retiros aparecen aquí desde esta versión.</string>
     <string name="cuenta_preferida">Se paga con</string>
     <string name="cuenta_preferida_ingreso">Llega a</string>
-    <string name="elegir_al_registrar">Elegir al registrar</string>
+    <string name="elegir_al_registrar">Lo decido al pagar</string>
     <string name="ver_todos_recurrentes">Ver todos (%1$d)</string>
     <string name="ver_menos">Ver menos</string>
 

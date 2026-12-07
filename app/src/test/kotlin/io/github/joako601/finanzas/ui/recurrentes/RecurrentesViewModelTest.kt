@@ -41,6 +41,9 @@ class RecurrentesViewModelTest {
     private val efectivo = Cuenta(CuentaId(1), "Efectivo", TipoCuenta.ACTIVO)
     private val luz = Cuenta(CuentaId(2), "Luz, agua y gas", TipoCuenta.GASTO)
     private val nu = Cuenta(CuentaId(7), "Nu", TipoCuenta.PASIVO)
+    private val suscripciones = Cuenta(CuentaId(3), "Suscripciones", TipoCuenta.GASTO)
+    private val gasolina = Cuenta(CuentaId(4), "Gasolina", TipoCuenta.GASTO)
+    private val sueldo = Cuenta(CuentaId(5), "Sueldo", TipoCuenta.INGRESO)
     private val cfe = Recurrente(
         RecurrenteId(1), "CFE", ClaseRegistro.GASTO, Dinero.pesos(650), luz.id, Periodicidad.BIMESTRAL,
         LocalDate(2026, 11, 25), LocalDate(2026, 11, 25),
@@ -58,7 +61,7 @@ class RecurrentesViewModelTest {
         assertEquals(emptyList<ResumenRecurrente>(), recurrentesCercanos(emptyList()))
     }
 
-    private val libro = LibroFalso(listOf(efectivo, luz, nu))
+    private val libro = LibroFalso(listOf(efectivo, luz, nu, suscripciones, gasolina, sueldo))
     private val recurrentes = RecurrentesFalso(listOf(cfe))
 
     @Before
@@ -154,6 +157,98 @@ class RecurrentesViewModelTest {
         vm.abrirNuevo(ClaseRegistro.INGRESO)
         assertEquals("", vm.nuevo.value?.nombre)
         assertEquals(Frecuencia.QUINCENAL, vm.nuevo.value?.frecuencia)
+    }
+
+    @Test
+    fun escribir_el_nombre_elige_la_categoria_sola() = runTest {
+        val vm = viewModel()
+        cargar(vm)
+        vm.abrirNuevo()
+        listOf("C", "CF", "CFE").forEach { n -> vm.editarNuevo { copy(nombre = n) } }
+        assertEquals(luz.id, vm.nuevo.value?.categoriaId)
+
+        // Minúsculas, y cambiar el nombre a otra palabra conocida cambia la categoría.
+        vm.editarNuevo { copy(nombre = "netflix") }
+        assertEquals(suscripciones.id, vm.nuevo.value?.categoriaId)
+    }
+
+    @Test
+    fun una_categoria_elegida_a_mano_no_la_cambia_el_nombre() = runTest {
+        val vm = viewModel()
+        cargar(vm)
+        vm.abrirNuevo()
+        vm.editarNuevo { copy(nombre = "CFE") }
+        vm.editarNuevo { copy(categoriaId = gasolina.id, categoriaAMano = true) }
+        vm.editarNuevo { copy(nombre = "Netflix") }
+
+        assertEquals(gasolina.id, vm.nuevo.value?.categoriaId)
+    }
+
+    @Test
+    fun una_sugerencia_que_deja_de_coincidir_se_quita() = runTest {
+        val vm = viewModel()
+        cargar(vm)
+        vm.abrirNuevo()
+        vm.editarNuevo { copy(nombre = "Gas") }
+        assertEquals(luz.id, vm.nuevo.value?.categoriaId)
+        vm.editarNuevo { copy(nombre = "Gastos de la casa") }
+        assertNull(vm.nuevo.value?.categoriaId)
+
+        // Y una palabra de otra categoría la cambia: "Gasolinera" es de Gasolina.
+        vm.editarNuevo { copy(nombre = "Gasolinera") }
+        assertEquals(gasolina.id, vm.nuevo.value?.categoriaId)
+    }
+
+    @Test
+    fun la_bienvenida_y_el_cambio_a_ingreso_tambien_sugieren() = runTest {
+        val vm = viewModel()
+        cargar(vm)
+        vm.abrirNuevo(ClaseRegistro.GASTO, nombre = "CFE")
+        assertEquals(luz.id, vm.nuevo.value?.categoriaId)
+
+        vm.abrirNuevo()
+        vm.editarNuevo { copy(nombre = "Quincena") }
+        assertNull(vm.nuevo.value?.categoriaId)
+        vm.editarNuevo { copy(clase = ClaseRegistro.INGRESO) }
+        assertEquals(sueldo.id, vm.nuevo.value?.categoriaId)
+    }
+
+    @Test
+    fun al_editar_renombrar_sin_coincidencia_conserva_la_categoria() = runTest {
+        val vm = viewModel()
+        vm.abrirRegistro(cargar(vm))
+        vm.abrirEdicionDesdeRegistro()
+        vm.editarNuevo { copy(nombre = "Recibo de la casa") }
+
+        assertEquals(luz.id, vm.nuevo.value?.categoriaId)
+    }
+
+    @Test
+    fun al_editar_una_sugerencia_que_deja_de_coincidir_regresa_a_la_guardada() = runTest {
+        val vm = viewModel()
+        vm.abrirRegistro(cargar(vm))
+        vm.abrirEdicionDesdeRegistro()
+        vm.editarNuevo { copy(nombre = "CFE c") }
+        vm.editarNuevo { copy(nombre = "FE c") }
+        assertEquals(luz.id, vm.nuevo.value?.categoriaId)
+
+        vm.editarNuevo { copy(nombre = "Netflix") }
+        assertEquals(suscripciones.id, vm.nuevo.value?.categoriaId)
+        vm.editarNuevo { copy(nombre = "Netfli") }
+        assertEquals(luz.id, vm.nuevo.value?.categoriaId)
+    }
+
+    @Test
+    fun tocar_el_chip_ya_marcado_cuenta_como_eleccion_a_mano() = runTest {
+        val vm = viewModel()
+        cargar(vm)
+        vm.abrirNuevo()
+        vm.editarNuevo { copy(nombre = "Gas") }
+        // Lo que hace el chip de categoría al tocarlo.
+        vm.editarNuevo { copy(categoriaId = luz.id, categoriaAMano = true) }
+        vm.editarNuevo { copy(nombre = "Gasolina") }
+
+        assertEquals(luz.id, vm.nuevo.value?.categoriaId)
     }
 
     @Test

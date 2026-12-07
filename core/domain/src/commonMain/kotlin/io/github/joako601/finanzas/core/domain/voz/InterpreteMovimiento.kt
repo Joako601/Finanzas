@@ -41,8 +41,9 @@ public fun interpretarMovimiento(
     cuentas: List<Cuenta>,
     palabras: Map<CuentaId, List<String>> = emptyMap(),
 ): MovimientoDictado {
-    val original = " " + frase.trim().replace(SIGNOS, " ").replace(PUNTO_FINAL, " ") + " "
-    var resto = " " + normalizarVoz(frase).replace(SIGNOS, " ").replace(PUNTO_FINAL, " ") + " "
+    // Un solo espacio entre palabras: "UBER *EATS" y "Dr. Simi" dejan dos al quitar el signo.
+    val original = " " + frase.trim().replace(SIGNOS, " ").replace(PUNTO_FINAL, " ").replace(ESPACIOS, " ").trim() + " "
+    var resto = " " + normalizarVoz(frase).replace(SIGNOS, " ").replace(PUNTO_FINAL, " ").replace(ESPACIOS, " ").trim() + " "
     // El plazo va primero: el "6" de "a 6 meses" no es el monto.
     val plazo = MSI.find(resto)?.also { resto = resto.borrar(it.range) }
 
@@ -118,8 +119,10 @@ private fun patron(termino: String): Regex = Regex(
         .joinToString(" ") { Regex.escape(it) + "(?:es|s)?" } + " ",
 )
 
-private val SIGNOS = Regex("[¿?¡!;:\"]|,(?!\\d)")
+// El * separa al procesador del comercio en los avisos de Nu ("PAYPAL *SPOTIFY").
+private val SIGNOS = Regex("[¿?¡!;:\"*]|,(?!\\d)")
 private val PUNTO_FINAL = Regex("\\.(?!\\d)")
+private val ESPACIOS = Regex("\\s+")
 private val GASTO = Regex(" (?:gaste|gasto|pague|compre|me cobraron|se me fue|se fueron) ")
 private val INGRESO = Regex(" (?:me pagaron|me depositaron|me dieron|me llego|me llegaron|me devolvieron|cobre|recibi|gane|vendi|ingreso) ")
 private val TARJETA = Regex(" (?:tarjeta|credito) ")

@@ -1,5 +1,8 @@
 package io.github.joako601.finanzas.ui.recurrentes
 
+import io.github.joako601.finanzas.ui.movimientos.PreferenciaPalabrasDictado
+import io.github.joako601.finanzas.ui.movimientos.PalabrasDictado
+import io.github.joako601.finanzas.core.domain.voz.interpretarMovimiento
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -97,6 +100,10 @@ data class NuevoRecurrente(
     val nombre: String = "",
     val monto: String = "",
     val categoriaId: CuentaId? = null,
+    /** A la que se vuelve si el nombre deja de sugerir otra: ninguna en un alta, la guardada al editar. */
+    val categoriaBase: CuentaId? = null,
+    /** Se tocó un chip: el nombre ya no cambia la categoría. */
+    val categoriaAMano: Boolean = false,
     /** Cuenta con la que se paga o donde se cobra; `null` = se elige al registrar. */
     val cuentaId: CuentaId? = null,
     val frecuencia: Frecuencia = Frecuencia.MENSUAL,
@@ -135,6 +142,7 @@ class RecurrentesViewModel(
     libro: RepositorioLibro,
     repositorio: RepositorioRecurrentes,
     private val servicio: ServicioRecurrentes,
+    private val palabrasDictado: PalabrasDictado = PalabrasDictado.EnMemoria(),
     private val fechaDeHoy: () -> LocalDate,
 ) : ViewModel() {
 
@@ -179,7 +187,17 @@ class RecurrentesViewModel(
         nombre: String = "",
         frecuencia: Frecuencia = if (clase == ClaseRegistro.INGRESO) Frecuencia.QUINCENAL else Frecuencia.MENSUAL,
     ) {
-        _nuevo.value = NuevoRecurrente(clase = clase, nombre = nombre, frecuencia = frecuencia, inicio = fechaDeHoy())
+        _nuevo.value = NuevoRecurrente(
+            clase = clase, nombre = nombre, categoriaId = sugerida(nombre, clase),
+            frecuencia = frecuencia, inicio = fechaDeHoy(),
+        )
+    }
+
+    /** La categoría que sugiere el nombre ("CFE" → Luz, agua y gas), con las palabras del usuario. */
+    private fun sugerida(nombre: String, clase: ClaseRegistro): CuentaId? {
+        if (nombre.isBlank()) return null
+        val categorias = estado.value.categoriasDe(clase)
+        return interpretarMovimiento(nombre, categorias, emptyList(), categorias.associate { it.id to palabrasDictado.de(it.nombre) }).categoriaId
     }
 
     fun cerrarNuevo() {
@@ -189,8 +207,16 @@ class RecurrentesViewModel(
     /** Cambia un campo; los errores se limpian para no regañar mientras se corrige. */
     fun editarNuevo(cambio: NuevoRecurrente.() -> NuevoRecurrente) = _nuevo.update { actual ->
         actual?.cambio()?.let { nuevo ->
-            // Las categorías de pago e ingreso son distintas: al cambiar de clase se borra la elegida.
-            val categoria = if (nuevo.clase != actual.clase) null else nuevo.categoriaId
+            val otraClase = nuevo.clase != actual.clase
+            // Las categorías de pago e ingreso son distintas: al cambiar de clase se vuelve a sugerir.
+            val aMano = !otraClase && (nuevo.categoriaAMano || (nuevo.categoriaId != actual.categoriaId && nuevo.nombre == actual.nombre))
+            val base = if (otraClase) null else nuevo.categoriaBase
+            val categoria = when {
+                aMano -> nuevo.categoriaId
+                // Sin coincidencia se vuelve a la base: "Gasolinera" quita la Luz que puso "Gas".
+                otraClase || nuevo.nombre != actual.nombre -> sugerida(nuevo.nombre, nuevo.clase) ?: base
+                else -> nuevo.categoriaId
+            }
             // Un ingreso no llega a una tarjeta: al cambiar de clase se vuelve a elegir.
             val cuenta = if (nuevo.clase != actual.clase) null else nuevo.cuentaId
             val fechaModificada = actual.fechaModificada || nuevo.inicio != actual.inicio
@@ -198,6 +224,8 @@ class RecurrentesViewModel(
             nuevo.copy(
                 monto = limpiarMonto(nuevo.monto),
                 categoriaId = categoria,
+                categoriaBase = base,
+                categoriaAMano = aMano,
                 cuentaId = cuenta,
                 fechaModificada = fechaModificada,
                 periodicidadPersonalizada = personalizada,
@@ -290,6 +318,7 @@ class RecurrentesViewModel(
             nombre = r.nombre,
             monto = r.montoEstimado.textoEditable(),
             categoriaId = r.categoria,
+            categoriaBase = r.categoria,
             cuentaId = r.cuenta,
             frecuencia = frecuenciaConocida ?: Frecuencia.MENSUAL,
             inicio = r.proxima,
@@ -382,12 +411,13 @@ class RecurrentesViewModel(
     companion object {
         val Fabrica: ViewModelProvider.Factory = viewModelFactory {
             initializer {
-                val contenedor = (this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as FinanzasApp).contenedor
+                val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as FinanzasApp
                 RecurrentesViewModel(
-                    libro = contenedor.repositorioLibro,
-                    repositorio = contenedor.repositorioRecurrentes,
-                    servicio = contenedor.servicioRecurrentes,
+                    libro = app.contenedor.repositorioLibro,
+                    repositorio = app.contenedor.repositorioRecurrentes,
+                    servicio = app.contenedor.servicioRecurrentes,
                     fechaDeHoy = ::hoy,
+                    palabrasDictado = PreferenciaPalabrasDictado(app),
                 )
             }
         }

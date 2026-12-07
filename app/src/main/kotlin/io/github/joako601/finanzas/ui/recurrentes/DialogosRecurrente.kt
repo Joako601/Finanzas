@@ -82,7 +82,7 @@ fun DialogoNuevoRecurrente(
             categorias.forEach { categoria ->
                 FilterChip(
                     selected = nuevo.categoriaId == categoria.id,
-                    onClick = { onEditar { copy(categoriaId = categoria.id) } },
+                    onClick = { onEditar { copy(categoriaId = categoria.id, categoriaAMano = true) } },
                     label = { Text(categoria.nombre) },
                 )
             }
