@@ -7,12 +7,10 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.joako601.finanzas.FinanzasApp
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
-import io.github.joako601.finanzas.core.domain.dinero.sumar
 import io.github.joako601.finanzas.core.domain.libro.ClaseMovimiento
 import io.github.joako601.finanzas.core.domain.libro.ClaseRegistro
 import io.github.joako601.finanzas.core.domain.libro.Cuenta
 import io.github.joako601.finanzas.core.domain.libro.CuentaId
-import io.github.joako601.finanzas.core.domain.libro.ErrorCategoria
 import io.github.joako601.finanzas.core.domain.libro.ErrorRegistro
 import io.github.joako601.finanzas.core.domain.libro.Movimiento
 import io.github.joako601.finanzas.core.domain.libro.MovimientoId
@@ -394,11 +392,15 @@ class MovimientosViewModel(
                 _captura.value = actual.copy(errores = emptySet(), guardando = true, errorAlGuardar = false)
                 viewModelScope.launch {
                     try {
-                        guardarOActualizar(resultado.movimiento, actual.editando)
+                        // El movimiento y el aviso que lo originó cambian juntos: si el proceso muere
+                        // en medio, el aviso no queda pendiente para registrarse dos veces.
+                        repositorio.enTransaccion {
+                            guardarOActualizar(resultado.movimiento, actual.editando)
+                            actual.aviso?.let { avisosBancarios?.quitar(it.id) }
+                        }
                         ultimaCuenta = actual.cuentaId
                         actual.aviso?.let { pendiente ->
                             actual.cuentaId?.let { cuentasPorBanco.guardar(pendiente.paquete, it) }
-                            avisosBancarios?.quitar(pendiente.id)
                         }
                         _captura.value = null
                         if (actual.editando == null) {

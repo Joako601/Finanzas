@@ -64,13 +64,17 @@ public interface RepositorioMetas {
     public fun observarMetas(): Flow<List<MetaAhorro>>
     /** Crea [meta]; si ya trae apartado, lo anota en su historial con [fecha], en una sola transacción. */
     public suspend fun crearMeta(meta: MetaAhorro, fecha: LocalDate): MetaAhorroId
+    /** Guarda nombre, objetivo, fecha límite, reserva y archivada. El apartado solo cambia con [moverApartado]. */
     public suspend fun actualizarMeta(meta: MetaAhorro)
     public suspend fun eliminarMeta(id: MetaAhorroId)
 
     /** Historial de una meta, del más reciente al más antiguo. Solo existe desde la v7 (D-023). */
     public fun observarAportes(meta: MetaAhorroId): Flow<List<AporteMeta>>
 
-    /** Guarda [meta] con su apartado nuevo y anota [monto] en su historial, en una sola transacción. */
+    /**
+     * Suma [monto] (negativo si es retiro) al apartado guardado, deja `archivada` como en [meta]
+     * y anota el movimiento en su historial, en una sola transacción.
+     */
     public suspend fun moverApartado(meta: MetaAhorro, fecha: LocalDate, monto: Dinero)
 }
 

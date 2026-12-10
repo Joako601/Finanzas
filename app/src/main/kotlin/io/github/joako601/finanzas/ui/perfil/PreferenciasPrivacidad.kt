@@ -9,6 +9,7 @@ import androidx.core.content.edit
 import java.io.File
 import io.github.joako601.finanzas.FinanzasApp
 import io.github.joako601.finanzas.nube.mercado.AlertasLocales
+import kotlinx.coroutines.async
 
 /**
  * Ajustes de "Privacidad y seguridad" y la marca de la bienvenida, en las preferencias
@@ -50,7 +51,9 @@ class PreferenciasPrivacidad(context: Context) {
     }
 
     /** Borra la base local (queda como recién instalada), estas preferencias y los avisos. */
-    suspend fun borrarDatosLocales(app: FinanzasApp) {
+    // Corre en el alcance de la app y fuera del hilo principal: si la pantalla se cierra o gira
+    // a la mitad, el borrado termina igual en vez de quedar a medias.
+    suspend fun borrarDatosLocales(app: FinanzasApp) = app.contenedor.alcance.async {
         app.contenedor.respaldo.borrarTodo()
         AL_BORRAR.forEach { app.getSharedPreferences(it, Context.MODE_PRIVATE).edit(commit = true) { clear() } }
         // Alertas de tipo de cambio de Mercado.
@@ -59,7 +62,7 @@ class PreferenciasPrivacidad(context: Context) {
         app.getSystemService(NotificationManager::class.java).cancelAll()
         // Sin datos no queda nada por avisar: cancela la alarma pendiente.
         app.contenedor.programador.ejecutar()
-    }
+    }.await()
 }
 
 /** Solo se puede bloquear si el teléfono tiene PIN, patrón, contraseña o huella. */

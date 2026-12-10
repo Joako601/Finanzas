@@ -70,9 +70,10 @@ class RepositorioMetasRoomTest {
         assertEquals(Dinero.pesos(3_500), guardada.apartado)
         assertEquals(LocalDate(2027, 6, 30), guardada.fechaLimite)
 
+        // El apartado solo cambia con moverApartado: editar la meta no lo pisa.
         repositorio.actualizarMeta(guardada.copy(apartado = Dinero.pesos(5_000), reservarDeDisponible = false))
         val actualizada = repositorio.observarMetas().first().single()
-        assertEquals(Dinero.pesos(5_000), actualizada.apartado)
+        assertEquals(Dinero.pesos(3_500), actualizada.apartado)
         assertEquals(false, actualizada.reservarDeDisponible)
 
         repositorio.eliminarMeta(id)
