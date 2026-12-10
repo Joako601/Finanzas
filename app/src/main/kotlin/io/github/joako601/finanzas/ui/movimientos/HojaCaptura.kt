@@ -177,10 +177,7 @@ fun HojaCaptura(
                     )
                 }
                 CalendarioSemana(fecha = captura.fecha, onCambiar = acciones.cambiarFecha)
-                val errorMonto = captura.errores.firstOrNull {
-                    it == ErrorRegistro.MONTO_VACIO || it == ErrorRegistro.MONTO_INVALIDO || it == ErrorRegistro.MONTO_CERO ||
-                        it == ErrorRegistro.SIN_FONDOS
-                }
+                val errorMonto = captura.errores.firstOrNull { it in ERRORES_MONTO }
                 CampoMonto(
                     captura,
                     // Escribir el monto es tomar el control: la escucha se cancela y el panel se recoge.
@@ -237,7 +234,7 @@ fun HojaCaptura(
                         Text(stringResource(R.string.repetir_hoy))
                     }
                 }
-                val monto = Dinero.parsear(montoCalculado(captura.montoTexto))?.takeIf { it.esPositivo }
+                val monto = montoDeCaptura(captura.montoTexto)
                 BotonPrincipal(
                     texto = monto?.let { stringResource(R.string.guardar_monto, it.enPantalla()) } ?: stringResource(R.string.guardar),
                     onClick = acciones.guardar,
@@ -524,7 +521,7 @@ private fun CampoMonto(
     }
     var enfocado by remember { mutableStateOf(false) }
     // "940÷4" → "= $235.00"; un número solo no muestra nada.
-    val resultado = if (Dinero.parsear(captura.montoTexto) != null) null else Dinero.parsear(montoCalculado(captura.montoTexto))
+    val resultado = if (Dinero.parsear(captura.montoTexto) != null) null else montoDeCaptura(captura.montoTexto)
 
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -663,6 +660,9 @@ private fun Seccion(
  * Texto de un error de captura; también lo usa el registro de pagos fijos.
  * [disponible] solo se usa con [ErrorRegistro.SIN_FONDOS], para decir cuánto alcanza.
  */
+/** Los errores que se muestran debajo del campo de monto. */
+val ERRORES_MONTO = setOf(ErrorRegistro.MONTO_VACIO, ErrorRegistro.MONTO_INVALIDO, ErrorRegistro.MONTO_CERO, ErrorRegistro.SIN_FONDOS)
+
 @Composable
 fun textoError(error: ErrorRegistro, disponible: Dinero? = null): String =
     if (error == ErrorRegistro.SIN_FONDOS && disponible != null) {
@@ -691,7 +691,7 @@ private fun textoErrorFijo(error: ErrorRegistro): String = stringResource(
 @Composable
 private fun LineaMsiCetes(captura: Captura, tasa: Double?) {
     val meses = captura.meses ?: return
-    val total = Dinero.parsear(montoCalculado(captura.montoTexto))?.takeIf { it.esPositivo } ?: return
+    val total = montoDeCaptura(captura.montoTexto) ?: return
     val estimacion = tasa?.let { CalculadoraMsi.estimar(total, meses, it) } ?: return
     if (!estimacion.ventaja.esPositivo) return
     Text(

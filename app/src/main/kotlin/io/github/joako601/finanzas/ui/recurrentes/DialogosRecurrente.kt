@@ -25,6 +25,7 @@ import io.github.joako601.finanzas.ui.componentes.ErrorAlGuardar
 import io.github.joako601.finanzas.ui.componentes.SelectorFecha
 import io.github.joako601.finanzas.ui.componentes.TECLADO_MONTO
 import io.github.joako601.finanzas.ui.componentes.limpiarMonto
+import io.github.joako601.finanzas.ui.movimientos.ERRORES_MONTO
 import io.github.joako601.finanzas.ui.movimientos.textoError
 import io.github.joako601.finanzas.ui.componentes.DialogoConfirmarEliminar
 
@@ -145,7 +146,6 @@ fun DialogoRegistroRecurrente(
     acciones: AccionesRegistroRecurrente,
 ) {
     val recurrente = registro.resumen.recurrente
-    val erroresMonto = setOf(ErrorRegistro.MONTO_VACIO, ErrorRegistro.MONTO_INVALIDO, ErrorRegistro.MONTO_CERO, ErrorRegistro.SIN_FONDOS)
 
     if (registro.confirmandoEliminar) {
         DialogoConfirmarEliminar(
@@ -170,7 +170,7 @@ fun DialogoRegistroRecurrente(
             onCambio = { v -> acciones.editar { copy(monto = limpiarMonto(v)) } },
             etiqueta = stringResource(R.string.monto),
             prefijo = "$",
-            error = registro.errores.firstOrNull { it in erroresMonto }?.let { textoError(it, registro.disponible) },
+            error = registro.errores.firstOrNull { it in ERRORES_MONTO }?.let { textoError(it, registro.disponible) },
             teclado = TECLADO_MONTO.copy(imeAction = ImeAction.Done),
         )
         Grupo(
@@ -204,7 +204,7 @@ fun DialogoRegistroRecurrente(
         )
         // Errores que no son de un campo visible (por ejemplo, la categoría se archivó).
         registro.errores
-            .filterNot { it in erroresMonto || it == ErrorRegistro.SIN_CUENTA }
+            .filterNot { it in ERRORES_MONTO || it == ErrorRegistro.SIN_CUENTA }
             .forEach { Text(textoError(it), color = MaterialTheme.colorScheme.error) }
         ErrorAlGuardar(registro.errorAlGuardar)
         Text(stringResource(R.string.ayuda_omitir), style = MaterialTheme.typography.bodySmall)

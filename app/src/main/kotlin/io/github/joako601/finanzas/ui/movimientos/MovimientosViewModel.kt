@@ -436,22 +436,13 @@ class MovimientosViewModel(
     }
 
     private fun validar(captura: Captura): ResultadoRegistro {
-        val porId = buildMap {
-            estado.value.cuentasDeDinero.forEach { put(it.cuenta.id, it.cuenta) }
-            // Una tarjeta solo es válida para gastos; en un ingreso se trata como cuenta no elegida.
-            if (captura.clase == ClaseRegistro.GASTO) estado.value.tarjetas.forEach { put(it.id, it) }
-            estado.value.categoriasDeGasto.forEach { put(it.id, it) }
-            estado.value.categoriasDeIngreso.forEach { put(it.id, it) }
-            captura.archivadas
-                .filter { captura.clase == ClaseRegistro.GASTO || it.tipo != TipoCuenta.PASIVO }
-                .forEach { put(it.id, it) }
-        }
-        val cuenta = captura.cuentaId?.let(porId::get)
+        // Las mismas listas que ofrece la pantalla: una tarjeta en un ingreso cuenta como no elegida.
+        val cuenta = captura.cuentaId?.let { id -> estado.value.cuentasPara(captura).firstOrNull { it.id == id } }
         return Registro.desdeCaptura(
             clase = captura.clase,
             montoTexto = montoCalculado(captura.montoTexto),
             cuenta = cuenta,
-            categoria = captura.categoriaId?.let(porId::get),
+            categoria = captura.categoriaId?.let { id -> estado.value.categoriasPara(captura).firstOrNull { it.id == id } },
             fecha = captura.fecha,
             nota = captura.nota,
             meses = captura.meses,
@@ -736,9 +727,11 @@ class MovimientosViewModel(
 /** Lo que admite el campo de monto: dígitos, separadores y operadores. */
 internal fun limpiarExpresion(texto: String): String = texto.filter { it.isDigit() || it in ".,+-−×÷*/" }.take(40)
 
+/** El monto escrito o el resultado de la cuenta ("940÷4" → $235), si da más de cero. */
+internal fun montoDeCaptura(texto: String): Dinero? = evaluarMonto(texto)?.takeIf { it.esPositivo }
+
 /** El resultado de una cuenta ("940÷4" → "235") si da más de cero; si no, el texto tal cual. */
-internal fun montoCalculado(texto: String): String =
-    evaluarMonto(texto)?.takeIf { it.esPositivo }?.textoEditable() ?: texto
+internal fun montoCalculado(texto: String): String = montoDeCaptura(texto)?.textoEditable() ?: texto
 
 /** "1234.50", o "100" si no tiene centavos: lo que el usuario escribiría en el campo de monto. */
 internal fun Dinero.textoEditable(): String {

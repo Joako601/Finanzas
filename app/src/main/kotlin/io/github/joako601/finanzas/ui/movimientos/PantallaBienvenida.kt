@@ -280,7 +280,7 @@ private fun EjemploOperadores(animar: Boolean) {
         }
     }
     val colorGasto = TemaFinanzas.colores.gasto
-    val resultado = if (Dinero.parsear(texto) != null) null else Dinero.parsear(montoCalculado(texto))
+    val resultado = if (Dinero.parsear(texto) != null) null else montoDeCaptura(texto)
     TarjetaFinanzas(Modifier.fillMaxWidth().clearAndSetSemantics {}) {
         Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(

@@ -432,17 +432,8 @@ fun PantallaMovimientos(
             captura = actual,
             avisoTope = avisoTope,
             tasaReferencia = tasaCetes,
-            // Al editar, la categoría o cuenta archivada del movimiento sigue disponible.
-            categorias = when (actual.clase) {
-                ClaseRegistro.GASTO -> estado.categoriasDeGasto + actual.archivadas.filter { it.tipo == TipoCuenta.GASTO }
-                ClaseRegistro.INGRESO -> estado.categoriasDeIngreso + actual.archivadas.filter { it.tipo == TipoCuenta.INGRESO }
-            },
-            // Un gasto se puede pagar con tarjeta; un ingreso solo llega a efectivo o débito.
-            cuentas = estado.cuentasDeDinero.map { it.cuenta } +
-                (if (actual.clase == ClaseRegistro.GASTO) estado.tarjetas else emptyList()) +
-                actual.archivadas.filter {
-                    if (actual.clase == ClaseRegistro.GASTO) it.tipo.esDeDinero else it.tipo == TipoCuenta.ACTIVO
-                },
+            categorias = estado.categoriasPara(actual),
+            cuentas = estado.cuentasPara(actual),
             acciones = AccionesCaptura(
                 cambiarClase = viewModel::cambiarClase,
                 cambiarMonto = viewModel::cambiarMonto,

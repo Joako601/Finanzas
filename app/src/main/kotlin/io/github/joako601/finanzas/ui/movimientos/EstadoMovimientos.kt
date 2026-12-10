@@ -6,6 +6,7 @@ import io.github.joako601.finanzas.core.domain.dinero.sumar
 import io.github.joako601.finanzas.core.domain.libro.ClaseMovimiento
 import io.github.joako601.finanzas.core.domain.libro.ClaseRegistro
 import io.github.joako601.finanzas.core.domain.libro.Cuenta
+import io.github.joako601.finanzas.core.domain.libro.TipoCuenta
 import io.github.joako601.finanzas.core.domain.libro.CuentaId
 import io.github.joako601.finanzas.core.domain.libro.ErrorRegistro
 import io.github.joako601.finanzas.core.domain.libro.Movimiento
@@ -123,7 +124,7 @@ fun avisoTope(captura: Captura, topes: List<TopeCategoria>, dias: List<DiaDeMovi
     if (captura.clase != ClaseRegistro.GASTO) return null
     val categoriaId = captura.categoriaId ?: return null
     val tope = topes.firstOrNull { it.categoriaId == categoriaId } ?: return null
-    val monto = Dinero.parsear(montoCalculado(captura.montoTexto))?.takeIf { it.esPositivo } ?: return null
+    val monto = montoDeCaptura(captura.montoTexto) ?: return null
     val fecha = captura.fecha
     val gastado = dias.asSequence()
         .filter { it.fecha.year == fecha.year && it.fecha.month == fecha.month }
@@ -151,6 +152,19 @@ data class SaldoCuenta(val cuenta: Cuenta, val saldo: Dinero)
 data class AvisoMovimientoGuardado(val id: Long, val clase: ClaseRegistro)
 
 data class DiaDeMovimientos(val fecha: LocalDate, val movimientos: List<MovimientoResumido>)
+
+/** Categorías para [captura]; al editar, la archivada del movimiento sigue disponible. */
+fun EstadoMovimientos.categoriasPara(captura: Captura): List<Cuenta> = when (captura.clase) {
+    ClaseRegistro.GASTO -> categoriasDeGasto + captura.archivadas.filter { it.tipo == TipoCuenta.GASTO }
+    ClaseRegistro.INGRESO -> categoriasDeIngreso + captura.archivadas.filter { it.tipo == TipoCuenta.INGRESO }
+}
+
+/** Un gasto se puede pagar con tarjeta; un ingreso solo llega a efectivo o débito. */
+fun EstadoMovimientos.cuentasPara(captura: Captura): List<Cuenta> {
+    val esGasto = captura.clase == ClaseRegistro.GASTO
+    return cuentasDeDinero.map { it.cuenta } + (if (esGasto) tarjetas else emptyList()) +
+        captura.archivadas.filter { if (esGasto) it.tipo.esDeDinero else it.tipo == TipoCuenta.ACTIVO }
+}
 
 /** Formulario de captura abierto. `null` en el ViewModel significa hoja cerrada. */
 data class Captura(
