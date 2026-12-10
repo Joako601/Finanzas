@@ -61,6 +61,8 @@ public data class ResumenTopesMes(
     val totalExcedente: Dinero,
     val ritmoGlobal: EstadoRitmoTope,
     val fraccionGlobal: Float,
+    /** Como [AnalisisTope.porcentajeEntero], para todos los topes juntos. */
+    val porcentajeGlobal: Int,
     val cantidadExcedidos: Int,
     val cantidadRitmoAlto: Int,
     val cantidadEnRitmo: Int,
@@ -155,9 +157,7 @@ public object AnalizadorTopes {
             val fraccionDouble = (gastado.centavos.toDouble() / tope.limiteMensual.centavos.toDouble())
                 .coerceAtLeast(0.0)
             val fraccion = fraccionDouble.toFloat()
-            val porcentajeBruto = (fraccionDouble * 100.0 + 0.5).coerceIn(0.0, Int.MAX_VALUE.toDouble()).toInt()
-            // Si todavía queda dinero, nunca redondear a 100% para no contradecir "Te quedan $X" (igual que en metas).
-            val porcentaje = if (restante.esPositivo) porcentajeBruto.coerceAtMost(99) else porcentajeBruto
+            val porcentaje = porcentajeEntero(fraccionDouble, quedaDinero = restante.esPositivo)
             val ritmo = evaluarRitmo(
                 gastado = gastado,
                 limite = tope.limiteMensual,
@@ -219,6 +219,7 @@ public object AnalizadorTopes {
             totalExcedente = totalExcedente,
             ritmoGlobal = ritmoGlobal,
             fraccionGlobal = fraccionGlobal,
+            porcentajeGlobal = porcentajeEntero(fraccionGlobalDouble, quedaDinero = totalRestante.esPositivo),
             cantidadExcedidos = analisisLista.count { it.ritmo == EstadoRitmoTope.EXCEDIDO },
             cantidadRitmoAlto = analisisLista.count { it.ritmo == EstadoRitmoTope.RITMO_ALTO },
             cantidadEnRitmo = analisisLista.count { it.ritmo == EstadoRitmoTope.EN_RITMO },
@@ -227,6 +228,12 @@ public object AnalizadorTopes {
                 .filterKeys { id -> topes.none { it.categoriaId == id } }
                 .values.flatten().map { it.monto }.sumar(),
         )
+    }
+
+    /** % entero de [fraccion]. Si todavía queda dinero nunca dice 100 %, para no contradecir "Te quedan $X" (igual que en metas). */
+    private fun porcentajeEntero(fraccion: Double, quedaDinero: Boolean): Int {
+        val bruto = (fraccion * 100.0 + 0.5).coerceIn(0.0, Int.MAX_VALUE.toDouble()).toInt()
+        return if (quedaDinero) bruto.coerceAtMost(99) else bruto
     }
 
     /**

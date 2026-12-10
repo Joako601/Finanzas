@@ -116,6 +116,7 @@ public class ServicioTarjetas(
         require(nombreLimpio.isNotEmpty()) { "La tarjeta necesita nombre" }
         require(lineaDeCredito.esPositivo) { "La línea de crédito debe ser mayor a cero" }
         return libro.enTransaccion {
+            if (nombreLimpio != actual.cuenta.nombre) libro.actualizarNombreCuenta(actual.cuenta.id, nombreLimpio)
             if (acabado != actual.cuenta.icono) libro.actualizarIcono(actual.cuenta.id, acabado)
             val cuentaActualizada = actual.cuenta.copy(nombre = nombreLimpio, icono = acabado, terminacion = terminacion)
             if (terminacion != actual.cuenta.terminacion) libro.actualizarDatosBanco(actual.cuenta.id, actual.cuenta.clabe, terminacion)

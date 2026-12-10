@@ -6,7 +6,6 @@ import io.github.joako601.finanzas.ui.componentes.BotonModoDiscreto
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,14 +22,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -76,6 +73,7 @@ import io.github.joako601.finanzas.ui.componentes.iconoDeCategoria
 import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadas
 import io.github.joako601.finanzas.ui.formatoMes
 import io.github.joako601.finanzas.ui.tema.TemaFinanzas
+import io.github.joako601.finanzas.ui.componentes.Insignia
 
 /** Sub-pestañas dentro del apartado `Metas`. */
 enum class SubPestanaMetas {
@@ -450,12 +448,11 @@ private fun TarjetaResumenTopes(
                 }
             }
 
-            val porcentajeGlobal = (resumen.fraccionGlobal * 100f + 0.5f).toInt().coerceAtLeast(0)
             BarraTopeConRitmo(
                 fraccionConsumida = resumen.fraccionGlobal,
                 fraccionMes = resumen.fraccionMesTranscurrido,
                 ritmo = resumen.ritmoGlobal,
-                porcentajeEntero = porcentajeGlobal,
+                porcentajeEntero = resumen.porcentajeGlobal,
                 diaDelMes = resumen.diaDelMes,
                 diasDelMes = resumen.diasDelMes,
             )
@@ -705,18 +702,7 @@ internal fun InsigniaRitmoTope(ritmo: EstadoRitmoTope) {
         EstadoRitmoTope.RITMO_ALTO -> R.string.metas_ritmo_alto to TemaFinanzas.colores.aviso
         EstadoRitmoTope.EXCEDIDO -> R.string.metas_ritmo_excedido to MaterialTheme.colorScheme.error
     }
-    Surface(
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
-        Text(
-            text = stringResource(textoRes),
-            style = MaterialTheme.typography.labelSmall,
-            color = colorTexto,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-        )
-    }
+    Insignia(stringResource(textoRes), colorTexto)
 }
 
 @Composable

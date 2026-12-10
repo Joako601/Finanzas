@@ -23,9 +23,6 @@ internal interface TarjetasDao {
     @Insert
     suspend fun insertarTarjeta(tarjeta: TarjetaEntity)
 
-    @Query("UPDATE cuenta SET nombre = :nombre WHERE id = :cuentaId")
-    suspend fun actualizarNombreCuentaTarjeta(cuentaId: Long, nombre: String)
-
     @Query(
         """
         UPDATE tarjeta

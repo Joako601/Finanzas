@@ -207,14 +207,17 @@ class AnalizadorTopesTest {
         // $2,997 de $3,000 = 99.9 %: quedan $3, así que no puede decir 100 %.
         val hoy = LocalDate(2026, 11, 28)
         val topes = listOf(TopeCategoria(comida.id, Dinero.pesos(3_000)))
-        val casi = AnalizadorTopes.analizar(
+        val resumenCasi = AnalizadorTopes.analizar(
             topes, cuentas, listOf(Registro.gasto(LocalDate(2026, 11, 4), Dinero.pesos(2_997), debito, comida)), hoy,
-        ).topes.single()
-        assertEquals(99, casi.porcentajeEntero)
+        )
+        assertEquals(99, resumenCasi.topes.single().porcentajeEntero)
+        // La barra de todos los topes sigue la misma regla.
+        assertEquals(99, resumenCasi.porcentajeGlobal)
 
-        val justo = AnalizadorTopes.analizar(
+        val resumenJusto = AnalizadorTopes.analizar(
             topes, cuentas, listOf(Registro.gasto(LocalDate(2026, 11, 4), Dinero.pesos(3_000), debito, comida)), hoy,
-        ).topes.single()
-        assertEquals(100, justo.porcentajeEntero)
+        )
+        assertEquals(100, resumenJusto.topes.single().porcentajeEntero)
+        assertEquals(100, resumenJusto.porcentajeGlobal)
     }
 }
