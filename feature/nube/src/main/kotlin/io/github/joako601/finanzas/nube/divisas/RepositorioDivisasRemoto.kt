@@ -1,18 +1,15 @@
 package io.github.joako601.finanzas.nube.divisas
 
+import io.github.joako601.finanzas.nube.mercado.MONEDAS_CONVERSOR
 import io.github.joako601.finanzas.nube.red.ClienteHttpBackend
 import io.github.joako601.finanzas.nube.red.RespuestaHttp
 import io.github.joako601.finanzas.nube.red.decodificarONulo
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import java.math.BigDecimal
-import java.math.RoundingMode
-import java.util.Locale
 
 /**
- * Cliente remoto de divisas que consume `/api/v1/divisas/actual` y `/api/v1/divisas/convertir`
- * del backend Spring Boot.
+ * Cliente remoto de divisas que consume `/api/v1/divisas/actual` del backend Spring Boot.
  */
 internal class RepositorioDivisasRemoto(
     private val clienteHttp: ClienteHttpBackend,
@@ -40,46 +37,9 @@ internal class RepositorioDivisasRemoto(
         }
     }
 
-    override suspend fun convertir(
-        monto: BigDecimal,
-        de: String,
-        a: String,
-    ): ResultadoConversion {
-        val origen = de.trim().uppercase(Locale.ROOT)
-        val destino = a.trim().uppercase(Locale.ROOT)
-        if (!PATRON_ISO.matches(origen) || !PATRON_ISO.matches(destino) || origen == destino) {
-            return ResultadoConversion.MontoInvalido
-        }
-        val normalizado = monto.stripTrailingZeros()
-        if (normalizado.scale() > 2 || monto < MONTO_MINIMO || monto > MONTO_MAXIMO) {
-            return ResultadoConversion.MontoInvalido
-        }
-        val montoEscalado = monto.setScale(2, RoundingMode.UNNECESSARY)
-
-        val ruta = "/api/v1/divisas/convertir?monto=${montoEscalado.toPlainString()}&de=$origen&a=$destino"
-        return when (val respuesta = clienteHttp.get(ruta)) {
-            is RespuestaHttp.Exito -> {
-                val conversion = decodificarONulo<ConversionDivisa>(respuesta.cuerpo)
-                if (conversion != null) {
-                    ResultadoConversion.Exito(conversion)
-                } else {
-                    ResultadoConversion.ErrorServidor
-                }
-            }
-
-            RespuestaHttp.SinConexion -> ResultadoConversion.SinConexion
-            RespuestaHttp.NoAutorizado -> ResultadoConversion.SesionExpirada
-            is RespuestaHttp.ErrorServidor -> {
-                if (respuesta.codigo == 400) ResultadoConversion.MontoInvalido else ResultadoConversion.ErrorServidor
-            }
-        }
-    }
-
     private companion object {
-        val MONEDAS_PRINCIPALES = listOf("USD", "EUR", "CAD", "GBP", "JPY")
         const val MONEDA_DESTINO = "MXN"
-        val PATRON_ISO = Regex("^[A-Z]{3}$")
-        val MONTO_MINIMO = BigDecimal("0.01")
-        val MONTO_MAXIMO = BigDecimal("100000000.00")
+        // Las mismas que ofrece el conversor: si se agrega una allá, también se descarga.
+        val MONEDAS_PRINCIPALES = MONEDAS_CONVERSOR - MONEDA_DESTINO
     }
 }

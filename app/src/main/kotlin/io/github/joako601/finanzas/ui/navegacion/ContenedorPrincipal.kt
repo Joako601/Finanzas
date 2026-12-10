@@ -48,7 +48,7 @@ import io.github.joako601.finanzas.core.domain.libro.CuentaId
 import io.github.joako601.finanzas.core.domain.libro.MovimientoId
 import io.github.joako601.finanzas.ui.metas.GastoDesdeRetiro
 import io.github.joako601.finanzas.ui.analisis.PantallaAnalisis
-import io.github.joako601.finanzas.ui.componentes.rememberAnimacionesDesactivadas
+import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadas
 import io.github.joako601.finanzas.ui.metas.PantallaMetas
 import io.github.joako601.finanzas.ui.movimientos.PantallaMovimientos
 import io.github.joako601.finanzas.ui.perfil.CuentaPerfil

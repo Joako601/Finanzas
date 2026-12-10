@@ -25,7 +25,6 @@ public data class AnalisisTope(
     val tope: TopeCategoria,
     val categoria: Cuenta,
     val gastadoMesActual: Dinero,
-    val gastadoMesAnterior: Dinero,
     /** Lo que queda disponible dentro del tope (`>= $0.00`). */
     val restante: Dinero,
     /** Cuánto se pasó del tope (`$0.00` si no se ha excedido). */
@@ -145,7 +144,6 @@ public object AnalizadorTopes {
                 val gastadoMes = sumaPorMes[tope.categoriaId to mes] ?: Dinero.CERO
                 MesTope(mes, gastadoMes, cumplido = gastadoMes <= tope.limiteMensual)
             }
-            val gastadoAnterior = historial.first().gastado
             val restante = if (gastado < tope.limiteMensual) tope.limiteMensual - gastado else Dinero.CERO
             val excedente = if (gastado > tope.limiteMensual) gastado - tope.limiteMensual else Dinero.CERO
             val disponiblePorDia = if (restante.esPositivo) {
@@ -172,7 +170,6 @@ public object AnalizadorTopes {
                 tope = tope,
                 categoria = categoria,
                 gastadoMesActual = gastado,
-                gastadoMesAnterior = gastadoAnterior,
                 restante = restante,
                 excedente = excedente,
                 disponiblePorDiaRestante = disponiblePorDia,

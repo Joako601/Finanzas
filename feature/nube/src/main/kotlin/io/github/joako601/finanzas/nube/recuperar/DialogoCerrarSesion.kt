@@ -56,7 +56,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import io.github.joako601.finanzas.nube.R
 import io.github.joako601.finanzas.nube.componentes.CargandoKren
-import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadasNube
+import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadas
 import io.github.joako601.finanzas.nube.login.EstadoMascotaLogin
 import io.github.joako601.finanzas.nube.login.SimboloKren
 import kotlinx.coroutines.delay
@@ -74,7 +74,7 @@ fun DialogoCerrarSesion(
     onCancelar: () -> Unit,
 ) {
     val descripcionEnCurso = stringResource(R.string.nube_cerrar_sesion_en_curso)
-    val quieto = rememberAnimacionesDesactivadasNube()
+    val quieto = rememberAnimacionesDesactivadas()
     // Entra subiendo con un fundido (300 ms, Seda iOS); con "Quitar animaciones", ya está ahí.
     val visible = remember { MutableTransitionState(quieto).apply { targetState = true } }
     val colores = MaterialTheme.colorScheme

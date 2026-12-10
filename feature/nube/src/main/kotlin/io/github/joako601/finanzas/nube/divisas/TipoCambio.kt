@@ -19,35 +19,6 @@ data class TipoCambio(
     val desdeCache: Boolean = false,
 )
 
-/** Resultado de convertir un monto entre dos divisas en el backend. */
-@Serializable
-data class ConversionDivisa(
-    val montoOrigen: @Serializable(with = DecimalJson::class) BigDecimal,
-    val monedaOrigen: String,
-    val montoDestino: @Serializable(with = DecimalJson::class) BigDecimal,
-    val monedaDestino: String,
-    val tasa: @Serializable(with = DecimalJson::class) BigDecimal,
-    val fechaTasa: String,
-    val fuente: String,
-    val desdeCache: Boolean = false,
-)
-
-/** Par rápido disponible en el conversor de divisas. */
-data class ParDivisas(
-    val origen: String,
-    val destino: String,
-) {
-    val etiqueta: String get() = "$origen → $destino"
-    val descripcionAccesible: String get() = "$origen a $destino"
-}
-
-val PARES_CONVERSOR_DISPONIBLES: List<ParDivisas> = listOf(
-    ParDivisas("USD", "MXN"),
-    ParDivisas("MXN", "USD"),
-    ParDivisas("EUR", "MXN"),
-    ParDivisas("CAD", "MXN"),
-)
-
 private val simbolosMx = DecimalFormatSymbols(Locale.US)
 
 private val formatoDosDecimales: ThreadLocal<DecimalFormat> = object : ThreadLocal<DecimalFormat>() {

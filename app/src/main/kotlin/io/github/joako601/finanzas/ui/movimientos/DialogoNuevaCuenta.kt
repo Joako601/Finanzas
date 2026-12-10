@@ -69,7 +69,7 @@ fun DialogoNuevaCuenta(
     AlertDialog(
         onDismissRequest = onCerrar,
         title = {
-            Text(if (esEfectivo) editando!!.cuenta.nombre else stringResource(if (esEdicion) R.string.editar_cuenta else R.string.nueva_cuenta))
+            Text(if (esEfectivo) editando.cuenta.nombre else stringResource(if (esEdicion) R.string.editar_cuenta else R.string.nueva_cuenta))
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {

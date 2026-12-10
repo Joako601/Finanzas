@@ -37,7 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import io.github.joako601.finanzas.nube.R
 import io.github.joako601.finanzas.nube.componentes.ColoresSemanticosNube
-import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadasNube
+import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadas
 
 /*
  * El logo de Kren como mascota del login. Las medidas salen de ic_launcher_frente.xml
@@ -80,7 +80,7 @@ internal fun SimboloKren(
     mayusculas: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val sinAnimaciones = rememberAnimacionesDesactivadasNube()
+    val sinAnimaciones = rememberAnimacionesDesactivadas()
     fun <T> resorte() = if (sinAnimaciones) snap<T>() else spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)
 
     val enContrasena = estado == EstadoMascotaLogin.EscribiendoContrasena
@@ -310,7 +310,7 @@ internal fun FondoLineasKren(
     origenOnda: Offset,
     modifier: Modifier = Modifier,
 ) {
-    val sinAnimaciones = rememberAnimacionesDesactivadasNube()
+    val sinAnimaciones = rememberAnimacionesDesactivadas()
     val exito = estado == EstadoMascotaLogin.Exito && !sinAnimaciones
     val ritmo by animateFloatAsState(
         targetValue = when {

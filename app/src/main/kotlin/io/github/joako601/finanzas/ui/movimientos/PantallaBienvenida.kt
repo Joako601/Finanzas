@@ -63,7 +63,7 @@ import io.github.joako601.finanzas.ui.componentes.BotonPrincipal
 import io.github.joako601.finanzas.ui.componentes.BotonSecundario
 import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas
 import io.github.joako601.finanzas.ui.componentes.enPantalla
-import io.github.joako601.finanzas.ui.componentes.rememberAnimacionesDesactivadas
+import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadas
 import io.github.joako601.finanzas.ui.disponible.ResumenDisponible
 import io.github.joako601.finanzas.ui.recurrentes.Frecuencia
 import io.github.joako601.finanzas.ui.tema.TemaFinanzas

@@ -2,7 +2,6 @@ package io.github.joako601.finanzas.nube.red
 
 import io.github.joako601.finanzas.nube.sesion.RepositorioSesion
 import io.github.joako601.finanzas.nube.sesion.ResultadoTokenId
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -208,12 +207,8 @@ internal class ClienteHttpBackend(
         urlCompleta: String,
         tokenBearer: String,
         cuerpoJson: String?,
-    ): ResultadoTransporte = try {
-        withContext(despachadorIo) {
-            transporte.ejecutar(metodo, urlCompleta, tokenBearer, cuerpoJson)
-        }
-    } catch (e: CancellationException) {
-        throw e
+    ): ResultadoTransporte = withContext(despachadorIo) {
+        transporte.ejecutar(metodo, urlCompleta, tokenBearer, cuerpoJson)
     }
 
     private fun mapearResultado(resultado: ResultadoTransporte): RespuestaHttp = when (resultado) {

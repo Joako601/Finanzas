@@ -134,7 +134,7 @@ class CalculadorAnalisisTest {
         // Flujo del periodo: Entradas = $10,000; Salidas = $2,000 (débito) + $1,500 (TDC) = $3,500
         assertEquals(Dinero.pesos(10_000), corte.flujo.entradas)
         assertEquals(Dinero.pesos(3_500), corte.flujo.salidas)
-        assertEquals(Dinero.pesos(3_500), corte.totalGastosCategorias)
+        assertEquals(Dinero.pesos(3_500), corte.flujo.salidas)
         assertEquals(2, corte.categorias.size)
         assertEquals("Súper y despensa", corte.categorias[0].nombre)
         assertEquals(Dinero.pesos(2_000), corte.categorias[0].monto)
@@ -316,7 +316,7 @@ class CalculadorAnalisisTest {
         assertEquals(hoy, corte.hasta)
         assertEquals(Dinero.pesos(300), corte.flujo.salidas)
         assertEquals(Dinero.pesos(1_500), corte.flujo.entreCuentas)
-        assertEquals(Dinero.pesos(300), corte.totalGastosCategorias)
+        assertEquals(Dinero.pesos(300), corte.flujo.salidas)
         // Comparado contra ayer: $300 contra $900.
         assertEquals(-67, corte.flujo.variacionSalidas)
         // El % es del dinero que tenías: $5,000 al cierre de hoy + $300 gastados = $5,300; $300 es el 6%.

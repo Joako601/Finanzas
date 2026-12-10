@@ -51,6 +51,8 @@ import io.github.joako601.finanzas.ui.inicioDeSemana
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
+import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadas
+import io.github.joako601.finanzas.nube.componentes.toqueTactil
 
 /**
  * "‹ Diciembre ›" sobre la semana de lunes a domingo; el día elegido va en negro.

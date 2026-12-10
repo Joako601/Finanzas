@@ -56,7 +56,7 @@ fun <T> SelectorSegmentadoSeda(
     modifier: Modifier = Modifier,
 ) {
     if (opciones.isEmpty()) return
-    val sinAnimaciones = rememberAnimacionesDesactivadasNube()
+    val sinAnimaciones = rememberAnimacionesDesactivadas()
     val indiceObjetivo = opciones.indexOf(seleccionada).coerceAtLeast(0).toFloat()
     val fraccionDesplazamiento by animateFloatAsState(
         targetValue = indiceObjetivo,

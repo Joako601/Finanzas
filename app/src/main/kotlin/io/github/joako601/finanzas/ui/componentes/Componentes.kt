@@ -2,17 +2,13 @@ package io.github.joako601.finanzas.ui.componentes
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import android.provider.Settings
 import androidx.annotation.DrawableRes
-import androidx.annotation.RawRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -42,26 +38,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.airbnb.lottie.compose.LottieAnimation
-import com.airbnb.lottie.compose.LottieCompositionSpec
-import com.airbnb.lottie.compose.animateLottieCompositionAsState
-import com.airbnb.lottie.compose.rememberLottieComposition
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
 import io.github.joako601.finanzas.ui.tema.TemaFinanzas
 import kotlinx.coroutines.launch
 import kotlin.math.roundToLong
+import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadas
+import io.github.joako601.finanzas.nube.componentes.toqueTactil
 
 /**
  * Tarjeta blanca (gris carbón en modo oscuro) sin elevación y con borde sutil de 1 dp:
@@ -80,66 +70,6 @@ fun TarjetaFinanzas(modifier: Modifier = Modifier, contenido: @Composable Column
 }
 
 private val CurvaSaldoRodante = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
-
-/** Indica si el usuario desactivó las animaciones del sistema (`ANIMATOR_DURATION_SCALE == 0f`). */
-@Composable
-internal fun rememberAnimacionesDesactivadas(): Boolean {
-    val context = LocalContext.current
-    return remember(context) {
-        try {
-            Settings.Global.getFloat(
-                context.contentResolver,
-                Settings.Global.ANIMATOR_DURATION_SCALE,
-                1f,
-            ) == 0f
-        } catch (_: Throwable) {
-            false
-        }
-    }
-}
-
-/**
- * Retroalimentación táctil "Seda iOS" (`scale 0.97` con resorte amortiguado + háptica sutil).
- * Respeta la preferencia del sistema de reducir/quitar animaciones.
- */
-@Composable
-internal fun Modifier.toqueTactil(interactionSource: MutableInteractionSource): Modifier {
-    val sinAnimaciones = rememberAnimacionesDesactivadas()
-    val escala = remember { Animatable(1f) }
-    val haptica = LocalHapticFeedback.current
-    LaunchedEffect(interactionSource, sinAnimaciones) {
-        if (sinAnimaciones) escala.snapTo(1f)
-        interactionSource.interactions.collect { interaccion ->
-            when (interaccion) {
-                is PressInteraction.Press -> {
-                    haptica.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    if (!sinAnimaciones) {
-                        launch {
-                            escala.animateTo(
-                                targetValue = 0.97f,
-                                animationSpec = spring(dampingRatio = 0.90f, stiffness = 500f),
-                            )
-                        }
-                    }
-                }
-                is PressInteraction.Release, is PressInteraction.Cancel -> {
-                    if (!sinAnimaciones) {
-                        launch {
-                            escala.animateTo(
-                                targetValue = 1f,
-                                animationSpec = spring(dampingRatio = 0.90f, stiffness = 500f),
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-    return graphicsLayer {
-        scaleX = escala.value
-        scaleY = escala.value
-    }
-}
 
 /** Modo discreto: con `true`, los montos de Inicio se muestran como [MONTO_OCULTO]. */
 val LocalMontosOcultos = staticCompositionLocalOf { false }
@@ -357,36 +287,3 @@ fun IconoEnCirculo(@DrawableRes icono: Int, tamano: Dp = 40.dp) {
     }
 }
 
-/**
- * Animación Lottie 100% local desde `res/raw/`, respetuosa con movimiento reducido.
- *
- * Si el usuario tiene desactivadas las animaciones del sistema (`ANIMATOR_DURATION_SCALE == 0f`),
- * congela la composición en el último frame (`1f`) para mostrar el ícono completo sin movimiento.
- * Si [descripcionContenido] es `null`, se marca como decorativa para TalkBack.
- */
-@Composable
-fun AnimacionLottie(
-    @RawRes resId: Int,
-    modifier: Modifier = Modifier,
-    iteraciones: Int = 1,
-    descripcionContenido: String? = null,
-) {
-    val animacionesDesactivadas = rememberAnimacionesDesactivadas()
-    val composicion by rememberLottieComposition(LottieCompositionSpec.RawRes(resId))
-    val progreso by animateLottieCompositionAsState(
-        composition = composicion,
-        iterations = iteraciones,
-        isPlaying = !animacionesDesactivadas,
-    )
-    val modificadorSemantica = if (descripcionContenido != null) {
-        modifier.semantics { contentDescription = descripcionContenido }
-    } else {
-        modifier.clearAndSetSemantics {}
-    }
-
-    LottieAnimation(
-        composition = composicion,
-        progress = { if (animacionesDesactivadas) 1f else progreso },
-        modifier = modificadorSemantica,
-    )
-}

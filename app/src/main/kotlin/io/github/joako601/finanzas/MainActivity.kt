@@ -30,7 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import io.github.joako601.finanzas.ui.componentes.EstadoSplashKren
 import io.github.joako601.finanzas.ui.componentes.SplashAnimadoKren
-import io.github.joako601.finanzas.ui.componentes.rememberAnimacionesDesactivadas
+import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadas
 import io.github.joako601.finanzas.ui.perfil.PreferenciasPrivacidad
 import io.github.joako601.finanzas.ui.perfil.aplicarPantallaSegura
 import io.github.joako601.finanzas.ui.perfil.dispositivoSeguro

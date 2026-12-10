@@ -59,7 +59,7 @@ import io.github.joako601.finanzas.core.domain.tarjetas.ProgresoPagoCiclo
 import io.github.joako601.finanzas.core.domain.tarjetas.SituacionTarjeta
 import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas
 import io.github.joako601.finanzas.ui.componentes.TextoMontoAnimado
-import io.github.joako601.finanzas.ui.componentes.toqueTactil
+import io.github.joako601.finanzas.nube.componentes.toqueTactil
 import io.github.joako601.finanzas.ui.formatoCorto
 import io.github.joako601.finanzas.ui.tema.TemaFinanzas
 

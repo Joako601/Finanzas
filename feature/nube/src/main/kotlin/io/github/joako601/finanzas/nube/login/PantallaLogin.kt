@@ -120,7 +120,7 @@ import io.github.joako601.finanzas.nube.componentes.CargandoKren
 import io.github.joako601.finanzas.nube.componentes.ColoresSemanticosNube
 import io.github.joako601.finanzas.nube.componentes.IconoVisibilidad
 import io.github.joako601.finanzas.nube.componentes.TransformacionContrasena
-import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadasNube
+import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadas
 import io.github.joako601.finanzas.nube.componentes.toqueTactil
 import io.github.joako601.finanzas.nube.sesion.RepositorioSesion
 import kotlinx.coroutines.delay
@@ -354,7 +354,7 @@ fun PantallaLogin(
                     BannerExitoGlobal(mensaje = stringResource(R.string.login_exito_banner))
                 }
 
-                val sinAnimaciones = rememberAnimacionesDesactivadasNube()
+                val sinAnimaciones = rememberAnimacionesDesactivadas()
                 val desplazamientoPx = with(LocalDensity.current) { 24.dp.roundToPx() }
                 SharedTransitionLayout(entra) {
                 AnimatedContent(
@@ -728,7 +728,7 @@ private fun coloresCampoOpaco() = MaterialTheme.colorScheme.background.let {
 @Composable
 private fun Modifier.flotaAlEnfocar(): Modifier {
     var enfocado by remember { mutableStateOf(false) }
-    val sinAnimaciones = rememberAnimacionesDesactivadasNube()
+    val sinAnimaciones = rememberAnimacionesDesactivadas()
     val elevacion by animateDpAsState(
         targetValue = if (enfocado) 8.dp else 0.dp,
         animationSpec = if (sinAnimaciones) snap() else tween(if (enfocado) 300 else 220),

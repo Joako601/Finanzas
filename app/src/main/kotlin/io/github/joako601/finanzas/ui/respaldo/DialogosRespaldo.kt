@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.dp
 import io.github.joako601.finanzas.R
 import io.github.joako601.finanzas.core.data.respaldo.ErrorRespaldo
 import io.github.joako601.finanzas.nube.componentes.CargandoKren
-import io.github.joako601.finanzas.ui.componentes.AnimacionLottie
+import io.github.joako601.finanzas.nube.componentes.AnimacionLottie
 import io.github.joako601.finanzas.ui.componentes.Campo
 import io.github.joako601.finanzas.ui.componentes.TECLADO_CONTRASENA
 

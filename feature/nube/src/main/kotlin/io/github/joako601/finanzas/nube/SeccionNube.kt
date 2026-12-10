@@ -33,7 +33,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -51,13 +50,9 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.github.joako601.finanzas.nube.catalogo.RepositorioCatalogo
-import io.github.joako601.finanzas.nube.catalogo.RepositorioCatalogoFalso
 import io.github.joako601.finanzas.nube.componentes.CargandoKren
-import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadasNube
+import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadas
 import io.github.joako601.finanzas.nube.componentes.toqueTactil
-import io.github.joako601.finanzas.nube.divisas.RepositorioDivisas
-import io.github.joako601.finanzas.nube.divisas.RepositorioDivisasFalso
 import io.github.joako601.finanzas.nube.login.PantallaLogin
 import io.github.joako601.finanzas.nube.navegacion.RutaNube
 import io.github.joako601.finanzas.nube.recuperar.DialogoRecuperar
@@ -176,7 +171,7 @@ fun SeccionNube(
         }
     }
 
-    val sinAnimaciones = rememberAnimacionesDesactivadasNube()
+    val sinAnimaciones = rememberAnimacionesDesactivadas()
     val desplazamientoPx = with(LocalDensity.current) { 24.dp.roundToPx() }
     val destinoActual: DestinoNube = when (rutaEfectiva) {
         null -> DestinoNube.Cargando

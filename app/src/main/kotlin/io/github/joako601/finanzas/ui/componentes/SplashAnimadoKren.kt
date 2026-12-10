@@ -13,7 +13,6 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,6 +54,7 @@ import androidx.compose.ui.util.lerp
 import io.github.joako601.finanzas.R
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadas
 
 private val FondoSplashKren = Color(0xFF111111)
 private val TextoSplashKren = Color(0xFFF5F5F7)

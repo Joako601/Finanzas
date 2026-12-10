@@ -66,7 +66,7 @@ class PreferenciasRespaldo(context: Context) : UltimoRespaldo {
         preferencias.getLong(CLAVE, Long.MIN_VALUE).takeIf { it != Long.MIN_VALUE }?.let { LocalDate.fromEpochDays(it.toInt()) }
 
     override fun guardar(fecha: LocalDate) {
-        preferencias.edit { putLong(CLAVE, fecha.toEpochDays().toLong()) }
+        preferencias.edit { putLong(CLAVE, fecha.toEpochDays()) }
     }
 
     private companion object {

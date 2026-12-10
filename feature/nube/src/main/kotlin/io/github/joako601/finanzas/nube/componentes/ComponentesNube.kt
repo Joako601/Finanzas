@@ -121,7 +121,7 @@ internal fun BannerAvisoNube(
 
 /** Indica si el usuario desactivó las animaciones del sistema (`ANIMATOR_DURATION_SCALE == 0f`). */
 @Composable
-internal fun rememberAnimacionesDesactivadasNube(): Boolean {
+fun rememberAnimacionesDesactivadas(): Boolean {
     val context = LocalContext.current
     return remember(context) {
         try {
@@ -141,8 +141,8 @@ internal fun rememberAnimacionesDesactivadasNube(): Boolean {
  * Respeta la preferencia del sistema de reducir/quitar animaciones.
  */
 @Composable
-internal fun Modifier.toqueTactil(interactionSource: MutableInteractionSource): Modifier {
-    val sinAnimaciones = rememberAnimacionesDesactivadasNube()
+fun Modifier.toqueTactil(interactionSource: MutableInteractionSource): Modifier {
+    val sinAnimaciones = rememberAnimacionesDesactivadas()
     val escala = remember { Animatable(1f) }
     val haptica = LocalHapticFeedback.current
     LaunchedEffect(interactionSource, sinAnimaciones) {
@@ -187,13 +187,13 @@ internal fun Modifier.toqueTactil(interactionSource: MutableInteractionSource): 
  * Si [descripcionContenido] es `null`, se marca como decorativa para TalkBack.
  */
 @Composable
-internal fun AnimacionLottie(
+fun AnimacionLottie(
     @RawRes resId: Int,
     modifier: Modifier = Modifier,
     iteraciones: Int = 1,
     descripcionContenido: String? = null,
 ) {
-    val animacionesDesactivadas = rememberAnimacionesDesactivadasNube()
+    val animacionesDesactivadas = rememberAnimacionesDesactivadas()
     val composicion by rememberLottieComposition(LottieCompositionSpec.RawRes(resId))
     val progreso by animateLottieCompositionAsState(
         composition = composicion,

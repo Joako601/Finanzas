@@ -58,8 +58,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.joako601.finanzas.R
-import io.github.joako601.finanzas.ui.componentes.rememberAnimacionesDesactivadas
-import io.github.joako601.finanzas.ui.componentes.toqueTactil
+import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadas
+import io.github.joako601.finanzas.nube.componentes.toqueTactil
 
 /**
  * Los 4 apartados principales de la barra de navegación inferior.

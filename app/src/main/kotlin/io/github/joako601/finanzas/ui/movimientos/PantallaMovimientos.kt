@@ -86,10 +86,9 @@ import io.github.joako601.finanzas.core.domain.libro.MovimientoResumido
 import io.github.joako601.finanzas.core.domain.libro.Registro
 import io.github.joako601.finanzas.core.domain.libro.TipoCuenta
 import io.github.joako601.finanzas.core.domain.metas.DesgloseDisponibleMetas
-import io.github.joako601.finanzas.core.voz.R as RVoz
 import io.github.joako601.finanzas.core.voz.dictadoDisponible
 import io.github.joako601.finanzas.nube.componentes.CargandoKren
-import io.github.joako601.finanzas.ui.componentes.AnimacionLottie
+import io.github.joako601.finanzas.nube.componentes.AnimacionLottie
 import io.github.joako601.finanzas.ui.componentes.IconoEnCirculo
 import io.github.joako601.finanzas.ui.componentes.BotonModoDiscreto
 import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas
@@ -97,7 +96,7 @@ import io.github.joako601.finanzas.ui.componentes.TextoMontoAnimado
 import io.github.joako601.finanzas.ui.componentes.enPantalla
 import io.github.joako601.finanzas.ui.componentes.fundidoAlOcultar
 import io.github.joako601.finanzas.ui.componentes.iconoDe
-import io.github.joako601.finanzas.ui.componentes.rememberAnimacionesDesactivadas
+import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadas
 import io.github.joako601.finanzas.ui.diasDesde
 import io.github.joako601.finanzas.ui.disponible.AccionesLineaDeTiempo
 import io.github.joako601.finanzas.ui.disponible.HojaLineaDeTiempo
@@ -700,7 +699,7 @@ fun ContenidoMovimientos(
                 // Sin tarjetas ni pagos fijos: una fila de chips en vez de dos secciones vacías.
                 // Mientras cargan no se dibuja ninguna de las dos, para que no salten.
                 if (estadoTarjetas.cargando || estadoRecurrentes.cargando) {
-                    Unit
+                    // Nada todavía.
                 } else if (estadoTarjetas.tarjetas.isEmpty() && estadoRecurrentes.recurrentes.isEmpty()) {
                     item(key = "agregar-rapido", contentType = "agregar-rapido") {
                         FilaAgregarRapido(onTarjeta = accionesTarjetas.agregar, onPagoFijo = accionesRecurrentes.agregar)

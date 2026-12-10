@@ -63,7 +63,6 @@ data class FlujoPeriodo(
     val salidas: Dinero = Dinero.CERO,
     val ritmoDiarioSalidas: Dinero = Dinero.CERO,
     val proporcionSalidas: Float = 0f,
-    val proporcionEntradas: Float = 0f,
     /** % de cambio de las salidas contra el periodo anterior de igual largo; `null` si antes no hubo salidas. */
     val variacionSalidas: Int? = null,
     /** Salidas pagadas con tarjeta de crédito; el resto salió de efectivo o débito. */
@@ -117,7 +116,6 @@ data class CortePeriodoAnalisis(
     val saldoMaximoCurva: Dinero,
     val mostrarLineaCero: Boolean,
     val flujo: FlujoPeriodo,
-    val totalGastosCategorias: Dinero,
     /** Base del % de cada categoría: lo que quedó en cuentas al cierre más lo gastado en la ventana. */
     val dineroQueTenias: Dinero = Dinero.CERO,
     val categorias: List<GastoCategoria>,
@@ -341,7 +339,6 @@ object CalculadorAnalisis {
                 salidas = salidas,
                 ritmoDiarioSalidas = ritmoDiario,
                 proporcionSalidas = (salidas.centavos.toDouble() / sumaFlujoCentavos.toDouble()).toFloat().coerceIn(0f, 1f),
-                proporcionEntradas = (entradas.centavos.toDouble() / sumaFlujoCentavos.toDouble()).toFloat().coerceIn(0f, 1f),
                 variacionSalidas = if (salidasAnteriores.esPositivo) {
                     (((salidas - salidasAnteriores).centavos * 100.0) / salidasAnteriores.centavos).roundToInt()
                 } else {
@@ -379,7 +376,6 @@ object CalculadorAnalisis {
             saldoMaximoCurva = saldoMaximo,
             mostrarLineaCero = mostrarLineaCero,
             flujo = flujo,
-            totalGastosCategorias = salidas,
             categorias = categorias,
             dineroQueTenias = dineroQueTenias,
             todasLasCategorias = construirRankingCategorias(gastos, dineroQueTenias, maximoIndividuales = Int.MAX_VALUE),

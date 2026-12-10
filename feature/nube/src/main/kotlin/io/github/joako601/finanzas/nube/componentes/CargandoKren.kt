@@ -41,7 +41,7 @@ fun CargandoKren(
     descripcion: String = stringResource(R.string.nube_cargando),
     color: Color = MaterialTheme.colorScheme.onSurface,
 ) {
-    val quieto = rememberAnimacionesDesactivadasNube()
+    val quieto = rememberAnimacionesDesactivadas()
     val ciclo = rememberInfiniteTransition(label = "cargandoKren")
     val giro by ciclo.animateFloat(0f, 360f, infiniteRepeatable(tween(1400, easing = LinearEasing)), label = "giro")
     // 0 = arcos cortos, 1 = largos; el punto late al mismo ritmo.
