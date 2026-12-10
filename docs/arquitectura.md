@@ -61,6 +61,9 @@ Kren sigue una arquitectura de puertos y adaptadores ligera:
 4. **Composición** (`Contenedor.kt`): crea la base, los repositorios y los servicios una
    sola vez y los entrega a los ViewModels, sin Hilt ni Koin (D-007).
 
+Cómo se aplica esto clase por clase (una responsabilidad, dónde va cada cálculo, qué no se
+duplica) está en [reglas-de-codigo.md](reglas-de-codigo.md).
+
 ## Flujo: registrar un gasto con tarjeta
 
 ```mermaid

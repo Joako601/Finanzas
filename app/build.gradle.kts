@@ -9,6 +9,13 @@ plugins {
 
 android {
     namespace = "io.github.joako601.finanzas"
+
+    lint {
+        // Un string, ícono o color sin uso hace fallar `check`. checkDependencies revisa
+        // también los de :feature:nube y :core:voz desde aquí.
+        error += "UnusedResources"
+        checkDependencies = true
+    }
     compileSdk = libs.versions.compileSdk.get().toInt()
 
     defaultConfig {
@@ -177,3 +184,5 @@ androidComponents {
         tasks.named("check") { dependsOn(tarea) }
     }
 }
+
+apply(from = rootProject.file("gradle/guardia-codigo.gradle.kts"))

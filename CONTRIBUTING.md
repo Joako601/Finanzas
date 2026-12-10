@@ -55,6 +55,9 @@ Estas reglas existen para no perder los datos de nadie y no romper la privacidad
 
 - Kotlin oficial (`kotlin.code.style=official`), con nombres de dominio en español.
 - Funciones y clases pequeñas, con KDoc donde la regla de negocio no es obvia.
+- Una clase, una responsabilidad; sin duplicados ni código muerto. Las reglas completas, sus
+  límites y la lista de revisión están en [docs/reglas-de-codigo.md](docs/reglas-de-codigo.md);
+  `./gradlew check` hace cumplir la parte medible.
 - Pruebas: Kotest en el dominio (`commonTest`) y JUnit 4 en Android.
 
 ## Commits y ramas

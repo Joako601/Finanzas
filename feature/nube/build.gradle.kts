@@ -129,3 +129,5 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 }
+
+apply(from = rootProject.file("gradle/guardia-codigo.gradle.kts"))

@@ -64,3 +64,5 @@ tasks.named("check") {
 
 // Guardia: el dominio nunca puede depender de librerías de red ni de :feature:nube (D-020).
 apply(from = rootProject.file("gradle/guardia-dependencias.gradle.kts"))
+
+apply(from = rootProject.file("gradle/guardia-codigo.gradle.kts"))

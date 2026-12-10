@@ -82,7 +82,10 @@ public fun interpretarMovimiento(
     quitar(if (clase == ClaseRegistro.INGRESO) INGRESO else GASTO)
     cuenta?.let { quitar(Regex(SUELTA_ANTES + patron(it.nombre).pattern)) }
     val esTarjeta = cuenta?.tipo == TipoCuenta.PASIVO
-    if (esTarjeta) while (quitar(Regex(SUELTA_ANTES + TARJETA.pattern)) != null) Unit
+    if (esTarjeta) {
+        val tarjeta = Regex(SUELTA_ANTES + TARJETA.pattern)
+        while (quitar(tarjeta) != null) { /* quita cada mención de "tarjeta" */ }
+    }
     val ayer = quitar(CUANDO)?.groupValues?.get(1) == "ayer"
 
     val fuente = original.takeIf { it.length == sobra.length } ?: sobra

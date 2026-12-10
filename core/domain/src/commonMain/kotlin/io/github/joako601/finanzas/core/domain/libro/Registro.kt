@@ -199,7 +199,7 @@ public object Registro {
 
         if (errores.isNotEmpty()) return ResultadoRegistro.Invalido(errores)
         sinFondos(monto!!, disponible)?.let { return it }
-        return ResultadoRegistro.Valido(transferencia(fecha, monto!!, desde!!, hacia!!, nota))
+        return ResultadoRegistro.Valido(transferencia(fecha, monto, desde!!, hacia!!, nota))
     }
 
     /**

@@ -14,3 +14,12 @@ plugins {
     alias(libs.plugins.ksp) apply false
     alias(libs.plugins.room) apply false
 }
+
+// Guardia de calidad: en el código de producción una advertencia del compilador es un error
+// (variables o expresiones sin uso, `!!` innecesario, conversiones redundantes, API obsoleta).
+// Las pruebas quedan fuera. Si una advertencia es intencional, `@Suppress` con el motivo.
+subprojects {
+    tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask<*>>().configureEach {
+        if (!name.contains("Test")) compilerOptions.allWarningsAsErrors.set(true)
+    }
+}
