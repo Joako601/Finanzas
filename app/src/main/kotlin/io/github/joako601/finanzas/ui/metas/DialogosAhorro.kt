@@ -56,6 +56,7 @@ import io.github.joako601.finanzas.ui.formatoCorto
 import io.github.joako601.finanzas.ui.movimientos.textoEditable
 import io.github.joako601.finanzas.ui.tema.TemaFinanzas
 import kotlinx.coroutines.launch
+import io.github.joako601.finanzas.ui.componentes.DialogoConfirmarEliminar
 
 /** Diálogo para crear o editar una meta / apartado de ahorro. */
 @Composable
@@ -649,34 +650,12 @@ fun DialogoConfirmarEliminarMeta(
     onConfirmar: () -> Unit,
     onCancelar: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = { if (!eliminacion.eliminando) onCancelar() },
-        title = { Text(stringResource(R.string.metas_ahorro_eliminar_pregunta)) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.metas_ahorro_eliminar_texto, eliminacion.meta.nombre),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                ErrorAlGuardar(eliminacion.errorAlEliminar)
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = onConfirmar,
-                enabled = !eliminacion.eliminando,
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-            ) {
-                Text(stringResource(R.string.eliminar))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onCancelar, enabled = !eliminacion.eliminando) {
-                Text(stringResource(R.string.cancelar))
-            }
-        },
+    DialogoConfirmarEliminar(
+        titulo = stringResource(R.string.metas_ahorro_eliminar_pregunta),
+        texto = stringResource(R.string.metas_ahorro_eliminar_texto, eliminacion.meta.nombre),
+        onConfirmar = onConfirmar,
+        onCancelar = onCancelar,
+        trabajando = eliminacion.eliminando,
+        errorAlGuardar = eliminacion.errorAlEliminar,
     )
 }

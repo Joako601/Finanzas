@@ -91,6 +91,8 @@ import io.github.joako601.finanzas.ui.movimientos.MovimientosViewModel
 import io.github.joako601.finanzas.ui.tema.TemaFinanzas
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import io.github.joako601.finanzas.ui.componentes.ErrorAlGuardar
+import io.github.joako601.finanzas.ui.componentes.Insignia
 
 /** Privacidad y seguridad: modo discreto, pantalla segura, bloqueo y borrar los datos locales. */
 @Composable
@@ -223,7 +225,7 @@ internal fun ContenidoCuentas(viewModel: MovimientosViewModel = viewModel(factor
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    if (error) Text(stringResource(R.string.error_al_guardar), color = MaterialTheme.colorScheme.error)
+    ErrorAlGuardar(error)
 
     Encabezado(R.string.cuentas_activas)
     (estado.cuentasDeDinero.map { it.cuenta } + estado.tarjetas).forEach { cuenta ->
@@ -300,7 +302,7 @@ internal fun ContenidoCategorias(viewModel: CategoriasViewModel = viewModel(fact
     val editor by viewModel.editor.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
     DisposableEffect(Unit) { onDispose(viewModel::consumirError) }
-    if (error) Text(stringResource(R.string.error_al_guardar), color = MaterialTheme.colorScheme.error)
+    ErrorAlGuardar(error)
 
     listOf(
         Triple(R.string.categorias_gastos, TipoCuenta.GASTO, estado.deGasto),
@@ -413,7 +415,7 @@ private fun DialogoCategoria(
             }
         }
         PalabrasDeCategoria(editor, onCambio, onAgregarPalabra, onQuitarPalabra)
-        if (editor.errorAlGuardar) Text(stringResource(R.string.error_al_guardar), color = MaterialTheme.colorScheme.error)
+        ErrorAlGuardar(editor.errorAlGuardar)
     }
 }
 

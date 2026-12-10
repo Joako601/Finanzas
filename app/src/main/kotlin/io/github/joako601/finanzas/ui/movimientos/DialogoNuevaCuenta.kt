@@ -28,6 +28,7 @@ import io.github.joako601.finanzas.R
 import io.github.joako601.finanzas.core.domain.libro.esEfectivo
 import io.github.joako601.finanzas.ui.componentes.Campo
 import io.github.joako601.finanzas.ui.componentes.TECLADO_MONTO
+import io.github.joako601.finanzas.ui.componentes.ErrorAlGuardar
 
 /**
  * Diálogo para dar de alta o editar una cuenta de efectivo o débito con su saldo actual. Al
@@ -141,9 +142,7 @@ fun DialogoNuevaCuenta(
                         ) { Text(stringResource(R.string.archivar_cuenta)) }
                     }
                 }
-                if (nuevaCuenta.errorAlGuardar) {
-                    Text(stringResource(R.string.error_al_guardar), color = MaterialTheme.colorScheme.error)
-                }
+                ErrorAlGuardar(nuevaCuenta.errorAlGuardar)
             }
         },
         confirmButton = {
@@ -224,9 +223,7 @@ internal fun ConfirmarArchivar(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(ayuda, style = MaterialTheme.typography.bodyMedium)
-                if (error) {
-                    Text(stringResource(R.string.error_al_guardar), color = MaterialTheme.colorScheme.error)
-                }
+                ErrorAlGuardar(error)
             }
         },
         confirmButton = {

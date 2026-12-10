@@ -102,6 +102,7 @@ import io.github.joako601.finanzas.nube.componentes.toqueTactil
 import io.github.joako601.finanzas.ui.tarjetas.comoPorcentaje
 import io.github.joako601.finanzas.ui.tema.TemaFinanzas
 import kotlinx.datetime.LocalDate
+import io.github.joako601.finanzas.ui.componentes.ErrorAlGuardar
 
 private const val CATEGORIAS_VISIBLES_INICIALES = 7
 private const val COLUMNAS_CATEGORIAS = 4
@@ -219,9 +220,7 @@ fun HojaCaptura(
                     LineaMsiCetes(captura, tasaReferencia)
                 }
 
-                if (captura.errorAlGuardar) {
-                    Text(stringResource(R.string.error_al_guardar), color = MaterialTheme.colorScheme.error)
-                }
+                ErrorAlGuardar(captura.errorAlGuardar)
             }
 
             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {

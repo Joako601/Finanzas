@@ -58,6 +58,7 @@ import io.github.joako601.finanzas.ui.formatoMes
 import io.github.joako601.finanzas.ui.formatoMesEnFrase
 import io.github.joako601.finanzas.ui.tema.TemaFinanzas
 import kotlinx.coroutines.launch
+import io.github.joako601.finanzas.ui.componentes.DialogoConfirmarEliminar
 
 /** Diálogo para crear o editar un tope mensual de categoría con sugerencia transparente de historial. */
 @Composable
@@ -437,31 +438,12 @@ fun DialogoConfirmarEliminarTope(
     onConfirmar: () -> Unit,
     onCancelar: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = { if (!eliminacion.eliminando) onCancelar() },
-        title = { Text(stringResource(R.string.metas_eliminar_tope_pregunta)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = stringResource(R.string.metas_eliminar_tope_texto, eliminacion.analisis.categoria.nombre),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                ErrorAlGuardar(eliminacion.errorAlEliminar)
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = onConfirmar,
-                enabled = !eliminacion.eliminando,
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-            ) {
-                Text(stringResource(R.string.eliminar))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onCancelar, enabled = !eliminacion.eliminando) {
-                Text(stringResource(R.string.cancelar))
-            }
-        },
+    DialogoConfirmarEliminar(
+        titulo = stringResource(R.string.metas_eliminar_tope_pregunta),
+        texto = stringResource(R.string.metas_eliminar_tope_texto, eliminacion.analisis.categoria.nombre),
+        onConfirmar = onConfirmar,
+        onCancelar = onCancelar,
+        trabajando = eliminacion.eliminando,
+        errorAlGuardar = eliminacion.errorAlEliminar,
     )
 }

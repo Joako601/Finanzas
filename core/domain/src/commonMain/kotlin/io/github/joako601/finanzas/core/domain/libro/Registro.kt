@@ -54,6 +54,10 @@ public object Registro {
     public const val DESCRIPCION_AJUSTE: String = "Ajuste de saldo"
 
 
+    /** Partida doble de dos asientos: [cargo] sube [monto] y [abono] baja lo mismo. */
+    private fun partida(fecha: LocalDate, descripcion: String, cargo: Cuenta, abono: Cuenta, monto: Dinero): Movimiento =
+        Movimiento(id = null, fecha = fecha, descripcion = descripcion, asientos = listOf(Asiento(cargo.id, monto), Asiento(abono.id, -monto)))
+
     /** Gasto pagado desde una cuenta de dinero: sube la categoría, baja la cuenta. */
     public fun gasto(
         fecha: LocalDate,
@@ -65,15 +69,7 @@ public object Registro {
         require(monto.esPositivo) { "El monto de un gasto debe ser positivo" }
         require(desde.tipo.esDeDinero) { "Un gasto sale de una cuenta de dinero" }
         require(categoria.tipo == TipoCuenta.GASTO) { "La categoría debe ser de gasto" }
-        return Movimiento(
-            id = null,
-            fecha = fecha,
-            descripcion = nota.trim(),
-            asientos = listOf(
-                Asiento(categoria.id, monto),
-                Asiento(desde.id, -monto),
-            ),
-        )
+        return partida(fecha, nota.trim(), cargo = categoria, abono = desde, monto = monto)
     }
 
     /** Ingreso que llega a una cuenta de dinero: sube la cuenta, la categoría se abona. */
@@ -87,15 +83,7 @@ public object Registro {
         require(monto.esPositivo) { "El monto de un ingreso debe ser positivo" }
         require(hacia.tipo.esDeDinero) { "Un ingreso llega a una cuenta de dinero" }
         require(categoria.tipo == TipoCuenta.INGRESO) { "La categoría debe ser de ingreso" }
-        return Movimiento(
-            id = null,
-            fecha = fecha,
-            descripcion = nota.trim(),
-            asientos = listOf(
-                Asiento(hacia.id, monto),
-                Asiento(categoria.id, -monto),
-            ),
-        )
+        return partida(fecha, nota.trim(), cargo = hacia, abono = categoria, monto = monto)
     }
 
     /**
@@ -113,15 +101,7 @@ public object Registro {
         require(monto.esPositivo) { "El monto de un pago debe ser positivo" }
         require(desde.tipo == TipoCuenta.ACTIVO) { "Una tarjeta se paga desde efectivo o débito" }
         require(tarjeta.tipo == TipoCuenta.PASIVO) { "Solo se paga una cuenta de pasivo" }
-        return Movimiento(
-            id = null,
-            fecha = fecha,
-            descripcion = nota.trim(),
-            asientos = listOf(
-                Asiento(tarjeta.id, monto),
-                Asiento(desde.id, -monto),
-            ),
-        )
+        return partida(fecha, nota.trim(), cargo = tarjeta, abono = desde, monto = monto)
     }
 
     /**
@@ -139,15 +119,7 @@ public object Registro {
         require(monto.esPositivo) { "El monto de una transferencia debe ser positivo" }
         require(desde.tipo == TipoCuenta.ACTIVO && hacia.tipo == TipoCuenta.ACTIVO) { "Solo entre efectivo y débito" }
         require(desde.id != hacia.id) { "Origen y destino deben ser distintos" }
-        return Movimiento(
-            id = null,
-            fecha = fecha,
-            descripcion = nota.trim(),
-            asientos = listOf(
-                Asiento(hacia.id, monto),
-                Asiento(desde.id, -monto),
-            ),
-        )
+        return partida(fecha, nota.trim(), cargo = hacia, abono = desde, monto = monto)
     }
 
     /**
@@ -164,15 +136,7 @@ public object Registro {
         require(!saldo.esCero) { "Un saldo inicial en cero no se registra" }
         require(cuenta.tipo.esDeDinero) { "Solo las cuentas de dinero tienen saldo inicial" }
         require(contrapartida.tipo == TipoCuenta.CAPITAL) { "La contrapartida debe ser de capital" }
-        return Movimiento(
-            id = null,
-            fecha = fecha,
-            descripcion = descripcion,
-            asientos = listOf(
-                Asiento(cuenta.id, saldo),
-                Asiento(contrapartida.id, -saldo),
-            ),
-        )
+        return partida(fecha, descripcion, cargo = cuenta, abono = contrapartida, monto = saldo)
     }
 
     /**

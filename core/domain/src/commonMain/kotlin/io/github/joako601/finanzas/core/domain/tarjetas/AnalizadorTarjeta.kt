@@ -170,17 +170,10 @@ public object AnalizadorTarjeta {
         }
 
         val deudaTotal = maxOf(deuda, Dinero.CERO)
-        val saldoAFavor = if (deuda.esNegativo) -deuda else Dinero.CERO
-        val creditoDisponible = if (deuda.esNegativo) {
-            tarjeta.lineaDeCredito - deuda
-        } else {
-            maxOf(tarjeta.lineaDeCredito - deuda, Dinero.CERO)
-        }
-        val sobregiro = if (deuda > tarjeta.lineaDeCredito) {
-            deuda - tarjeta.lineaDeCredito
-        } else {
-            Dinero.CERO
-        }
+        val saldoAFavor = maxOf(-deuda, Dinero.CERO)
+        // Con saldo a favor la línea crece: línea - deuda ya es mayor que la línea.
+        val creditoDisponible = maxOf(tarjeta.lineaDeCredito - deuda, Dinero.CERO)
+        val sobregiro = maxOf(deuda - tarjeta.lineaDeCredito, Dinero.CERO)
 
         val exigibleCorteActual = progresoCiclo?.restanteSinIntereses ?: Dinero.CERO
         val comprasNuevoCiclo = maxOf(deudaTotal - exigibleCorteActual, Dinero.CERO)

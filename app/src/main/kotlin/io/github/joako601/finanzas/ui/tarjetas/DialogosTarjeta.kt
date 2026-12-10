@@ -18,7 +18,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -74,6 +73,7 @@ import io.github.joako601.finanzas.ui.movimientos.SelectorBanco
 import io.github.joako601.finanzas.ui.movimientos.textoEditable
 import io.github.joako601.finanzas.ui.tema.TemaFinanzas
 import kotlinx.coroutines.launch
+import io.github.joako601.finanzas.ui.componentes.DialogoConfirmarEliminar
 
 private fun limpiarDia(texto: String) = texto.filter { it.isDigit() }.take(2)
 private val TASAS_REFERENCIA = listOf(45, 60, 85)
@@ -528,23 +528,13 @@ fun DialogoEstadoDeCuenta(
 ) {
     val corteOriginal = captura.fechaCorteOriginal
     if (corteOriginal != null && captura.confirmandoEliminar) {
-        AlertDialog(
-            onDismissRequest = { if (!captura.guardando) onCancelarEliminar() },
-            title = { Text(stringResource(R.string.eliminar_estado_pregunta, corteOriginal.formatoCorto())) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.eliminar_estado_ayuda), style = MaterialTheme.typography.bodyMedium)
-                    ErrorAlGuardar(captura.errorAlGuardar)
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = onEliminar, enabled = !captura.guardando) {
-                    Text(stringResource(R.string.eliminar), color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = onCancelarEliminar, enabled = !captura.guardando) { Text(stringResource(R.string.cancelar)) }
-            },
+        DialogoConfirmarEliminar(
+            titulo = stringResource(R.string.eliminar_estado_pregunta, corteOriginal.formatoCorto()),
+            texto = stringResource(R.string.eliminar_estado_ayuda),
+            onConfirmar = onEliminar,
+            onCancelar = onCancelarEliminar,
+            trabajando = captura.guardando,
+            errorAlGuardar = captura.errorAlGuardar,
         )
         return
     }

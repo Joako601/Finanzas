@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,6 +26,7 @@ import io.github.joako601.finanzas.ui.componentes.SelectorFecha
 import io.github.joako601.finanzas.ui.componentes.TECLADO_MONTO
 import io.github.joako601.finanzas.ui.componentes.limpiarMonto
 import io.github.joako601.finanzas.ui.movimientos.textoError
+import io.github.joako601.finanzas.ui.componentes.DialogoConfirmarEliminar
 
 /** Alta o edición de un pago o ingreso fijo. */
 @Composable
@@ -148,20 +148,12 @@ fun DialogoRegistroRecurrente(
     val erroresMonto = setOf(ErrorRegistro.MONTO_VACIO, ErrorRegistro.MONTO_INVALIDO, ErrorRegistro.MONTO_CERO, ErrorRegistro.SIN_FONDOS)
 
     if (registro.confirmandoEliminar) {
-        AlertDialog(
-            onDismissRequest = acciones.cancelarEliminar,
-            title = { Text(stringResource(R.string.eliminar)) },
-            text = { Text(stringResource(R.string.eliminar_recurrente_pregunta, recurrente.nombre)) },
-            confirmButton = {
-                TextButton(onClick = acciones.eliminar, enabled = !registro.guardando) {
-                    Text(stringResource(R.string.eliminar), color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = acciones.cancelarEliminar, enabled = !registro.guardando) {
-                    Text(stringResource(R.string.cancelar))
-                }
-            },
+        DialogoConfirmarEliminar(
+            titulo = stringResource(R.string.eliminar),
+            texto = stringResource(R.string.eliminar_recurrente_pregunta, recurrente.nombre),
+            onConfirmar = acciones.eliminar,
+            onCancelar = acciones.cancelarEliminar,
+            trabajando = registro.guardando,
         )
         return
     }

@@ -13,7 +13,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -42,7 +41,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -89,6 +87,7 @@ import java.util.Locale
 import io.github.joako601.finanzas.ui.tema.TemaFinanzas
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
+import io.github.joako601.finanzas.ui.componentes.Insignia
 
 /** Un respaldo de hasta un mes se muestra en verde; más viejo, en color de aviso. */
 private const val DIAS_RESPALDO_RECIENTE = 30
@@ -685,22 +684,3 @@ private fun Subpantalla(
     }
 }
 
-/**
- * Insignia de estado sobre `surfaceContainerLowest` y borde de 1 dp para garantizar contraste
- * WCAG AA >= 4.5:1.
- */
-@Composable
-internal fun Insignia(texto: String, color: Color) {
-    Surface(
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
-        Text(
-            text = texto,
-            style = MaterialTheme.typography.labelSmall,
-            color = color,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-        )
-    }
-}

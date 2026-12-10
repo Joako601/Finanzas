@@ -7,7 +7,6 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.joako601.finanzas.FinanzasApp
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
-import io.github.joako601.finanzas.core.domain.disponible.LineaDeTiempo
 import io.github.joako601.finanzas.core.domain.libro.RepositorioLibro
 import io.github.joako601.finanzas.core.domain.metas.AnalisisMetaAhorro
 import io.github.joako601.finanzas.core.domain.metas.AnalizadorMetas
@@ -22,8 +21,6 @@ import io.github.joako601.finanzas.core.domain.metas.ServicioMetas
 import io.github.joako601.finanzas.core.domain.recurrentes.RepositorioRecurrentes
 import io.github.joako601.finanzas.core.domain.tarjetas.CalendarioBancario
 import io.github.joako601.finanzas.core.domain.tarjetas.RepositorioTarjetas
-import io.github.joako601.finanzas.core.domain.tarjetas.comprasAMeses
-import io.github.joako601.finanzas.core.domain.tarjetas.pagosATarjetas
 import io.github.joako601.finanzas.ui.componentes.limpiarMonto
 import io.github.joako601.finanzas.ui.diasDesde
 import io.github.joako601.finanzas.ui.hoy
@@ -36,7 +33,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
+import io.github.joako601.finanzas.ui.disponible.calcularLinea
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
@@ -112,32 +110,16 @@ class AhorroViewModel(
     private val fechaDeHoy: () -> LocalDate,
 ) : ViewModel() {
 
-    val estado: StateFlow<EstadoAhorro> = combine(
-        combine(libro.observarCuentas(), libro.observarSaldos(), libro.observarMovimientos(), ::Triple),
-        combine(tarjetas.observarTarjetas(), tarjetas.observarEstadosDeCuenta(), recurrentes.observarRecurrentes(), ::Triple),
-        combine(repositorioMetas.observarMetas(), diasDesde(fechaDeHoy), ::Pair),
-        calendario,
-    ) { (cuentas, saldos, movimientos), (listaTarjetas, estados, listaRecurrentes), (metas, hoy), calendarioBancario ->
-        val porId = cuentas.associateBy { it.id }
-        val linea = LineaDeTiempo.calcular(
-            cuentas = cuentas,
-            saldos = saldos,
-            tarjetas = listaTarjetas,
-            estados = estados,
-            pagos = pagosATarjetas(movimientos, porId),
-            recurrentes = listaRecurrentes,
-            hoy = hoy,
-            compras = comprasAMeses(movimientos, porId, listaTarjetas),
-            calendario = calendarioBancario,
-        )
+    // Mismo cálculo que Inicio: el disponible de Metas no puede diferir del de la línea de tiempo.
+    val estado: StateFlow<EstadoAhorro> = calcularLinea(libro, tarjetas, recurrentes, repositorioMetas, diasDesde(fechaDeHoy), calendario).map { c ->
         EstadoAhorro(
             cargando = false,
             resumen = AnalizadorMetas.analizar(
-                metas = metas,
-                cuentas = cuentas,
-                saldos = saldos,
-                hoy = hoy,
-                disponibleReal = linea.disponible,
+                metas = c.metas,
+                cuentas = c.cuentas,
+                saldos = c.saldos,
+                hoy = c.hoy,
+                disponibleReal = c.linea.disponible,
             ),
         )
     }

@@ -130,6 +130,7 @@ import kotlinx.coroutines.delay
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
+import io.github.joako601.finanzas.ui.componentes.DialogoConfirmarEliminar
 
 /** Acciones de la sección de pagos y cobros fijos que la lista principal necesita disparar. */
 class AccionesRecurrentes(
@@ -579,28 +580,19 @@ fun PantallaMovimientos(
     }
 
     porEliminar?.let { movimiento ->
-        AlertDialog(
-            onDismissRequest = { porEliminar = null },
-            title = { Text(stringResource(R.string.eliminar_movimiento_pregunta)) },
-            text = {
-                Text(
-                    listOfNotNull(
-                        etiqueta(movimiento),
-                        movimiento.monto.formatear(),
-                        movimiento.movimiento.fecha.formatoCorto(),
-                        movimiento.movimiento.descripcion.ifBlank { null },
-                    ).joinToString("\n"),
-                )
+        DialogoConfirmarEliminar(
+            titulo = stringResource(R.string.eliminar_movimiento_pregunta),
+            texto = listOfNotNull(
+                etiqueta(movimiento),
+                movimiento.monto.formatear(),
+                movimiento.movimiento.fecha.formatoCorto(),
+                movimiento.movimiento.descripcion.ifBlank { null },
+            ).joinToString("\n"),
+            onConfirmar = {
+                viewModel.eliminar(movimiento.movimiento)
+                porEliminar = null
             },
-            confirmButton = {
-                TextButton(onClick = {
-                    viewModel.eliminar(movimiento.movimiento)
-                    porEliminar = null
-                }) { Text(stringResource(R.string.eliminar)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { porEliminar = null }) { Text(stringResource(R.string.cancelar)) }
-            },
+            onCancelar = { porEliminar = null },
         )
     }
 }
