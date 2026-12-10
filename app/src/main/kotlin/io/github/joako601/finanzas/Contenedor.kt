@@ -21,6 +21,8 @@ import io.github.joako601.finanzas.mercado.AjustesInhabiles
 import io.github.joako601.finanzas.mercado.DatosPublicos
 import io.github.joako601.finanzas.recordatorios.Avisos
 import io.github.joako601.finanzas.recordatorios.Programador
+import io.github.joako601.finanzas.ui.movimientos.PreferenciaUltimaCuenta
+import io.github.joako601.finanzas.ui.movimientos.UltimaCuentaUsada
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -98,6 +100,9 @@ class Contenedor(context: Context) {
     /** Movimientos sugeridos por avisos bancarios y qué apps se leen. */
     val repositorioAvisos: RepositorioAvisos = datos.repositorioAvisos
     val preferenciasLectura: PreferenciasLectura = PreferenciasLectura(context.applicationContext)
+
+    /** Una sola instancia: Inicio la usa al registrar y Cuentas la cambia al crear o archivar. */
+    val ultimaCuentaUsada: UltimaCuentaUsada = PreferenciaUltimaCuenta(context.applicationContext)
 
     /** Días inhábiles y CETES desde Mercado; vacíos sin sesión ni datos. */
     val datosPublicos: StateFlow<DatosPublicos> = fuenteDatosPublicos(context.applicationContext, alcance)

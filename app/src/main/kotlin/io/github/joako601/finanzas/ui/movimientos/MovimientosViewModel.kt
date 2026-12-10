@@ -18,7 +18,6 @@ import io.github.joako601.finanzas.core.domain.libro.MovimientoResumido
 import io.github.joako601.finanzas.core.domain.libro.Registro
 import io.github.joako601.finanzas.core.domain.libro.RepositorioLibro
 import io.github.joako601.finanzas.core.domain.libro.ResultadoRegistro
-import io.github.joako601.finanzas.core.domain.libro.ServicioLibro
 import io.github.joako601.finanzas.core.domain.libro.TipoCuenta
 import io.github.joako601.finanzas.core.domain.libro.resumir
 import io.github.joako601.finanzas.core.domain.libro.totalEnCuentas
@@ -31,9 +30,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
 import io.github.joako601.finanzas.core.domain.dinero.evaluarMonto
-import io.github.joako601.finanzas.core.domain.libro.clabeValida
-import io.github.joako601.finanzas.core.domain.libro.esEfectivo
-import io.github.joako601.finanzas.core.domain.libro.terminacionValida
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.Flow
@@ -60,13 +56,12 @@ import kotlinx.datetime.toKotlinLocalDate
 /**
  * ViewModel de la pantalla principal.
  *
- * Flujo unidireccional: la pantalla lee [estado], [captura] y [nuevaCuenta], y solo
+ * Flujo unidireccional: la pantalla lee [estado], [captura] y [transferencia], y solo
  * los cambia llamando funciones de aquí. El ViewModel sobrevive a rotaciones de
  * pantalla; lo que el usuario estaba capturando no se pierde al girar el teléfono.
  */
 class MovimientosViewModel(
     private val repositorio: RepositorioLibro,
-    private val servicio: ServicioLibro,
     private val fechaDeHoy: () -> LocalDate,
     private val ultimaCuentaUsada: UltimaCuentaUsada = UltimaCuentaUsada.EnMemoria(),
     private val palabrasDictado: PalabrasDictado = PalabrasDictado.EnMemoria(),
@@ -116,23 +111,20 @@ class MovimientosViewModel(
     ) { cuentas, saldos, movimientos, lineas ->
         val porId = cuentas.associateBy { it.id }
         val activas = cuentas.filterNot { it.archivada }
+        val deCuentas = estadoCuentas(cuentas, saldos)
         val dias = movimientos
             .map { it.resumir(porId) }
             .groupBy { it.movimiento.fecha }
             .map { (fecha, lista) -> DiaDeMovimientos(fecha, lista) }
         EstadoMovimientos(
             cargando = false,
-            cuentasDeDinero = activas
-                .filter { it.tipo == TipoCuenta.ACTIVO }
-                .map { SaldoCuenta(it, saldos[it.id] ?: Dinero.CERO) },
-            tarjetas = activas.filter { it.tipo == TipoCuenta.PASIVO },
+            cuentasDeDinero = deCuentas.cuentasDeDinero,
+            tarjetas = deCuentas.tarjetas,
             totalEnCuentas = totalEnCuentas(cuentas, saldos),
             categoriasDeGasto = ordenarPorUso(activas.filter { it.tipo == TipoCuenta.GASTO }, dias, fechaDeHoy()),
             categoriasDeIngreso = ordenarPorUso(activas.filter { it.tipo == TipoCuenta.INGRESO }, dias, fechaDeHoy()),
             dias = dias,
-            archivadas = cuentas
-                .filter { it.archivada && it.tipo.esDeDinero }
-                .map { SaldoCuenta(it, saldos[it.id] ?: Dinero.CERO) },
+            archivadas = deCuentas.archivadas,
             saldos = saldos,
             lineas = lineas,
             categoriasArchivadas = cuentas.filter { it.archivada && (it.tipo == TipoCuenta.GASTO || it.tipo == TipoCuenta.INGRESO) },
@@ -162,10 +154,7 @@ class MovimientosViewModel(
     }
 
     /** Desde la edición de una cuenta: sus movimientos, con todo lo demás sin filtrar. */
-    fun verMovimientosDe(cuentaId: CuentaId) {
-        _nuevaCuenta.value = null
-        abrirBusqueda(Filtro(cuentaId = cuentaId))
-    }
+    fun verMovimientosDe(cuentaId: CuentaId) = abrirBusqueda(Filtro(cuentaId = cuentaId))
 
     fun cerrarBusqueda() {
         _filtro.value = null
@@ -186,9 +175,6 @@ class MovimientosViewModel(
     private val _transferencia = MutableStateFlow<Transferencia?>(null)
     val transferencia: StateFlow<Transferencia?> = _transferencia.asStateFlow()
 
-    private val _nuevaCuenta = MutableStateFlow<NuevaCuenta?>(null)
-    val nuevaCuenta: StateFlow<NuevaCuenta?> = _nuevaCuenta.asStateFlow()
-
     private val _avisoGuardado = MutableStateFlow<AvisoMovimientoGuardado?>(null)
     val avisoGuardado: StateFlow<AvisoMovimientoGuardado?> = _avisoGuardado.asStateFlow()
     private var secuenciaAviso: Long = 0L
@@ -197,50 +183,17 @@ class MovimientosViewModel(
         _avisoGuardado.value = null
     }
 
-    private val _cuentaAlRegistrar = MutableStateFlow(ultimaCuentaUsada.leer())
-
-    /** La cuenta con la que se abre la captura: la última usada o la que se eligió en Perfil. */
-    val cuentaAlRegistrar: StateFlow<CuentaId?> = _cuentaAlRegistrar.asStateFlow()
-
-    /** Última cuenta usada, para preseleccionarla y ahorrar un toque; sobrevive a cerrar la app. */
+    /**
+     * Última cuenta usada, para preseleccionarla y ahorrar un toque; sobrevive a cerrar la app.
+     * Se lee al momento de usarla: Cuentas la cambia al crear, archivar o elegirla en Perfil.
+     */
     private var ultimaCuenta: CuentaId?
-        get() = _cuentaAlRegistrar.value
-        set(valor) {
-            _cuentaAlRegistrar.value = valor
-            ultimaCuentaUsada.guardar(valor)
-        }
+        get() = ultimaCuentaUsada.actual.value
+        set(valor) = ultimaCuentaUsada.guardar(valor)
 
-    fun elegirCuentaAlRegistrar(id: CuentaId) {
-        ultimaCuenta = id
-    }
-
-    // ---- Archivar y reactivar cuentas desde Perfil ----
-
-    private val _errorCuentas = MutableStateFlow(false)
-    val errorCuentas: StateFlow<Boolean> = _errorCuentas.asStateFlow()
-
-    fun consumirErrorCuentas() {
-        _errorCuentas.value = false
-    }
-
-    /** Nunca deja sin efectivo ni débito activos: sin ellos no hay disponible ni dónde registrar un ingreso. */
-    fun puedeArchivar(cuenta: Cuenta): Boolean = !cuenta.esEfectivo &&
-        (cuenta.tipo != TipoCuenta.ACTIVO || estado.value.cuentasDeDinero.count { it.cuenta.id != cuenta.id } > 0)
-
-    /** Archivar o reactivar conserva el historial; solo cambia si aparece y si cuenta en los totales. */
-    fun cambiarArchivada(cuenta: Cuenta, archivada: Boolean) {
-        if (archivada && !puedeArchivar(cuenta)) return
-        _errorCuentas.value = false
-        viewModelScope.launch {
-            try {
-                repositorio.cambiarArchivada(cuenta.id, archivada)
-                if (archivada && ultimaCuenta == cuenta.id) ultimaCuenta = null
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _errorCuentas.value = true
-            }
-        }
+    /** La cuenta recién creada desde "+ Agregar cuenta" de la hoja de captura queda elegida. */
+    fun seleccionarCuentaCreada(id: CuentaId) = _captura.update { cap ->
+        cap?.copy(cuentaId = id, errores = cap.errores - ErrorRegistro.SIN_CUENTA)
     }
 
     // ---- Captura de gasto o ingreso ----
@@ -572,135 +525,6 @@ class MovimientosViewModel(
         }
     }
 
-    // ---- Nueva cuenta y edición de cuenta ----
-
-    fun abrirNuevaCuenta(permitirCredito: Boolean = false) {
-        _nuevaCuenta.value = NuevaCuenta(permitirCredito = permitirCredito)
-    }
-
-    fun abrirEditarCuenta(saldoCuenta: SaldoCuenta) {
-        val monto = saldoCuenta.saldo.textoEditable()
-        _nuevaCuenta.value = NuevaCuenta(
-            nombre = saldoCuenta.cuenta.nombre,
-            saldoTexto = if (saldoCuenta.saldo.esNegativo) "-$monto" else monto,
-            clabe = saldoCuenta.cuenta.clabe.orEmpty(),
-            terminacion = saldoCuenta.cuenta.terminacion.orEmpty(),
-            editando = saldoCuenta,
-        )
-    }
-
-    fun cerrarNuevaCuenta() {
-        _nuevaCuenta.value = null
-    }
-
-    fun pedirArchivarCuenta() = _nuevaCuenta.update {
-        if (it?.editando == null || it.guardando) it else it.copy(confirmandoArchivar = true, errorAlGuardar = false)
-    }
-
-    fun cancelarArchivarCuenta() = _nuevaCuenta.update { it?.copy(confirmandoArchivar = false) }
-
-    /** Archiva la cuenta en edición: deja de aparecer y de contar, pero conserva su historial. */
-    fun archivarCuenta() {
-        val actual = _nuevaCuenta.value ?: return
-        val cuenta = actual.editando?.cuenta ?: return
-        if (actual.guardando || !actual.confirmandoArchivar || !puedeArchivar(cuenta)) return
-        _nuevaCuenta.value = actual.copy(guardando = true, errorAlGuardar = false)
-        viewModelScope.launch {
-            try {
-                repositorio.cambiarArchivada(cuenta.id, archivada = true)
-                if (ultimaCuenta == cuenta.id) ultimaCuenta = null
-                _nuevaCuenta.value = null
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _nuevaCuenta.update { it?.copy(guardando = false, errorAlGuardar = true) }
-            }
-        }
-    }
-
-    fun cambiarNombreCuenta(nombre: String) =
-        _nuevaCuenta.update { it?.copy(nombre = nombre.take(Cuenta.LARGO_MAXIMO_NOMBRE), errorNombre = false, errorAlGuardar = false) }
-
-    fun cambiarSaldoCuenta(texto: String) = _nuevaCuenta.update { actual ->
-        actual?.let {
-            val limpio = if (it.editando != null && texto.startsWith("-")) {
-                "-" + limpiarMonto(texto.removePrefix("-"))
-            } else {
-                limpiarMonto(texto)
-            }
-            it.copy(
-                saldoTexto = limpio,
-                saldoModificado = true,
-                errorSaldo = false,
-                errorAlGuardar = false,
-            )
-        }
-    }
-
-    fun cambiarClabe(texto: String) =
-        _nuevaCuenta.update { it?.copy(clabe = texto.filter(Char::isDigit).take(18), errorClabe = false, errorAlGuardar = false) }
-
-    fun cambiarTerminacion(texto: String) =
-        _nuevaCuenta.update { it?.copy(terminacion = texto.filter(Char::isDigit).take(4), errorTerminacion = false, errorAlGuardar = false) }
-
-    fun guardarNuevaCuenta(onCuentaCreada: (CuentaId) -> Unit = {}) {
-        val actual = _nuevaCuenta.value ?: return
-        if (actual.guardando) return
-        val editando = actual.editando
-        val saldo = when {
-            editando != null && !actual.saldoModificado -> editando.saldo
-            actual.saldoTexto.isBlank() -> Dinero.CERO
-            editando != null && actual.saldoTexto.startsWith("-") ->
-                Dinero.parsear(actual.saldoTexto.removePrefix("-"))?.let { -it }
-            else -> Dinero.parsear(actual.saldoTexto)
-        }
-        val clabe = actual.clabe.ifBlank { null }
-        val terminacion = actual.terminacion.ifBlank { null }
-        val errorNombre = actual.nombre.isBlank()
-        val errorSaldo = saldo == null
-        val errorClabe = clabe != null && !clabeValida(clabe)
-        val errorTerminacion = terminacion != null && !terminacionValida(terminacion)
-        if (errorNombre || errorSaldo || errorClabe || errorTerminacion) {
-            _nuevaCuenta.value = actual.copy(
-                errorNombre = errorNombre,
-                errorSaldo = errorSaldo,
-                errorClabe = errorClabe,
-                errorTerminacion = errorTerminacion,
-                errorAlGuardar = false,
-            )
-            return
-        }
-        _nuevaCuenta.value = actual.copy(guardando = true, errorAlGuardar = false)
-        viewModelScope.launch {
-            try {
-                if (editando == null) {
-                    val creada = servicio.crearCuentaDeDinero(actual.nombre, saldo, fechaDeHoy(), clabe, terminacion)
-                    ultimaCuenta = creada.id
-                    // Si el usuario abrió "+ Agregar cuenta" desde HojaCaptura, seleccionarla de inmediato.
-                    _captura.update { cap ->
-                        cap?.copy(cuentaId = creada.id, errores = cap.errores - ErrorRegistro.SIN_CUENTA)
-                    }
-                    onCuentaCreada(creada.id)
-                } else {
-                    servicio.editarCuentaDeDinero(
-                        cuenta = editando.cuenta,
-                        nuevoNombre = actual.nombre,
-                        saldoActual = editando.saldo,
-                        nuevoSaldo = saldo,
-                        fecha = fechaDeHoy(),
-                        clabe = clabe,
-                        terminacion = terminacion,
-                    )
-                }
-                _nuevaCuenta.value = null
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _nuevaCuenta.update { it?.copy(guardando = false, errorAlGuardar = true) }
-            }
-        }
-    }
-
     companion object {
         /** Cómo crear este ViewModel con sus dependencias tomadas del contenedor de la app. */
         val Fabrica: ViewModelProvider.Factory = viewModelFactory {
@@ -708,9 +532,8 @@ class MovimientosViewModel(
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as FinanzasApp
                 MovimientosViewModel(
                     repositorio = app.contenedor.repositorioLibro,
-                    servicio = app.contenedor.servicioLibro,
                     fechaDeHoy = ::hoy,
-                    ultimaCuentaUsada = PreferenciaUltimaCuenta(app),
+                    ultimaCuentaUsada = app.contenedor.ultimaCuentaUsada,
                     palabrasDictado = PreferenciaPalabrasDictado(app),
                     topes = app.contenedor.repositorioMetas.observarTopes(),
                     avisosBancarios = app.contenedor.repositorioAvisos,

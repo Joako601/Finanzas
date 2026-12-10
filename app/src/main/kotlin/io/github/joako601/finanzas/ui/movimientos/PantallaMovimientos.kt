@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -102,35 +101,23 @@ import io.github.joako601.finanzas.ui.disponible.AccionesLineaDeTiempo
 import io.github.joako601.finanzas.ui.disponible.HojaLineaDeTiempo
 import io.github.joako601.finanzas.ui.disponible.LineaDeTiempoViewModel
 import io.github.joako601.finanzas.ui.disponible.ResumenDisponible
-import io.github.joako601.finanzas.ui.formatoCorto
 import io.github.joako601.finanzas.ui.formatoEncabezado
 import io.github.joako601.finanzas.ui.formatoMes
 import io.github.joako601.finanzas.ui.hoy
 import io.github.joako601.finanzas.ui.metas.GastoDesdeRetiro
-import io.github.joako601.finanzas.ui.perfil.PreferenciasPrivacidad
-import io.github.joako601.finanzas.ui.recurrentes.AccionesRegistroRecurrente
-import io.github.joako601.finanzas.ui.recurrentes.DialogoNuevoRecurrente
-import io.github.joako601.finanzas.ui.recurrentes.DialogoRegistroRecurrente
 import io.github.joako601.finanzas.ui.recurrentes.EstadoRecurrentes
 import io.github.joako601.finanzas.ui.recurrentes.RecurrentesViewModel
 import io.github.joako601.finanzas.ui.recurrentes.ResumenRecurrente
 import io.github.joako601.finanzas.ui.recurrentes.SeccionRecurrentes
-import io.github.joako601.finanzas.ui.tarjetas.DialogoEditarTarjeta
-import io.github.joako601.finanzas.ui.tarjetas.DialogoEstadoDeCuenta
-import io.github.joako601.finanzas.ui.tarjetas.DialogoNuevaTarjeta
-import io.github.joako601.finanzas.ui.tarjetas.DialogoPagoTarjeta
 import io.github.joako601.finanzas.ui.tarjetas.EstadoTarjetas
-import io.github.joako601.finanzas.ui.tarjetas.HojaDetalleTarjeta
 import io.github.joako601.finanzas.ui.tarjetas.ResumenTarjeta
 import io.github.joako601.finanzas.ui.tarjetas.SeccionTarjetas
-import io.github.joako601.finanzas.ui.tarjetas.InvitacionesInicio
 import io.github.joako601.finanzas.ui.tarjetas.TarjetasViewModel
 import io.github.joako601.finanzas.ui.tema.TemaFinanzas
 import kotlinx.coroutines.delay
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
-import io.github.joako601.finanzas.ui.componentes.DialogoConfirmarEliminar
 
 /** Acciones de la sección de pagos y cobros fijos que la lista principal necesita disparar. */
 class AccionesRecurrentes(
@@ -154,6 +141,7 @@ class AccionesTarjetas(
 @Composable
 fun PantallaMovimientos(
     viewModel: MovimientosViewModel = viewModel(factory = MovimientosViewModel.Fabrica),
+    cuentasViewModel: CuentasViewModel = viewModel(factory = CuentasViewModel.Fabrica),
     tarjetasViewModel: TarjetasViewModel = viewModel(factory = TarjetasViewModel.Fabrica),
     recurrentesViewModel: RecurrentesViewModel = viewModel(factory = RecurrentesViewModel.Fabrica),
     lineaDeTiempoViewModel: LineaDeTiempoViewModel = viewModel(factory = LineaDeTiempoViewModel.Fabrica),
@@ -165,7 +153,6 @@ fun PantallaMovimientos(
     onMovimientoAtendido: () -> Unit = {},
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
-    val avisoTope by viewModel.avisoTope.collectAsStateWithLifecycle()
     // Llegada desde "Retirar y registrar gasto" en Metas: abre la captura ya con monto y nota.
     LaunchedEffect(gastoPedido, estado.cargando) {
         if (gastoPedido != null && !estado.cargando) {
@@ -186,21 +173,10 @@ fun PantallaMovimientos(
     val resultado by viewModel.resultado.collectAsStateWithLifecycle()
     // Atrás cierra primero la búsqueda.
     BackHandler(enabled = filtro != null, onBack = viewModel::cerrarBusqueda)
-    val captura by viewModel.captura.collectAsStateWithLifecycle()
-    val nuevaCuenta by viewModel.nuevaCuenta.collectAsStateWithLifecycle()
-    val transferencia by viewModel.transferencia.collectAsStateWithLifecycle()
     val avisoGuardado by viewModel.avisoGuardado.collectAsStateWithLifecycle()
     val avisosPendientes by viewModel.avisosPendientes.collectAsStateWithLifecycle()
     val estadoTarjetas by tarjetasViewModel.estado.collectAsStateWithLifecycle()
-    val nuevaTarjeta by tarjetasViewModel.nuevaTarjeta.collectAsStateWithLifecycle()
-    val edicionTarjeta by tarjetasViewModel.edicionTarjeta.collectAsStateWithLifecycle()
-    val detalleTarjetaId by tarjetasViewModel.detalleTarjetaId.collectAsStateWithLifecycle()
-    val tasaCetes by tarjetasViewModel.tasaCetes.collectAsStateWithLifecycle()
-    val pago by tarjetasViewModel.pago.collectAsStateWithLifecycle()
-    val capturaEstado by tarjetasViewModel.captura.collectAsStateWithLifecycle()
     val estadoRecurrentes by recurrentesViewModel.estado.collectAsStateWithLifecycle()
-    val nuevoRecurrente by recurrentesViewModel.nuevo.collectAsStateWithLifecycle()
-    val registroRecurrente by recurrentesViewModel.registro.collectAsStateWithLifecycle()
     val estadoLinea by lineaDeTiempoViewModel.estado.collectAsStateWithLifecycle()
     var verLineaDeTiempo by rememberSaveable { mutableStateOf(false) }
     var porEliminar by remember { mutableStateOf<MovimientoResumido?>(null) }
@@ -223,8 +199,8 @@ fun PantallaMovimientos(
             estadoTarjetas = estadoTarjetas,
             onRegistrar = { viewModel.abrirCaptura() },
             onRegistrarPorVoz = { viewModel.abrirCaptura(porVoz = true) }.takeIf { conVoz },
-            onAgregarCuenta = { viewModel.abrirNuevaCuenta(permitirCredito = true) },
-            onEditarCuenta = viewModel::abrirEditarCuenta,
+            onAgregarCuenta = { cuentasViewModel.abrirNuevaCuenta(permitirCredito = true) },
+            onEditarCuenta = cuentasViewModel::abrirEditarCuenta,
             onTransferir = viewModel::abrirTransferencia,
             avisosBancos = AvisosBancos(avisosPendientes, viewModel::revisarAviso, viewModel::descartarAviso),
             lineaDeTiempo = estadoLinea.linea,
@@ -341,251 +317,40 @@ fun PantallaMovimientos(
         )
     }
 
-    // Bienvenida del Día 1: una sola vez y solo con el historial vacío (quien actualiza no la ve).
     // Va antes de las hojas y diálogos: así cada uno se abre encima y la vista previa sigue debajo.
-    val contexto = LocalContext.current
-    val privacidad = remember { PreferenciasPrivacidad(contexto) }
     var pasoBienvenida by rememberSaveable { mutableIntStateOf(0) }
-    LaunchedEffect(estado.cargando) {
-        if (!estado.cargando && pasoBienvenida == 0) {
-            pasoBienvenida = if (!privacidad.bienvenidaVista && estado.dias.isEmpty()) 1 else -1
-        }
-    }
-    val terminarBienvenida = {
-        privacidad.bienvenidaVista = true
-        pasoBienvenida = -1
-    }
-    if (pasoBienvenida in 1..PASOS_BIENVENIDA) {
-        val recursos = LocalResources.current
-        val fijos = estadoRecurrentes.recurrentes.map { it.recurrente }
-        PantallaBienvenida(
-            paso = pasoBienvenida,
-            linea = estadoLinea.linea,
-            renglones = when (pasoBienvenida) {
-                1 -> estado.cuentasDeDinero.map { RenglonBienvenida(it.cuenta.nombre, it.saldo) }
-                2 -> fijos.map { RenglonBienvenida(it.nombre, it.montoEstimado, it.clase) }
-                3 -> estadoTarjetas.tarjetas.map { RenglonBienvenida(it.tarjeta.cuenta.nombre, it.deuda, apagado = true) }
-                else -> emptyList()
-            },
-            // Un chip ya usado desaparece: evita agregar dos veces la renta.
-            sugerencias = SugerenciaFijo.entries.filter { sugerencia ->
-                val nombre = stringResource(sugerencia.nombre)
-                fijos.none { it.nombre.equals(nombre, ignoreCase = true) }
-            },
-            acciones = AccionesBienvenida(
-                saldoEfectivo = estado.cuentasDeDinero.firstOrNull()?.let { { viewModel.abrirEditarCuenta(it) } },
-                agregarDebito = { viewModel.abrirNuevaCuenta(permitirCredito = true) },
-                agregarFijo = { sugerencia ->
-                    if (sugerencia == null) {
-                        recurrentesViewModel.abrirNuevo()
-                    } else {
-                        recurrentesViewModel.abrirNuevo(sugerencia.clase, recursos.getString(sugerencia.nombre), sugerencia.frecuencia)
-                    }
-                },
-                agregarTarjeta = tarjetasViewModel::abrirNuevaTarjeta,
-                anterior = { if (pasoBienvenida > 1) pasoBienvenida-- else terminarBienvenida() },
-                siguiente = { if (pasoBienvenida < PASOS_BIENVENIDA) pasoBienvenida++ else terminarBienvenida() },
-                saltar = terminarBienvenida,
-            ),
-        )
-    }
-    // Tras la bienvenida y con los datos cargados, para no decidir con listas vacías.
-    if (pasoBienvenida == -1 && !estadoTarjetas.cargando && !estadoRecurrentes.cargando) {
-        InvitacionesInicio(
-            hayQueAvisar = estadoTarjetas.tarjetas.isNotEmpty() ||
-                estadoRecurrentes.recurrentes.any { it.recurrente.clase == ClaseRegistro.GASTO },
-            conMovimientos = estado.dias.isNotEmpty(),
-        )
-    }
+    val recursos = LocalResources.current
+    BienvenidaInicio(
+        paso = pasoBienvenida,
+        onCambiarPaso = { pasoBienvenida = it },
+        estado = estado,
+        estadoTarjetas = estadoTarjetas,
+        estadoRecurrentes = estadoRecurrentes,
+        linea = estadoLinea.linea,
+        onEditarCuenta = cuentasViewModel::abrirEditarCuenta,
+        onAgregarCuenta = { cuentasViewModel.abrirNuevaCuenta(permitirCredito = true) },
+        onAgregarFijo = { sugerencia ->
+            if (sugerencia == null) {
+                recurrentesViewModel.abrirNuevo()
+            } else {
+                recurrentesViewModel.abrirNuevo(sugerencia.clase, recursos.getString(sugerencia.nombre), sugerencia.frecuencia)
+            }
+        },
+        onAgregarTarjeta = tarjetasViewModel::abrirNuevaTarjeta,
+    )
 
-    nuevoRecurrente?.let { actual ->
-        DialogoNuevoRecurrente(
-            nuevo = actual,
-            categorias = estadoRecurrentes.categoriasDe(actual.clase),
-            cuentas = estadoRecurrentes.cuentasPara(actual.clase),
-            onEditar = recurrentesViewModel::editarNuevo,
-            onGuardar = recurrentesViewModel::guardarNuevo,
-            onCerrar = recurrentesViewModel::cerrarNuevo,
-        )
-    }
-
-    registroRecurrente?.let { actual ->
-        DialogoRegistroRecurrente(
-            registro = actual,
-            cuentas = estadoRecurrentes.cuentasPara(actual.resumen.recurrente.clase),
-            acciones = AccionesRegistroRecurrente(
-                editar = recurrentesViewModel::editarRegistro,
-                registrar = recurrentesViewModel::guardarRegistro,
-                omitir = recurrentesViewModel::omitir,
-                eliminar = recurrentesViewModel::eliminar,
-                cerrar = recurrentesViewModel::cerrarRegistro,
-                editarSerie = recurrentesViewModel::abrirEdicionDesdeRegistro,
-                pedirEliminar = recurrentesViewModel::pedirConfirmarEliminar,
-                cancelarEliminar = recurrentesViewModel::cancelarConfirmarEliminar,
-                agregarCuenta = viewModel::abrirNuevaCuenta,
-            ),
-        )
-    }
-
-    captura?.let { actual ->
-        HojaCaptura(
-            captura = actual,
-            avisoTope = avisoTope,
-            tasaReferencia = tasaCetes,
-            categorias = estado.categoriasPara(actual),
-            cuentas = estado.cuentasPara(actual),
-            acciones = AccionesCaptura(
-                cambiarClase = viewModel::cambiarClase,
-                cambiarMonto = viewModel::cambiarMonto,
-                dictar = viewModel::aplicarDictado,
-                elegirCategoria = viewModel::elegirCategoria,
-                elegirCuenta = viewModel::elegirCuenta,
-                cambiarFecha = viewModel::cambiarFecha,
-                cambiarNota = viewModel::cambiarNota,
-                elegirMeses = viewModel::elegirMeses,
-                guardar = viewModel::guardarCaptura,
-                cerrar = viewModel::cerrarCaptura,
-                agregarCuenta = viewModel::abrirNuevaCuenta,
-                eliminar = actual.editando?.let { id -> { pedirEliminar(id, estado, viewModel::cerrarCaptura) { porEliminar = it } } },
-                repetirHoy = viewModel::repetirHoy.takeIf { actual.editando != null },
-            ),
-        )
-    }
-
-    transferencia?.let { actual ->
-        DialogoTransferencia(
-            transferencia = actual,
-            cuentas = estado.cuentasDeDinero.map { it.cuenta } + actual.archivadas,
-            acciones = AccionesTransferencia(
-                editar = viewModel::editarTransferencia,
-                guardar = viewModel::guardarTransferencia,
-                eliminar = actual.editando?.let { id -> { pedirEliminar(id, estado, viewModel::cerrarTransferencia) { porEliminar = it } } },
-                cerrar = viewModel::cerrarTransferencia,
-                repetirHoy = viewModel::repetirTransferenciaHoy.takeIf { actual.editando != null },
-            ),
-        )
-    }
-
-    nuevaTarjeta?.let { actual ->
-        DialogoNuevaTarjeta(
-            nueva = actual,
-            onEditar = tarjetasViewModel::editarNuevaTarjeta,
-            onGuardar = tarjetasViewModel::guardarNuevaTarjeta,
-            onCerrar = tarjetasViewModel::cerrarNuevaTarjeta,
-        )
-    }
-
-    edicionTarjeta?.let { actual ->
-        DialogoEditarTarjeta(
-            edicion = actual,
-            onEditar = tarjetasViewModel::editarTarjetaExistente,
-            onGuardar = tarjetasViewModel::guardarEdicionTarjeta,
-            onCerrar = tarjetasViewModel::cerrarEdicionTarjeta,
-            onPedirArchivar = tarjetasViewModel::pedirArchivarTarjeta,
-            onCancelarArchivar = tarjetasViewModel::cancelarArchivarTarjeta,
-            onArchivar = tarjetasViewModel::archivarTarjeta,
-        )
-    }
-
-    detalleTarjetaId?.let { id ->
-        estadoTarjetas.tarjetas.firstOrNull { it.tarjeta.id == id }?.let { resumen ->
-            HojaDetalleTarjeta(
-                resumen = resumen,
-                onEditarTarjeta = { tarjetasViewModel.abrirEdicionTarjeta(resumen.tarjeta) },
-                onCapturarEstado = { tarjetasViewModel.abrirCaptura(resumen) },
-                onPagar = { tarjetasViewModel.abrirPago(resumen) },
-                onCerrar = tarjetasViewModel::cerrarDetalle,
-                onEditarEstado = { tarjetasViewModel.abrirEdicionEstado(resumen.tarjeta, it) },
-                onElegirAjuste = { tarjetasViewModel.elegirAjusteInhabil(resumen.tarjeta.id, it) },
-            )
-        }
-    }
-
-    pago?.let { actual ->
-        DialogoPagoTarjeta(
-            pago = actual,
-            cuentas = estadoTarjetas.cuentasParaPagar,
-            saldosCuentas = estadoTarjetas.saldosCuentasParaPagar,
-            onEditar = tarjetasViewModel::editarPago,
-            onGuardar = tarjetasViewModel::guardarPago,
-            onCerrar = tarjetasViewModel::cerrarPago,
-            onAgregarCuenta = viewModel::abrirNuevaCuenta,
-            onEliminar = actual.editando?.let { id -> { pedirEliminar(id, estado, tarjetasViewModel::cerrarPago) { porEliminar = it } } },
-        )
-    }
-
-    capturaEstado?.let { actual ->
-        DialogoEstadoDeCuenta(
-            captura = actual,
-            onEditar = tarjetasViewModel::editarCaptura,
-            onGuardar = tarjetasViewModel::guardarCaptura,
-            onCerrar = tarjetasViewModel::cerrarCaptura,
-            onPedirEliminar = tarjetasViewModel::pedirEliminarEstado,
-            onCancelarEliminar = tarjetasViewModel::cancelarEliminarEstado,
-            onEliminar = tarjetasViewModel::eliminarEstado,
-        )
-    }
-
-    // DialogoNuevaCuenta va después de los diálogos de pago y recurrentes para que, al abrirse
-    // desde "+ Agregar cuenta", su ventana siempre quede encima incluso tras rotar la pantalla.
-    val sufijoDebito = stringResource(R.string.sufijo_debito)
-    val sufijoCredito = stringResource(R.string.sufijo_credito)
-    nuevaCuenta?.let { actual ->
-        DialogoNuevaCuenta(
-            nuevaCuenta = actual,
-            onCambiarNombre = viewModel::cambiarNombreCuenta,
-            onCambiarSaldo = viewModel::cambiarSaldoCuenta,
-            onCambiarClabe = viewModel::cambiarClabe,
-            onCambiarTerminacion = viewModel::cambiarTerminacion,
-            onElegirCredito = {
-                viewModel.cerrarNuevaCuenta()
-                // "BBVA débito" pasa como "BBVA crédito"; solo se cambia la palabra final.
-                val nombre = actual.nombre.removeSuffix(" $sufijoDebito").let { if (it != actual.nombre) "$it $sufijoCredito" else it }
-                tarjetasViewModel.abrirNuevaTarjeta(nombre, actual.terminacion)
-            },
-            onPedirArchivar = viewModel::pedirArchivarCuenta,
-            onCancelarArchivar = viewModel::cancelarArchivarCuenta,
-            onArchivar = viewModel::archivarCuenta,
-            puedeArchivar = actual.editando?.let { viewModel.puedeArchivar(it.cuenta) } ?: true,
-            // Durante la bienvenida la lista está tapada: filtrarla desde aquí no se vería.
-            onVerMovimientos = actual.editando?.takeIf { pasoBienvenida !in 1..PASOS_BIENVENIDA }?.let { { viewModel.verMovimientosDe(it.cuenta.id) } },
-            onGuardar = {
-                viewModel.guardarNuevaCuenta { cuentaId ->
-                    tarjetasViewModel.seleccionarCuentaPago(cuentaId)
-                    recurrentesViewModel.seleccionarCuentaRegistro(cuentaId)
-                }
-            },
-            onCerrar = viewModel::cerrarNuevaCuenta,
-        )
-    }
-
-    val errorAlEliminar by viewModel.errorAlEliminar.collectAsStateWithLifecycle()
-    if (errorAlEliminar) {
-        AlertDialog(
-            onDismissRequest = viewModel::consumirErrorAlEliminar,
-            text = { Text(stringResource(R.string.error_al_eliminar)) },
-            confirmButton = {
-                TextButton(onClick = viewModel::consumirErrorAlEliminar) { Text(stringResource(R.string.aceptar)) }
-            },
-        )
-    }
-
-    porEliminar?.let { movimiento ->
-        DialogoConfirmarEliminar(
-            titulo = stringResource(R.string.eliminar_movimiento_pregunta),
-            texto = listOfNotNull(
-                etiqueta(movimiento),
-                movimiento.monto.formatear(),
-                movimiento.movimiento.fecha.formatoCorto(),
-                movimiento.movimiento.descripcion.ifBlank { null },
-            ).joinToString("\n"),
-            onConfirmar = {
-                viewModel.eliminar(movimiento.movimiento)
-                porEliminar = null
-            },
-            onCancelar = { porEliminar = null },
-        )
-    }
+    DialogosDeInicio(
+        viewModel = viewModel,
+        cuentasViewModel = cuentasViewModel,
+        tarjetasViewModel = tarjetasViewModel,
+        recurrentesViewModel = recurrentesViewModel,
+        estado = estado,
+        estadoTarjetas = estadoTarjetas,
+        estadoRecurrentes = estadoRecurrentes,
+        conBienvenida = pasoBienvenida in 1..PASOS_BIENVENIDA,
+        porEliminar = porEliminar,
+        onPorEliminar = { porEliminar = it },
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -918,7 +683,7 @@ internal fun FilaMovimiento(movimiento: MovimientoResumido, onClick: (() -> Unit
 }
 
 @Composable
-private fun etiqueta(movimiento: MovimientoResumido): String = when (movimiento.clase) {
+internal fun etiqueta(movimiento: MovimientoResumido): String = when (movimiento.clase) {
     ClaseMovimiento.GASTO, ClaseMovimiento.INGRESO ->
         movimiento.categoria?.nombre ?: stringResource(R.string.movimiento)
     ClaseMovimiento.SALDO_INICIAL -> stringResource(
@@ -932,18 +697,6 @@ private fun etiqueta(movimiento: MovimientoResumido): String = when (movimiento.
         movimiento.contraparte?.let { stringResource(R.string.pago_a_tarjeta, it.nombre) } ?: stringResource(R.string.movimiento)
     ClaseMovimiento.TRANSFERENCIA -> stringResource(R.string.transferencia)
     ClaseMovimiento.OTRO -> stringResource(R.string.movimiento)
-}
-
-/** Cierra el formulario de edición y abre la confirmación de borrado del mismo movimiento. */
-private fun pedirEliminar(
-    id: io.github.joako601.finanzas.core.domain.libro.MovimientoId,
-    estado: EstadoMovimientos,
-    cerrar: () -> Unit,
-    confirmar: (MovimientoResumido) -> Unit,
-) {
-    val resumen = estado.dias.firstNotNullOfOrNull { dia -> dia.movimientos.firstOrNull { it.movimiento.id == id } } ?: return
-    cerrar()
-    confirmar(resumen)
 }
 
 /** Estado y acciones de la búsqueda de Inicio. Con [filtro] `null` está cerrada. */

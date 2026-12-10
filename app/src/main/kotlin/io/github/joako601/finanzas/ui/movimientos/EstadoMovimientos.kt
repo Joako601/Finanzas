@@ -10,10 +10,11 @@ import io.github.joako601.finanzas.core.domain.libro.CuentaId
 import io.github.joako601.finanzas.core.domain.libro.ErrorRegistro
 import io.github.joako601.finanzas.core.domain.libro.MovimientoId
 import io.github.joako601.finanzas.core.domain.libro.MovimientoResumido
-import io.github.joako601.finanzas.core.domain.libro.totalEnCuentas
-import io.github.joako601.finanzas.ui.hoy
 import io.github.joako601.finanzas.core.domain.metas.TopeCategoria
 import io.github.joako601.finanzas.core.domain.aviso.AvisoPendiente
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
@@ -146,6 +147,26 @@ private fun String.sinAcentos(): String =
 
 data class SaldoCuenta(val cuenta: Cuenta, val saldo: Dinero)
 
+/** Efectivo, débito y tarjetas con su saldo, activas y archivadas: lo que muestra Perfil → Cuentas. */
+data class EstadoCuentas(
+    val cuentasDeDinero: List<SaldoCuenta> = emptyList(),
+    val tarjetas: List<Cuenta> = emptyList(),
+    val archivadas: List<SaldoCuenta> = emptyList(),
+    /** Saldo de cada cuenta; en una tarjeta es negativo cuando se debe. */
+    val saldos: Map<CuentaId, Dinero> = emptyMap(),
+)
+
+/** Una sola regla para separar activas y archivadas en Inicio y en Perfil → Cuentas. */
+fun estadoCuentas(cuentas: List<Cuenta>, saldos: Map<CuentaId, Dinero>): EstadoCuentas {
+    val activas = cuentas.filterNot { it.archivada }
+    return EstadoCuentas(
+        cuentasDeDinero = activas.filter { it.tipo == TipoCuenta.ACTIVO }.map { SaldoCuenta(it, saldos[it.id] ?: Dinero.CERO) },
+        tarjetas = activas.filter { it.tipo == TipoCuenta.PASIVO },
+        archivadas = cuentas.filter { it.archivada && it.tipo.esDeDinero }.map { SaldoCuenta(it, saldos[it.id] ?: Dinero.CERO) },
+        saldos = saldos,
+    )
+}
+
 /** Aviso efímero para celebrar un ingreso o gasto recién registrado. */
 data class AvisoMovimientoGuardado(val id: Long, val clase: ClaseRegistro)
 
@@ -226,16 +247,20 @@ data class NuevaCuenta(
     val confirmandoArchivar: Boolean = false,
 )
 
-/** Dónde se recuerda la última cuenta usada entre aperturas de la app. */
+/**
+ * Dónde se recuerda la última cuenta usada entre aperturas de la app. La app tiene una sola
+ * (en el contenedor): lo que guarda Cuentas lo ve la captura de Inicio al momento.
+ */
 interface UltimaCuentaUsada {
-    fun leer(): CuentaId?
+    val actual: StateFlow<CuentaId?>
     fun guardar(id: CuentaId?)
 
     /** Para pruebas y vistas previas: solo vive mientras exista el objeto. */
-    class EnMemoria(private var id: CuentaId? = null) : UltimaCuentaUsada {
-        override fun leer(): CuentaId? = id
+    class EnMemoria(id: CuentaId? = null) : UltimaCuentaUsada {
+        private val valor = MutableStateFlow(id)
+        override val actual: StateFlow<CuentaId?> = valor.asStateFlow()
         override fun guardar(id: CuentaId?) {
-            this.id = id
+            valor.value = id
         }
     }
 }

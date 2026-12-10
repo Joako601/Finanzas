@@ -87,7 +87,7 @@ import io.github.joako601.finanzas.core.domain.libro.Cuenta
 import io.github.joako601.finanzas.core.domain.libro.TipoCuenta
 import io.github.joako601.finanzas.nube.componentes.BotonPrincipal
 import io.github.joako601.finanzas.ui.componentes.enPantalla
-import io.github.joako601.finanzas.ui.movimientos.MovimientosViewModel
+import io.github.joako601.finanzas.ui.movimientos.CuentasViewModel
 import io.github.joako601.finanzas.ui.tema.TemaFinanzas
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -211,7 +211,7 @@ internal fun ContenidoPrivacidad(onLecturaBancos: () -> Unit = {}) {
  * reactivar las archivadas. Archivar nunca borra historial.
  */
 @Composable
-internal fun ContenidoCuentas(viewModel: MovimientosViewModel = viewModel(factory = MovimientosViewModel.Fabrica)) {
+internal fun ContenidoCuentas(viewModel: CuentasViewModel = viewModel(factory = CuentasViewModel.Fabrica)) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     val alRegistrar by viewModel.cuentaAlRegistrar.collectAsStateWithLifecycle()
     val error by viewModel.errorCuentas.collectAsStateWithLifecycle()
