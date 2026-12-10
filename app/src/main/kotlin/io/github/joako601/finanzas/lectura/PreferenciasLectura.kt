@@ -1,5 +1,6 @@
 package io.github.joako601.finanzas.lectura
 
+import io.github.joako601.finanzas.ArchivosPreferencias
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -39,7 +40,7 @@ data class AppQueAvisa(val paquete: String, val nombre: String, val leida: Boole
  */
 class PreferenciasLectura(context: Context) : CuentasPorBanco {
     private val contexto = context.applicationContext
-    private val preferencias = contexto.getSharedPreferences("lectura_bancos", Context.MODE_PRIVATE).also {
+    private val preferencias = contexto.getSharedPreferences(ArchivosPreferencias.LECTURA_BANCOS, Context.MODE_PRIVATE).also {
         it.edit { remove("apps_vistas") }
     }
 

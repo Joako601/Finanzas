@@ -177,7 +177,7 @@ internal fun ContenidoPrivacidad(onLecturaBancos: () -> Unit = {}) {
                         errorAlBorrar = false
                         alcance.launch {
                             try {
-                                privacidad.borrarDatosLocales(contexto.applicationContext as FinanzasApp)
+                                (contexto.applicationContext as FinanzasApp).contenedor.borrarDatosLocales()
                                 // Arranca de cero como recién instalada: tarea nueva, sin ViewModels ni
                                 // estado guardado (recreate() conservaría filtros, pestaña y montos ocultos).
                                 actividad?.let { a ->

@@ -1,5 +1,6 @@
 package io.github.joako601.finanzas.ui.perfil
 
+import io.github.joako601.finanzas.ArchivosPreferencias
 import android.content.Context
 import androidx.core.content.edit
 import io.github.joako601.finanzas.core.domain.recordatorios.HorasAviso
@@ -21,8 +22,8 @@ val HORAS_NOCHE = listOf(18, 19, 20, 21, 22)
  * las reinicie con lo demás; el tema se conserva.
  */
 class PreferenciasApp(context: Context) {
-    private val apariencia = context.getSharedPreferences("apariencia", Context.MODE_PRIVATE)
-    private val avisos = context.getSharedPreferences("finanzas_avisos", Context.MODE_PRIVATE)
+    private val apariencia = context.getSharedPreferences(ArchivosPreferencias.APARIENCIA, Context.MODE_PRIVATE)
+    private val avisos = context.getSharedPreferences(ArchivosPreferencias.AVISOS, Context.MODE_PRIVATE)
 
     var tema: ModoTema
         get() = apariencia.getString("tema", null)?.let { runCatching { ModoTema.valueOf(it) }.getOrNull() } ?: ModoTema.SISTEMA

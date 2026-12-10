@@ -1,5 +1,6 @@
 package io.github.joako601.finanzas.mercado
 
+import io.github.joako601.finanzas.ArchivosPreferencias
 import android.content.Context
 import androidx.core.content.edit
 import io.github.joako601.finanzas.core.domain.libro.CuentaId
@@ -35,7 +36,7 @@ data class DatosPublicos(
  * Va en el archivo de avisos para que "Borrar datos" la limpie con lo demás.
  */
 class AjustesInhabiles(context: Context) {
-    private val prefs = context.getSharedPreferences("finanzas_avisos", Context.MODE_PRIVATE)
+    private val prefs = context.getSharedPreferences(ArchivosPreferencias.AVISOS, Context.MODE_PRIVATE)
     private val estado = MutableStateFlow(leer())
     val ajustes: StateFlow<Map<CuentaId, AjusteInhabil>> = estado.asStateFlow()
 
