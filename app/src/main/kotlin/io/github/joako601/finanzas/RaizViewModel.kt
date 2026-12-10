@@ -14,6 +14,7 @@ import io.github.joako601.finanzas.nube.mercado.textoDisparo
 import io.github.joako601.finanzas.nube.red.descargarImagen
 import io.github.joako601.finanzas.nube.sesion.EstadoSesion
 import io.github.joako601.finanzas.recordatorios.Avisos
+import io.github.joako601.finanzas.ui.diasDesde
 import io.github.joako601.finanzas.ui.hoy
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -59,8 +60,10 @@ class RaizViewModel(app: FinanzasApp) : ViewModel() {
             libro.observarSaldos(),
             libro.observarMovimientos(),
             libro.observarCuentas(),
-        ) { tarjetas, saldos, movimientos, cuentas ->
-            calcularUsoPropio(tarjetas, saldos, movimientos, cuentas.associateBy { it.id }, hoy())
+            // Como las demás pantallas: se recalcula también al cambiar el día.
+            diasDesde(::hoy),
+        ) { tarjetas, saldos, movimientos, cuentas, dia ->
+            calcularUsoPropio(tarjetas, saldos, movimientos, cuentas.associateBy { it.id }, dia)
         }
     }
         .flowOn(Dispatchers.Default)
