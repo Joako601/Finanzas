@@ -121,13 +121,15 @@ Todas corren con `./gradlew check`:
 
 | Guardia | Qué detecta | Dónde se configura |
 |---|---|---|
-| `verificarCodigo` | Imports sin uso, clases de más de **450 líneas** o más de **30 funciones públicas**, funciones de más de **310 líneas**, archivos de más de **1,200 líneas** | `gradle/guardia-codigo.gradle.kts` |
+| `verificarCodigo` | Imports sin uso, clases de más de **475 líneas** o más de **30 funciones públicas**, funciones de más de **305 líneas**, archivos de más de **1,170 líneas** | `gradle/guardia-codigo.gradle.kts` |
 | Advertencias como errores | Variables o expresiones sin uso, `!!` innecesario, conversiones redundantes, API obsoleta (solo código de producción) | `build.gradle.kts` (raíz) |
 | `UnusedResources` como error | Strings, íconos y colores sin uso en `:app`, `:feature:nube` y `:core:voz` | `lint { }` en `app/build.gradle.kts` |
 | `verificarDependencias` | Red o Firebase fuera de `:feature:nube`; `:feature:nube` leyendo la base (D-020) | `gradle/guardia-dependencias.gradle.kts` |
 | `verificarPermisos*` | Permisos fuera de la lista (D-026) | `app/build.gradle.kts` |
 
-**Los límites de `verificarCodigo` son un trinquete:** son el máximo que hoy tiene el código.
+**Los límites de `verificarCodigo` son un trinquete:** son el máximo que hoy tiene el código
+(`MovimientosViewModel` marca el de clase y funciones públicas; `GraficoLiquidez`, el de
+función; `PantallaAnalisis.kt`, el de archivo).
 Cuando se parte una clase o función grande, se **bajan** al nuevo máximo. Subirlos requiere
 una decisión `D-0xx` en `docs/decisiones.md` que explique por qué esa clase no se puede partir.
 

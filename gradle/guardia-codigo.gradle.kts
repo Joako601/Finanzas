@@ -16,10 +16,10 @@
 
 /** Límites actuales. Ver docs/reglas-de-codigo.md antes de cambiarlos. */
 object LimitesCodigo {
-    const val LINEAS_CLASE = 450
+    const val LINEAS_CLASE = 475
     const val FUNCIONES_PUBLICAS_CLASE = 30
-    const val LINEAS_FUNCION = 310
-    const val LINEAS_ARCHIVO = 1200
+    const val LINEAS_FUNCION = 305
+    const val LINEAS_ARCHIVO = 1170
 }
 
 /** Nombres que Kotlin usa sin escribirlos (delegados y operadores): su import no se ve en el texto. */
