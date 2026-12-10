@@ -1,4 +1,4 @@
-package io.github.joako601.finanzas.ui.analisis
+package io.github.joako601.finanzas.core.domain.analisis
 
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
 import io.github.joako601.finanzas.core.domain.dinero.sumar
@@ -26,7 +26,7 @@ import kotlin.math.roundToLong
  * [MES] es un mes de calendario (el actual
  * hasta hoy, o uno anterior con las flechas); los otros, los últimos 30 o 90 días.
  */
-enum class PeriodoAnalisis {
+public enum class PeriodoAnalisis {
     HOY,
     MES,
     TREINTA_DIAS,
@@ -34,7 +34,7 @@ enum class PeriodoAnalisis {
 }
 
 /** Fase temporal de un punto en la curva unificada de liquidez. */
-enum class FasePuntoLiquidez {
+public enum class FasePuntoLiquidez {
     HISTORICO,
     HOY,
     PROYECCION,
@@ -43,7 +43,7 @@ enum class FasePuntoLiquidez {
 /**
  * Un día dentro de la curva unificada de liquidez (pasado real + hoy + próximos 30 días).
  */
-data class PuntoLiquidez(
+public data class PuntoLiquidez(
     val fecha: LocalDate,
     val saldo: Dinero,
     val fase: FasePuntoLiquidez,
@@ -58,7 +58,7 @@ data class PuntoLiquidez(
 /**
  * Comparativa de entradas (ingresos) vs. salidas (gastos) del periodo seleccionado.
  */
-data class FlujoPeriodo(
+public data class FlujoPeriodo(
     val entradas: Dinero = Dinero.CERO,
     val salidas: Dinero = Dinero.CERO,
     val ritmoDiarioSalidas: Dinero = Dinero.CERO,
@@ -70,23 +70,23 @@ data class FlujoPeriodo(
     /** Transferencias y pagos de tarjeta entre cuentas propias: no son ingreso ni gasto. */
     val entreCuentas: Dinero = Dinero.CERO,
 ) {
-    val tieneDatos: Boolean get() = entradas.esPositivo || salidas.esPositivo
-    val neto: Dinero get() = entradas - salidas
-    val salidasConDinero: Dinero get() = salidas - salidasConCredito
+    public val tieneDatos: Boolean get() = entradas.esPositivo || salidas.esPositivo
+    public val neto: Dinero get() = entradas - salidas
+    public val salidasConDinero: Dinero get() = salidas - salidasConCredito
 
     /** Qué parte de lo que entró no se gastó; `null` sin entradas. Puede ser negativa. */
-    val tasaAhorro: Int? get() = if (entradas.esPositivo) ((neto.centavos * 100.0) / entradas.centavos).roundToInt() else null
+    public val tasaAhorro: Int? get() = if (entradas.esPositivo) ((neto.centavos * 100.0) / entradas.centavos).roundToInt() else null
 }
 
 /** Lo que tienes menos lo que debes en tarjetas, hoy. No depende del periodo. */
-data class Patrimonio(val enCuentas: Dinero, val deudaTarjetas: Dinero) {
-    val neto: Dinero get() = enCuentas - deudaTarjetas
+public data class Patrimonio(val enCuentas: Dinero, val deudaTarjetas: Dinero) {
+    public val neto: Dinero get() = enCuentas - deudaTarjetas
 }
 
 /**
  * Una fila del ranking de gastos por categoría en barras horizontales 1D.
  */
-data class GastoCategoria(
+public data class GastoCategoria(
     val categoriaId: CuentaId?,
     val nombre: String,
     val monto: Dinero,
@@ -101,7 +101,7 @@ data class GastoCategoria(
 /**
  * Datos calculados para un [PeriodoAnalisis] específico (`15 días` o `30 días`).
  */
-data class CortePeriodoAnalisis(
+public data class CortePeriodoAnalisis(
     val periodo: PeriodoAnalisis,
     /** Días de historia de la curva (siempre termina hoy). */
     val diasHistoricos: Int,
@@ -130,12 +130,12 @@ data class CortePeriodoAnalisis(
  * Cálculo puro y determinista de las series históricas y proyecciones para `Análisis`.
  * No depende de Android ni de Compose para poder probarse de forma aislada.
  */
-object CalculadorAnalisis {
+public object CalculadorAnalisis {
 
     private const val MAX_CATEGORIAS_INDIVIDUALES = 5
 
     /** Ventana [desde, hasta] del periodo; [mesDesplazamiento] (≤ 0) solo aplica a [PeriodoAnalisis.MES]. */
-    fun ventana(periodo: PeriodoAnalisis, hoy: LocalDate, mesDesplazamiento: Int = 0): Pair<LocalDate, LocalDate> = when (periodo) {
+    public fun ventana(periodo: PeriodoAnalisis, hoy: LocalDate, mesDesplazamiento: Int = 0): Pair<LocalDate, LocalDate> = when (periodo) {
         PeriodoAnalisis.HOY -> hoy to hoy
         PeriodoAnalisis.MES -> {
             val inicio = LocalDate(hoy.year, hoy.month, 1).plus(mesDesplazamiento, DateTimeUnit.MONTH)
@@ -149,7 +149,7 @@ object CalculadorAnalisis {
      * El periodo anterior del mismo largo, para comparar. En meses: los mismos primeros días
      * del mes anterior (el 1–12 de octubre contra el 1–12 de noviembre), no el mes completo.
      */
-    fun ventanaAnterior(periodo: PeriodoAnalisis, desde: LocalDate, hasta: LocalDate): Pair<LocalDate, LocalDate> {
+    public fun ventanaAnterior(periodo: PeriodoAnalisis, desde: LocalDate, hasta: LocalDate): Pair<LocalDate, LocalDate> {
         val largo = desde.daysUntil(hasta)
         val finAnterior = desde.minus(1, DateTimeUnit.DAY)
         return if (periodo == PeriodoAnalisis.MES) {
@@ -160,7 +160,7 @@ object CalculadorAnalisis {
         }
     }
 
-    fun calcularCorte(
+    public fun calcularCorte(
         periodo: PeriodoAnalisis,
         cuentasPorId: Map<CuentaId, Cuenta>,
         movimientos: List<Movimiento>,

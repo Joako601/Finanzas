@@ -1,5 +1,6 @@
 package io.github.joako601.finanzas.ui.analisis
 
+import io.github.joako601.finanzas.core.domain.analisis.CortePeriodoAnalisis
 import io.github.joako601.finanzas.ui.componentes.enPantalla
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing

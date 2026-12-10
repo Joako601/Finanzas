@@ -19,7 +19,7 @@ flowchart TB
     end
 
     subgraph domain [":core:domain — Kotlin Multiplatform (JVM + JS)"]
-        reglas["Reglas<br/>libro · tarjetas · disponible<br/>recurrentes · metas · recordatorios"]
+        reglas["Reglas<br/>libro · tarjetas · disponible · análisis<br/>recurrentes · metas · recordatorios"]
         puertos["Puertos<br/>RepositorioLibro · RepositorioTarjetas<br/>RepositorioRecurrentes · RepositorioMetas<br/>RepositorioRecordatorios"]
     end
 

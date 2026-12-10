@@ -1,5 +1,12 @@
 package io.github.joako601.finanzas.ui.analisis
 
+import io.github.joako601.finanzas.core.domain.analisis.CortePeriodoAnalisis
+import io.github.joako601.finanzas.core.domain.analisis.FasePuntoLiquidez
+import io.github.joako601.finanzas.core.domain.analisis.FlujoPeriodo
+import io.github.joako601.finanzas.core.domain.analisis.GastoCategoria
+import io.github.joako601.finanzas.core.domain.analisis.Patrimonio
+import io.github.joako601.finanzas.core.domain.analisis.PeriodoAnalisis
+import io.github.joako601.finanzas.core.domain.analisis.PuntoLiquidez
 import io.github.joako601.finanzas.ui.componentes.fundidoAlOcultar
 import io.github.joako601.finanzas.ui.componentes.enPantalla
 import io.github.joako601.finanzas.ui.componentes.BotonModoDiscreto
