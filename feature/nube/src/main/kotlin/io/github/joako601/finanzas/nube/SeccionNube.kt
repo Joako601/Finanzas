@@ -8,8 +8,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,11 +18,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -50,9 +45,10 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.joako601.finanzas.nube.componentes.BotonPrincipal
+import io.github.joako601.finanzas.nube.componentes.BotonSecundario
 import io.github.joako601.finanzas.nube.componentes.CargandoKren
 import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadas
-import io.github.joako601.finanzas.nube.componentes.toqueTactil
 import io.github.joako601.finanzas.nube.login.PantallaLogin
 import io.github.joako601.finanzas.nube.navegacion.RutaNube
 import io.github.joako601.finanzas.nube.recuperar.DialogoRecuperar
@@ -336,45 +332,9 @@ private fun PantallaSinConfigurar(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (onExplorarDemo != null) {
-                    val interaccionDemo = remember { MutableInteractionSource() }
-                    Button(
-                        onClick = onExplorarDemo,
-                        interactionSource = interaccionDemo,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 52.dp)
-                            .toqueTactil(interaccionDemo),
-                        shape = MaterialTheme.shapes.small,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        ),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.nube_explorar_demo),
-                            style = MaterialTheme.typography.labelLarge,
-                        )
-                    }
+                    BotonPrincipal(texto = stringResource(R.string.nube_explorar_demo), onClick = onExplorarDemo)
                 }
-                val interaccionVolver = remember { MutableInteractionSource() }
-                OutlinedButton(
-                    onClick = onSalir,
-                    interactionSource = interaccionVolver,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 52.dp)
-                        .toqueTactil(interaccionVolver),
-                    shape = MaterialTheme.shapes.small,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = MaterialTheme.colorScheme.onSurface,
-                    ),
-                ) {
-                    Text(
-                        text = stringResource(R.string.nube_volver),
-                        style = MaterialTheme.typography.labelLarge,
-                    )
-                }
+                BotonSecundario(texto = stringResource(R.string.nube_volver), onClick = onSalir)
             }
         }
     }

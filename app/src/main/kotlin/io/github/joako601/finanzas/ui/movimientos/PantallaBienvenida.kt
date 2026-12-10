@@ -59,8 +59,8 @@ import io.github.joako601.finanzas.nube.componentes.CargandoKren
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
 import io.github.joako601.finanzas.core.domain.disponible.LineaDeTiempo
 import io.github.joako601.finanzas.core.domain.libro.ClaseRegistro
-import io.github.joako601.finanzas.ui.componentes.BotonPrincipal
-import io.github.joako601.finanzas.ui.componentes.BotonSecundario
+import io.github.joako601.finanzas.nube.componentes.BotonPrincipal
+import io.github.joako601.finanzas.nube.componentes.BotonSecundario
 import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas
 import io.github.joako601.finanzas.ui.componentes.enPantalla
 import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadas

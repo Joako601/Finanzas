@@ -3,6 +3,8 @@ package io.github.joako601.finanzas.nube.recuperar
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.joako601.finanzas.nube.sesion.RepositorioSesion
 import io.github.joako601.finanzas.nube.sesion.ResultadoRecuperacion
 import kotlinx.coroutines.Job
@@ -111,16 +113,9 @@ class RecuperarViewModel(
     }
 
     companion object {
-        fun factory(repositorioSesion: RepositorioSesion): ViewModelProvider.Factory =
-            object : ViewModelProvider.Factory {
-                @Suppress("UNCHECKED_CAST")
-                override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    require(modelClass.isAssignableFrom(RecuperarViewModel::class.java)) {
-                        "ViewModel desconocido: ${modelClass.name}"
-                    }
-                    return RecuperarViewModel(repositorioSesion) as T
-                }
-            }
+        fun factory(repositorioSesion: RepositorioSesion): ViewModelProvider.Factory = viewModelFactory {
+            initializer { RecuperarViewModel(repositorioSesion) }
+        }
     }
 }
 

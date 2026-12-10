@@ -48,7 +48,7 @@ import io.github.joako601.finanzas.core.domain.metas.ErrorTope
 import io.github.joako601.finanzas.core.domain.metas.EstadoRitmoTope
 import io.github.joako601.finanzas.core.domain.metas.ResumenTopesMes
 import io.github.joako601.finanzas.core.domain.metas.SugerenciaTope
-import io.github.joako601.finanzas.ui.componentes.BotonPrincipal
+import io.github.joako601.finanzas.nube.componentes.BotonPrincipal
 import io.github.joako601.finanzas.ui.componentes.ErrorAlGuardar
 import io.github.joako601.finanzas.ui.componentes.IconoEnCirculo
 import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas

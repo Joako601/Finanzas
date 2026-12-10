@@ -40,22 +40,37 @@ internal class CacheMercado(private val carpeta: File) {
 
     @Synchronized
     fun guardar(datos: DatosMercado) {
-        carpeta.mkdirs()
-        val temporal = File(carpeta, "$ARCHIVO.tmp")
-        temporal.writeText(datos.aJson())
-        if (!temporal.renameTo(archivo)) {
-            temporal.delete()
-            throw IOException("No se pudo reemplazar la caché de mercado")
-        }
+        escribirAtomico(archivo, datos.aJson(), "No se pudo reemplazar la caché de mercado")
     }
 
     @Synchronized
     fun borrar() {
-        archivo.delete()
-        File(carpeta, "$ARCHIVO.tmp").delete()
+        borrarConTemporal(archivo)
     }
 
     private companion object {
         const val ARCHIVO = "mercado.json"
     }
 }
+
+/**
+ * Escribe [texto] en un temporal junto a [archivo] y lo renombra encima: quien lea ve el
+ * archivo anterior o el nuevo, nunca uno cortado. Si el `rename` falla lanza [IOException].
+ */
+internal fun escribirAtomico(archivo: File, texto: String, mensajeError: String) {
+    archivo.parentFile?.mkdirs()
+    val temporal = temporalDe(archivo)
+    temporal.writeText(texto)
+    if (!temporal.renameTo(archivo)) {
+        temporal.delete()
+        throw IOException(mensajeError)
+    }
+}
+
+/** Borra [archivo] y el temporal que pudo dejar una escritura interrumpida. */
+internal fun borrarConTemporal(archivo: File) {
+    archivo.delete()
+    temporalDe(archivo).delete()
+}
+
+private fun temporalDe(archivo: File) = File(archivo.path + ".tmp")

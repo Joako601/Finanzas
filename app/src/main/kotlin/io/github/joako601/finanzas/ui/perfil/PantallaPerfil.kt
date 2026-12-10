@@ -66,8 +66,8 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.joako601.finanzas.R
-import io.github.joako601.finanzas.ui.componentes.BotonPrincipal
-import io.github.joako601.finanzas.ui.componentes.BotonSecundario
+import io.github.joako601.finanzas.nube.componentes.BotonPrincipal
+import io.github.joako601.finanzas.nube.componentes.BotonSecundario
 import io.github.joako601.finanzas.ui.componentes.IconoEnCirculo
 import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas
 import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadas

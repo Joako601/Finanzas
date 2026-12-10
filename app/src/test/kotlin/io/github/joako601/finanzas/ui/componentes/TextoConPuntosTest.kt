@@ -1,5 +1,6 @@
 package io.github.joako601.finanzas.ui.componentes
 
+import io.github.joako601.finanzas.nube.componentes.MONTO_OCULTO
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

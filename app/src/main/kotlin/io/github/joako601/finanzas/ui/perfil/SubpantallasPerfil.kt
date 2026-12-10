@@ -11,7 +11,7 @@ import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Icon
 import androidx.annotation.DrawableRes
 import io.github.joako601.finanzas.ui.componentes.HojaFormulario
-import io.github.joako601.finanzas.ui.componentes.BotonSecundario
+import io.github.joako601.finanzas.nube.componentes.BotonSecundario
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.ui.res.painterResource
@@ -85,7 +85,7 @@ import androidx.compose.foundation.border
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
 import io.github.joako601.finanzas.core.domain.libro.Cuenta
 import io.github.joako601.finanzas.core.domain.libro.TipoCuenta
-import io.github.joako601.finanzas.ui.componentes.BotonPrincipal
+import io.github.joako601.finanzas.nube.componentes.BotonPrincipal
 import io.github.joako601.finanzas.ui.componentes.enPantalla
 import io.github.joako601.finanzas.ui.movimientos.MovimientosViewModel
 import io.github.joako601.finanzas.ui.tema.TemaFinanzas

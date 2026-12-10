@@ -58,8 +58,8 @@ import io.github.joako601.finanzas.core.domain.tarjetas.ErrorTarjeta
 import io.github.joako601.finanzas.core.domain.tarjetas.SimulacionPagoTarjeta
 import io.github.joako601.finanzas.ui.componentes.HojaFormulario
 import io.github.joako601.finanzas.ui.componentes.enPantalla
-import io.github.joako601.finanzas.ui.componentes.BotonPrincipal
-import io.github.joako601.finanzas.ui.componentes.BotonSecundario
+import io.github.joako601.finanzas.nube.componentes.BotonPrincipal
+import io.github.joako601.finanzas.nube.componentes.BotonSecundario
 import io.github.joako601.finanzas.ui.componentes.Campo
 import io.github.joako601.finanzas.ui.componentes.ErrorAlGuardar
 import io.github.joako601.finanzas.ui.componentes.SelectorFecha

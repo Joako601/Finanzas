@@ -3,6 +3,8 @@ package io.github.joako601.finanzas.nube.login
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.joako601.finanzas.nube.sesion.RepositorioSesion
 import io.github.joako601.finanzas.nube.sesion.ResultadoLogin
 import kotlinx.coroutines.Job
@@ -68,6 +70,14 @@ data class EstadoUiLogin(
             "loginCompletado=$loginCompletado, intentoError=$intentoError)"
 }
 
+/** Mientras carga o celebra el éxito, la pantalla ignora lo que escriba o toque el usuario. */
+private val EstadoUiLogin.bloqueado: Boolean
+    get() = cargando || estadoMascota == EstadoMascotaLogin.Exito
+
+/** Además de [bloqueado], no se vuelve a entrar si el login ya se completó. */
+private val EstadoUiLogin.bloqueadoParaEntrar: Boolean
+    get() = bloqueado || loginCompletado
+
 /**
  * Controla el flujo seguro de inicio de sesión contra [RepositorioSesion].
  *
@@ -86,7 +96,7 @@ class LoginViewModel(
 
     fun onCorreoCambio(valor: String) {
         _estado.update { actual ->
-            if (actual.cargando || actual.estadoMascota == EstadoMascotaLogin.Exito) return@update actual
+            if (actual.bloqueado) return@update actual
             actual.copy(
                 correo = valor,
                 avisoGlobal = null,
@@ -97,7 +107,7 @@ class LoginViewModel(
 
     fun onContrasenaCambio(valor: String) {
         _estado.update { actual ->
-            if (actual.cargando || actual.estadoMascota == EstadoMascotaLogin.Exito) return@update actual
+            if (actual.bloqueado) return@update actual
             actual.copy(
                 contrasena = valor,
                 avisoGlobal = null,
@@ -108,14 +118,14 @@ class LoginViewModel(
 
     fun onFocoCorreo() {
         _estado.update { actual ->
-            if (actual.cargando || actual.estadoMascota == EstadoMascotaLogin.Exito) return@update actual
+            if (actual.bloqueado) return@update actual
             actual.copy(estadoMascota = EstadoMascotaLogin.EscribiendoCorreo)
         }
     }
 
     fun onFocoContrasena() {
         _estado.update { actual ->
-            if (actual.cargando || actual.estadoMascota == EstadoMascotaLogin.Exito) return@update actual
+            if (actual.bloqueado) return@update actual
             actual.copy(estadoMascota = EstadoMascotaLogin.EscribiendoContrasena)
         }
     }
@@ -131,7 +141,7 @@ class LoginViewModel(
 
     fun onAlternarVisibilidadContrasena() {
         _estado.update { actual ->
-            if (actual.cargando || actual.estadoMascota == EstadoMascotaLogin.Exito) return@update actual
+            if (actual.bloqueado) return@update actual
             actual.copy(contrasenaVisible = !actual.contrasenaVisible)
         }
     }
@@ -142,7 +152,7 @@ class LoginViewModel(
      */
     fun continuar() {
         _estado.update { actual ->
-            if (actual.cargando || actual.estadoMascota == EstadoMascotaLogin.Exito) return@update actual
+            if (actual.bloqueado) return@update actual
             if (actual.correo.isBlank()) {
                 actual.copy(
                     avisoGlobal = AvisoLogin.CorreoVacio,
@@ -158,7 +168,7 @@ class LoginViewModel(
     /** Regresa al correo; la contraseña escrita se borra para no dejarla en memoria. */
     fun cambiarCorreo() {
         _estado.update { actual ->
-            if (actual.cargando || actual.estadoMascota == EstadoMascotaLogin.Exito) return@update actual
+            if (actual.bloqueado) return@update actual
             actual.copy(
                 paso = PasoLogin.Correo,
                 contrasena = "",
@@ -177,7 +187,7 @@ class LoginViewModel(
     /** Entra con el ID token que entregó Google en el teléfono; Firebase lo verifica. */
     fun iniciarSesionConGoogle(idToken: String) {
         val actual = _estado.value
-        if (actual.cargando || actual.loginCompletado || actual.estadoMascota == EstadoMascotaLogin.Exito) return
+        if (actual.bloqueadoParaEntrar) return
         empezarCarga()
         jobInicioSesion = viewModelScope.launch {
             procesarResultado(repositorioSesion.iniciarSesionConGoogle(idToken))
@@ -186,7 +196,7 @@ class LoginViewModel(
 
     fun iniciarSesionConGitHub(actividad: android.app.Activity) {
         val actual = _estado.value
-        if (actual.cargando || actual.loginCompletado || actual.estadoMascota == EstadoMascotaLogin.Exito) return
+        if (actual.bloqueadoParaEntrar) return
         empezarCarga()
         jobInicioSesion = viewModelScope.launch {
             procesarResultado(repositorioSesion.iniciarSesionConGitHub(actividad))
@@ -195,9 +205,7 @@ class LoginViewModel(
 
     fun iniciarSesion() {
         val actual = _estado.value
-        if (actual.cargando || actual.loginCompletado || actual.estadoMascota == EstadoMascotaLogin.Exito) {
-            return
-        }
+        if (actual.bloqueadoParaEntrar) return
 
         if (actual.correo.isBlank() || actual.contrasena.isBlank()) {
             // Validación local: decir cuál campo falta no revela nada de las cuentas (OWASP).
@@ -281,15 +289,8 @@ class LoginViewModel(
     companion object {
         const val DEMORA_EXITO_MS: Long = 750L
 
-        fun fabrica(repositorioSesion: RepositorioSesion): ViewModelProvider.Factory =
-            object : ViewModelProvider.Factory {
-                @Suppress("UNCHECKED_CAST")
-                override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    require(modelClass.isAssignableFrom(LoginViewModel::class.java)) {
-                        "ViewModel desconocido: ${modelClass.name}"
-                    }
-                    return LoginViewModel(repositorioSesion) as T
-                }
-            }
+        fun fabrica(repositorioSesion: RepositorioSesion): ViewModelProvider.Factory = viewModelFactory {
+            initializer { LoginViewModel(repositorioSesion) }
+        }
     }
 }

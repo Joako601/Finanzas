@@ -93,7 +93,7 @@ import io.github.joako601.finanzas.core.voz.AvisoDictado
 import io.github.joako601.finanzas.core.voz.BotonMicrofono
 import io.github.joako601.finanzas.core.voz.EstadoDictado
 import io.github.joako601.finanzas.core.voz.rememberDictadoLocal
-import io.github.joako601.finanzas.ui.componentes.BotonPrincipal
+import io.github.joako601.finanzas.nube.componentes.BotonPrincipal
 import io.github.joako601.finanzas.ui.componentes.CalendarioSemana
 import io.github.joako601.finanzas.ui.componentes.enPantalla
 import io.github.joako601.finanzas.ui.componentes.iconoDeCategoria

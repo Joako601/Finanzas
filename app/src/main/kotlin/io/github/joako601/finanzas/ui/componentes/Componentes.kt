@@ -8,20 +8,14 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.composed
@@ -50,8 +44,8 @@ import io.github.joako601.finanzas.core.domain.dinero.Dinero
 import io.github.joako601.finanzas.ui.tema.TemaFinanzas
 import kotlinx.coroutines.launch
 import kotlin.math.roundToLong
+import io.github.joako601.finanzas.nube.componentes.MONTO_OCULTO
 import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadas
-import io.github.joako601.finanzas.nube.componentes.toqueTactil
 
 /**
  * Tarjeta blanca (gris carbón en modo oscuro) sin elevación y con borde sutil de 1 dp:
@@ -73,8 +67,6 @@ private val CurvaSaldoRodante = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
 
 /** Modo discreto: con `true`, los montos de Inicio se muestran como [MONTO_OCULTO]. */
 val LocalMontosOcultos = staticCompositionLocalOf { false }
-
-const val MONTO_OCULTO = "$ ••••"
 
 /** El ojo del modo discreto, para usar la app en público: "$ ••••" en lugar de montos. */
 @Composable
@@ -218,58 +210,6 @@ private fun interpolarCentavos(origen: Long, destino: Long, progreso: Float): Lo
     if (progreso >= 1f) return destino
     val delta = (destino.toDouble() - origen.toDouble()) * progreso.toDouble()
     return (origen.toDouble() + delta).roundToLong().coerceIn(-Long.MAX_VALUE, Long.MAX_VALUE)
-}
-
-/** Botón de la acción principal: tinta con texto blanco (blanco con texto negro en oscuro), ancho completo. */
-@Composable
-fun BotonPrincipal(texto: String, onClick: () -> Unit, modifier: Modifier = Modifier, habilitado: Boolean = true) {
-    val interactionSource = remember { MutableInteractionSource() }
-    Button(
-        onClick = onClick,
-        enabled = habilitado,
-        interactionSource = interactionSource,
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = 52.dp)
-            .toqueTactil(interactionSource),
-        shape = MaterialTheme.shapes.small,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            // Gris claro con texto oscuro: se distingue del activo y se sigue leyendo (~13:1).
-            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-            disabledContentColor = MaterialTheme.colorScheme.onSurface,
-        ),
-    ) {
-        Text(texto, style = MaterialTheme.typography.labelLarge)
-    }
-}
-
-/**
- * Botón de una acción secundaria: borde y texto del color del texto (negro en claro, blanco
- * en oscuro), del mismo tamaño que [BotonPrincipal]. El estilo de Material 3 por omisión
- * los pone grises y parecen deshabilitados; es el mismo trato que "Estado de cuenta".
- */
-@Composable
-fun BotonSecundario(texto: String, onClick: () -> Unit, modifier: Modifier = Modifier, habilitado: Boolean = true) {
-    val interactionSource = remember { MutableInteractionSource() }
-    OutlinedButton(
-        onClick = onClick,
-        enabled = habilitado,
-        interactionSource = interactionSource,
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = 52.dp)
-            .toqueTactil(interactionSource),
-        shape = MaterialTheme.shapes.small,
-        border = BorderStroke(
-            1.dp,
-            if (habilitado) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
-        ),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-    ) {
-        Text(texto, style = MaterialTheme.typography.labelLarge)
-    }
 }
 
 /** Ícono dentro de un círculo de color suave, como encabezado de una fila. */

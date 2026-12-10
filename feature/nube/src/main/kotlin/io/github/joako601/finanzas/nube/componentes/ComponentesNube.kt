@@ -11,9 +11,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,6 +52,9 @@ import com.airbnb.lottie.compose.LottieCompositionSpec
 import com.airbnb.lottie.compose.animateLottieCompositionAsState
 import com.airbnb.lottie.compose.rememberLottieComposition
 import kotlinx.coroutines.launch
+
+/** Lo que se muestra en lugar de un monto en modo discreto. */
+const val MONTO_OCULTO = "$ ••••"
 
 /** Transformación compartida para ocultar contraseñas sin reasignar en cada recomposición. */
 internal val TransformacionContrasena = PasswordVisualTransformation()
@@ -176,6 +185,71 @@ fun Modifier.toqueTactil(interactionSource: MutableInteractionSource): Modifier 
     return graphicsLayer {
         scaleX = escala.value
         scaleY = escala.value
+    }
+}
+
+/**
+ * Botón de la acción principal: tinta con texto blanco (blanco con texto negro en oscuro),
+ * ancho completo. Con [cargando] muestra el indicador de Kren antes de [texto].
+ */
+@Composable
+fun BotonPrincipal(
+    texto: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    habilitado: Boolean = true,
+    cargando: Boolean = false,
+) {
+    val interaccion = remember { MutableInteractionSource() }
+    Button(
+        onClick = onClick,
+        enabled = habilitado,
+        interactionSource = interaccion,
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .toqueTactil(interaccion),
+        shape = MaterialTheme.shapes.small,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            // Gris claro con texto oscuro: se distingue del activo y se sigue leyendo (~13:1).
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+            disabledContentColor = MaterialTheme.colorScheme.onSurface,
+        ),
+    ) {
+        if (cargando) {
+            CargandoKren(tamano = 24.dp, color = LocalContentColor.current)
+            Spacer(Modifier.width(10.dp))
+        }
+        Text(texto, style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+/**
+ * Botón de una acción secundaria: borde y texto del color del texto (negro en claro, blanco
+ * en oscuro), del mismo tamaño que [BotonPrincipal]. El estilo de Material 3 por omisión
+ * los pone grises y parecen deshabilitados; es el mismo trato que "Estado de cuenta".
+ */
+@Composable
+fun BotonSecundario(texto: String, onClick: () -> Unit, modifier: Modifier = Modifier, habilitado: Boolean = true) {
+    val interaccion = remember { MutableInteractionSource() }
+    OutlinedButton(
+        onClick = onClick,
+        enabled = habilitado,
+        interactionSource = interaccion,
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .toqueTactil(interaccion),
+        shape = MaterialTheme.shapes.small,
+        border = BorderStroke(
+            1.dp,
+            if (habilitado) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+        ),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+    ) {
+        Text(texto, style = MaterialTheme.typography.labelLarge)
     }
 }
 

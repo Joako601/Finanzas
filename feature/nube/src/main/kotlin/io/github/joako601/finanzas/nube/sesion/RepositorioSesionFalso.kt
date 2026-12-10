@@ -32,9 +32,6 @@ class RepositorioSesionFalso(
     /** Si no es nulo, [obtenerTokenId] devuelve este resultado sin mirar el estado de sesión. */
     var resultadoTokenIdForzado: ResultadoTokenId? = null
 
-    /** Si no es nulo, [obtenerTokenId] en refresco forzado devuelve este resultado. */
-    var resultadoTokenIdRefrescoForzado: ResultadoTokenId? = null
-
     var vecesCerrarSesion: Int = 0
         private set
 
@@ -84,10 +81,7 @@ class RepositorioSesionFalso(
     }
 
     override suspend fun obtenerTokenId(forzarRefresco: Boolean): ResultadoTokenId {
-        if (forzarRefresco) {
-            vecesRefrescoForzadoToken += 1
-            resultadoTokenIdRefrescoForzado?.let { return it }
-        }
+        if (forzarRefresco) vecesRefrescoForzadoToken += 1
         resultadoTokenIdForzado?.let { return it }
         val actual = _estado.value as? EstadoSesion.Autenticado ?: return ResultadoTokenId.SinSesion
         val token = if (forzarRefresco) {

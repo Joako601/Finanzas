@@ -33,6 +33,7 @@ import io.github.joako601.finanzas.core.domain.mercado.CondicionAlerta
 import io.github.joako601.finanzas.core.domain.mercado.EvaluacionAlertas
 import io.github.joako601.finanzas.nube.R
 import io.github.joako601.finanzas.nube.componentes.ColoresSemanticosNube
+import io.github.joako601.finanzas.nube.componentes.BotonSecundario
 import io.github.joako601.finanzas.nube.divisas.TipoCambio
 import io.github.joako601.finanzas.nube.divisas.formatearTasaDivisa
 import kotlinx.coroutines.Dispatchers
@@ -82,7 +83,7 @@ internal fun SeccionAlertas(
         )
         if (!avisosActivos) {
             TextoSecundario(stringResource(R.string.mercado_alertas_sin_permiso))
-            BotonContorno(stringResource(R.string.mercado_alertas_activar), enabled = true, onClick = onActivarAvisos)
+            BotonSecundario(stringResource(R.string.mercado_alertas_activar), onClick = onActivarAvisos)
         }
         if (lista.isEmpty()) {
             TextoSecundario(stringResource(R.string.mercado_alertas_vacio))
@@ -110,13 +111,13 @@ internal fun SeccionAlertas(
             shape = MaterialTheme.shapes.small,
             modifier = Modifier.fillMaxWidth(),
         )
-        BotonContorno(stringResource(R.string.mercado_alertas_crear), enabled = umbral != null) {
-            val valor = umbral ?: return@BotonContorno
+        BotonSecundario(stringResource(R.string.mercado_alertas_crear), habilitado = umbral != null, onClick = {
+            val valor = umbral ?: return@BotonSecundario
             val elegida = moneda
             val tipo = condicion
             enDisco { alertas.agregar(elegida, tipo, valor, tasas[elegida]) }
             umbralTexto = ""
-        }
+        })
         if (error) {
             Text(
                 stringResource(R.string.mercado_alertas_error),

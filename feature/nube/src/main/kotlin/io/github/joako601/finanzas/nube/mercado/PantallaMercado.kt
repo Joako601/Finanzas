@@ -79,6 +79,7 @@ import io.github.joako601.finanzas.nube.asistente.RepositorioAsistente
 import io.github.joako601.finanzas.nube.catalogo.PantallaAdminCatalogo
 import io.github.joako601.finanzas.nube.catalogo.TarjetaProductoFinanciero
 import io.github.joako601.finanzas.nube.componentes.CargandoKren
+import io.github.joako601.finanzas.nube.componentes.BotonSecundario
 import io.github.joako601.finanzas.nube.componentes.ColoresSemanticosNube
 import io.github.joako601.finanzas.nube.componentes.IconoAlerta
 import io.github.joako601.finanzas.nube.componentes.toqueTactil
@@ -278,7 +279,7 @@ private fun TarjetaEsperando(conectado: Boolean, servidorCaido: Boolean, actuali
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        BotonContorno(stringResource(R.string.mercado_boton_actualizar), enabled = !actualizando, onClick = onActualizar)
+        BotonSecundario(stringResource(R.string.mercado_boton_actualizar), onClick = onActualizar, habilitado = !actualizando)
     }
 }
 
@@ -657,13 +658,13 @@ private fun VistaCatalogo(
     }
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         if (onAdministrar != null) {
-            BotonContorno(stringResource(R.string.admin_entrar), enabled = true, onClick = onAdministrar)
+            BotonSecundario(stringResource(R.string.admin_entrar), onClick = onAdministrar)
         }
         if (datos.productos.isEmpty()) {
             Tarjeta { TextoSecundario(stringResource(R.string.mercado_sin_productos)) }
             return@Column
         }
-        BotonContorno(stringResource(R.string.asistente_abrir), enabled = true) { preguntando = true }
+        BotonSecundario(stringResource(R.string.asistente_abrir), onClick = { preguntando = true })
         if (preguntando) {
             HojaAsistente(asistente, onCerrar = { preguntando = false })
         }
@@ -675,7 +676,7 @@ private fun VistaCatalogo(
                     modifier = Modifier.semantics { heading() },
                 )
                 TextoSecundario(stringResource(R.string.comparador_invitacion))
-                BotonContorno(stringResource(R.string.comparador_abrir), enabled = true) { comparando = true }
+                BotonSecundario(stringResource(R.string.comparador_abrir), onClick = { comparando = true })
             }
             if (comparando) {
                 HojaComparador(comparables, uso, montosOcultos, onCerrar = { comparando = false })
@@ -763,27 +764,6 @@ internal fun Tarjeta(modifier: Modifier = Modifier, contenido: @Composable () ->
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { contenido() }
     }
-}
-
-@Composable
-internal fun BotonContorno(texto: String, enabled: Boolean, onClick: () -> Unit) {
-    val interaccion = remember { MutableInteractionSource() }
-    OutlinedButton(
-        onClick = onClick,
-        enabled = enabled,
-        interactionSource = interaccion,
-        shape = MaterialTheme.shapes.small,
-        // Mismo trato que BotonSecundario de la app: el gris de Material parece deshabilitado.
-        border = BorderStroke(
-            1.dp,
-            if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
-        ),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 52.dp)
-            .toqueTactil(interaccion),
-    ) { Text(texto, style = MaterialTheme.typography.labelLarge) }
 }
 
 @Composable
