@@ -162,14 +162,11 @@ Cosas que rompen estas reglas y todavía no se arreglan, en orden de riesgo:
    con saldos en memoria y fuera de transacción (marcada `shortcut:`). Debe ser un servicio del
    dominio, como ya hace `ServicioRecurrentes`.
 3. **`LoginViewModel` retiene la `Activity`** durante el inicio de sesión con GitHub.
-4. **"Borrar datos" no limpia `lectura_bancos` ni `dictado`.** `lectura_bancos` guarda el id de
-   la cuenta de cada banco, que después del borrado apunta a cuentas que ya no existen. Falta
-   decidir si se borran.
-5. **Ciclos entre paquetes de `ui/`**: `recurrentes`, `tarjetas`, `metas` y `perfil` importan
+4. **Ciclos entre paquetes de `ui/`**: `recurrentes`, `tarjetas`, `metas` y `perfil` importan
    ayudantes de `ui/movimientos` (`textoEditable`, `textoError`, `ConfirmarArchivar`,
    `CampoTerminacion`, `SelectorBanco`). Van en `ui/componentes`.
-6. **`RaizViewModel`** junta sesión, foto, uso propio de Mercado y alertas. Es chico, pero si
+5. **`RaizViewModel`** junta sesión, foto, uso propio de Mercado y alertas. Es chico, pero si
    crece se separa el uso propio.
-7. **Validar y volver a leer con `!!`** en 9 sitios: la validación debería devolver el valor ya
+6. **Validar y volver a leer con `!!`** en 9 sitios: la validación debería devolver el valor ya
    leído.
-8. **Dobles de prueba copiados**: `RepositorioLibro` falso en cuatro archivos de prueba de `:app`.
+7. **Dobles de prueba copiados**: `RepositorioLibro` falso en cuatro archivos de prueba de `:app`.

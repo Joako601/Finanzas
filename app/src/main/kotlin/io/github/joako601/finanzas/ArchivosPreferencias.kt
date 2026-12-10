@@ -27,8 +27,9 @@ internal object ArchivosPreferencias {
     const val RESPALDO = "respaldo"
 
     /**
-     * Lo que limpia "Borrar datos". La fecha del último respaldo se conserva: el archivo sigue
-     * existiendo y es justo lo que sirve para recuperar lo borrado.
+     * Lo que limpia "Borrar datos". La lectura de bancos se borra porque guarda ids de cuentas
+     * que dejan de existir. Se conservan el tema y la fecha del último respaldo: el archivo
+     * sigue existiendo y es justo lo que sirve para recuperar lo borrado.
      */
-    val AL_BORRAR: List<String> = listOf(PRIVACIDAD, CAPTURA, AVISOS)
+    val AL_BORRAR: List<String> = listOf(PRIVACIDAD, CAPTURA, AVISOS, LECTURA_BANCOS, DICTADO)
 }

@@ -49,6 +49,11 @@ class PreferenciasLectura(context: Context) : CuentasPorBanco {
     /** Apps que han avisado, Nu primero y luego por nombre. */
     val apps: StateFlow<List<AppQueAvisa>> = _apps
 
+    /** Vuelve a leer la lista tras "Borrar datos", que limpia el archivo por fuera de esta clase. */
+    fun recargar() {
+        _apps.value = leerApps()
+    }
+
     fun seLee(paquete: String): Boolean = paquete == LectorAvisos.PAQUETE_NU || paquete in elegidas()
 
     fun cambiarLectura(paquete: String, leer: Boolean) {

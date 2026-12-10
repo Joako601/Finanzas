@@ -167,6 +167,7 @@ class Contenedor(context: Context) {
         ArchivosPreferencias.AL_BORRAR.forEach { app.getSharedPreferences(it, Context.MODE_PRIVATE).edit(commit = true) { clear() } }
         File(app.noBackupFilesDir, AlertasLocales.RUTA).delete()
         ajustesInhabiles.recargar()
+        preferenciasLectura.recargar()
         app.getSystemService(NotificationManager::class.java).cancelAll()
         // Sin datos no queda nada por avisar: cancela la alarma pendiente.
         programador.ejecutar()
