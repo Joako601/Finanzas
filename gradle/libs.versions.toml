@@ -31,6 +31,10 @@ kotlinxSerialization = "1.13.0"
 firebaseBom = "35.2.0"
 # Imágenes del catálogo y foto de la cuenta (consultado el 2026-11-30 en Maven Central)
 coil = "3.6.3"
+# Escaneo de tickets en el teléfono con ML Kit (solo :app; consultado el 2026-12-08 en dl.google.com/android/maven2)
+mlkitDocumentScanner = "16.0.0"
+mlkitTextRecognition = "19.0.2"
+mlkitBarcodeScanning = "18.3.1"
 
 # Pruebas
 kotest = "6.2.7"
@@ -73,6 +77,11 @@ firebase-auth = { module = "com.google.firebase:firebase-auth" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil" }
+
+# Escaneo (solo :app; modelos los baja Play Services, no van en el APK)
+mlkit-document-scanner = { module = "com.google.android.gms:play-services-mlkit-document-scanner", version.ref = "mlkitDocumentScanner" }
+mlkit-text-recognition = { module = "com.google.android.gms:play-services-mlkit-text-recognition", version.ref = "mlkitTextRecognition" }
+mlkit-barcode-scanning = { module = "com.google.android.gms:play-services-mlkit-barcode-scanning", version.ref = "mlkitBarcodeScanning" }
 
 # Pruebas
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinxCoroutines" }

@@ -88,6 +88,10 @@ dependencies {
     implementation(libs.lottie.compose)
     // Desbloqueo con huella o PIN en una hoja del sistema encima del splash (BiometricPrompt).
     implementation(libs.androidx.biometric)
+    // Escanear tickets, recibos y estados de cuenta en el teléfono (D-029).
+    implementation(libs.mlkit.document.scanner)
+    implementation(libs.mlkit.text.recognition)
+    implementation(libs.mlkit.barcode.scanning)
 
     // Pruebas de la interfaz en el teléfono (accesibilidad). ui-test-manifest declara la
     // Activity vacía donde corre la prueba; solo va en el APK de pruebas, nunca en debug ni release.

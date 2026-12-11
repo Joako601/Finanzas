@@ -33,6 +33,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -94,6 +95,8 @@ import io.github.joako601.finanzas.core.voz.BotonMicrofono
 import io.github.joako601.finanzas.core.voz.EstadoDictado
 import io.github.joako601.finanzas.core.voz.rememberDictadoLocal
 import io.github.joako601.finanzas.nube.componentes.BotonPrincipal
+import io.github.joako601.finanzas.ui.escaneo.Lectura
+import io.github.joako601.finanzas.ui.escaneo.rememberEscaner
 import io.github.joako601.finanzas.ui.componentes.CalendarioSemana
 import io.github.joako601.finanzas.ui.componentes.enPantalla
 import io.github.joako601.finanzas.ui.componentes.iconoDeCategoria
@@ -127,6 +130,8 @@ class AccionesCaptura(
     val dictar: ((String) -> Boolean)? = null,
     /** Solo al editar: abre una captura nueva igual, fechada hoy. */
     val repetirHoy: (() -> Unit)? = null,
+    /** Llena la hoja con lo leído de un ticket o comprobante. Sin él no hay cámara. */
+    val escanear: ((Lectura) -> Unit)? = null,
 )
 
 /**
@@ -152,6 +157,11 @@ fun HojaCaptura(
     val foco = remember { FocusRequester() }
     val sinAnimaciones = rememberAnimacionesDesactivadas()
     val dictado = rememberDictadoLocal { acciones.dictar?.invoke(it) ?: false }
+    var falloEscaneo by remember { mutableStateOf(false) }
+    val escaner = rememberEscaner(
+        onLeido = { falloEscaneo = false; acciones.escanear?.invoke(it) },
+        onFallo = { falloEscaneo = true },
+    )
 
     ModalBottomSheet(
         onDismissRequest = acciones.cerrar,
@@ -217,6 +227,9 @@ fun HojaCaptura(
                     LineaMsiCetes(captura, tasaReferencia)
                 }
 
+                if (falloEscaneo) {
+                    Text(stringResource(R.string.escaneo_fallo), color = MaterialTheme.colorScheme.error)
+                }
                 ErrorAlGuardar(captura.errorAlGuardar)
             }
 
@@ -232,6 +245,11 @@ fun HojaCaptura(
                 acciones.repetirHoy?.let { repetir ->
                     TextButton(onClick = repetir, enabled = !captura.guardando, modifier = Modifier.padding(end = 8.dp)) {
                         Text(stringResource(R.string.repetir_hoy))
+                    }
+                }
+                if (acciones.escanear != null) {
+                    IconButton(onClick = escaner, enabled = !captura.guardando, modifier = Modifier.padding(end = 8.dp)) {
+                        Icon(painterResource(R.drawable.ic_camara), contentDescription = stringResource(R.string.captura_escanear))
                     }
                 }
                 val monto = montoDeCaptura(captura.montoTexto)

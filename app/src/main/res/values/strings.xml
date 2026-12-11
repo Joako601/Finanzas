@@ -703,6 +703,8 @@
 
     <!-- Registrar hablando -->
     <string name="captura_dictar">Registrar hablando</string>
+    <string name="captura_escanear">Escanear ticket o comprobante</string>
+    <string name="escaneo_fallo">No se pudo leer la foto. Intenta de nuevo.</string>
     <string name="registrar_por_voz">Registrar por voz</string>
     <string name="captura_dictar_ejemplo">Prueba: "gasté 150 en comida" o "120 de uber con la tarjeta". Revisa y toca Guardar.</string>
     <string name="categorias_palabras_titulo">Palabras para registrar hablando</string>

@@ -930,6 +930,31 @@ cuenta mostraban los montos con el ojo cerrado.
 ve el color de error de un monto negativo y el signo "−" del patrimonio neto, igual que en
 Inicio desde la 1.0.
 
+## D-029 Escanear tickets, recibos y estados de cuenta en el teléfono
+
+**Fecha:** 2026-12-08
+
+**Contexto:** capturar a mano un ticket, un recibo de luz o el estado de cuenta de la tarjeta
+es lo más lento de llevar las cuentas. Los formularios ya se llenan desde código (avisos del
+banco, dictado), así que solo falta leer la foto.
+
+**Decisión:**
+- ML Kit de Google, en sus versiones que baja Play Services (no van en el APK): escáner de
+  documentos (recorta y endereza; no pide permiso de cámara), lectura de texto y lectura del
+  QR de las facturas CFDI. Todo corre en el teléfono: la foto y el texto no salen de él.
+- Solo en `:app`: la guardia de dependencias prohíbe Play Services en `:core:*`. El dominio
+  recibe renglones de texto con su posición y no sabe de ML Kit.
+- Primero se juntan textos reales de tickets en el S24 y después se escriben las pruebas del
+  lector con ellos (como en D-027), para no calibrar contra formatos inventados.
+- La foto del ticket se guarda en `filesDir/tickets/{id}.jpg`, reducida. No hay columna nueva:
+  que exista el archivo es lo que dice que hay foto. No entra al respaldo y se borra al
+  restaurar uno, porque los ids del respaldo pueden ser de movimientos distintos.
+
+**Consecuencias:** ML Kit manda a Google datos de uso (modelo del teléfono, versión de la app,
+tiempos de lectura), no imágenes ni texto. Hay que declararlo en "Seguridad de los datos" de
+Play. Si Play Services no está o el modelo aún se descarga, el escaneo avisa que no pudo leer y
+la captura a mano sigue igual.
+
 ## Dependencias y su razón
 
 | Dependencia | Para qué | Alternativa descartada |
@@ -954,4 +979,5 @@ Inicio desde la 1.0.
 | Coil 3.6.3 con OkHttp (solo `:feature:nube`) | Imágenes del catálogo y foto de la cuenta: caché en memoria y disco, ajuste al tamaño en pantalla y cancelación al salir | La descarga propia con `HttpURLConnection` y `BitmapFactory`, que decodificaba la imagen completa y no guardaba nada en disco |
 | androidx.biometric 1.1.0 (`:app`) | Bloqueo con huella o PIN en una hoja del sistema encima del splash (D-028). Ya llegaba como transitiva de credentials-play-services-auth | `KeyguardManager.createConfirmDeviceCredentialIntent`: abre otra Activity que tapa el splash y está obsoleta |
 | lottie-compose 6.7.1 (`:app` y `:feature:nube`) | Animaciones vectoriales geométricas 100% locales desde `res/raw/` (éxito, error, carga y estados vacíos) respetando movimiento reducido, sin pedir permiso `INTERNET` ni arrastrar librerías de red (verificado en `privadaRelease`) | Animaciones dibujadas a mano en `Canvas` para cada estado: más código de mantenimiento para secuencias con Trim Paths y curvas cubic-bezier |
+| play-services-mlkit-document-scanner 16.0.0, play-services-mlkit-text-recognition 19.0.2 y play-services-mlkit-barcode-scanning 18.3.1 (`:app`) | Escanear tickets, recibos, estados de cuenta y el QR de las facturas, todo en el teléfono (D-029). Los modelos los baja Play Services, así que el APK casi no crece | CameraX con recorte propio: mucha más interfaz y pide permiso de cámara. Mandar la foto a un modelo en la nube: cuesta por lectura y el ticket sale del teléfono |
 | material-icons | **No se usa**: el único ícono se copió como vector XML | — |
