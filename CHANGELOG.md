@@ -21,6 +21,17 @@ las versiones siguen [Versionado Semántico 2.0.0](https://semver.org/lang/es/).
   cuenta, pago fijo o tarjeta que se guarda. En pagos fijos, "Quincena", "Renta", "CFE" e
   "Internet" abren la hoja ya con nombre y frecuencia.
 
+### Documentación
+
+- Arquitectura reescrita para el código actual: contexto, módulos, capas, flujos de captura
+  (aviso del banco, dictado, escaneo), Mercado, respaldo y desbloqueo, esquema v9 y pruebas,
+  todo en diagramas Mermaid.
+- Nuevos: índice de la documentación, privacidad y modelo de amenazas, glosario, un README por
+  módulo, índice de decisiones con su estado, logo y banner en SVG, y capturas en claro y
+  oscuro con datos inventados.
+- `./gradlew check` corre `verificarDocs`: falla con enlaces o anclas rotos, decisiones que
+  no existen o una versión de esquema que no cuadra con la base.
+
 ### Cambiado
 
 - El modo discreto oculta los montos en todas las pestañas, con el ojo también en Análisis y

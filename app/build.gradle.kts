@@ -190,3 +190,7 @@ androidComponents {
 }
 
 apply(from = rootProject.file("gradle/guardia-codigo.gradle.kts"))
+
+// Enlaces y números de la documentación contra el código (docs/README.md). Vive en :app
+// porque es el único módulo que ve todo el repositorio en su `check`.
+apply(from = rootProject.file("gradle/guardia-docs.gradle.kts"))

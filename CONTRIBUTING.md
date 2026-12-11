@@ -30,6 +30,20 @@ Si tu cambio toca la base de datos, también estas, en un dispositivo:
 ./gradlew :app:connectedPruebasAndroidTest
 ```
 
+### Problemas comunes
+
+| Síntoma | Causa y solución |
+|---|---|
+| `Dependency verification failed` | Cambió una dependencia y su hash no está en `gradle/verification-metadata.xml`. Corre `./gradlew --write-verification-metadata sha256 help` y revisa el diff antes de subirlo (D-010). |
+| Falla `verificarPermisos<Variante>` | Una librería agregó un permiso. El reporte de fusión `app/build/outputs/logs/manifest-merger-*-report.txt` dice cuál; quítalo con `tools:node="remove"` o justifícalo en `docs/decisiones.md`. |
+| Falla `verificarDependencias` | Una dependencia quedó en el módulo equivocado (por ejemplo, red en `:core:*`). El detalle está en `build/reportes/dependencias/verificarDependencias.txt` del módulo. |
+| Falla `verificarCodigo` | Una clase o función pasó el límite, o hay un import sin uso. Parte la clase en lugar de subir el límite ([reglas-de-codigo.md](docs/reglas-de-codigo.md)). |
+| Falla `verificarDocs` | Un enlace o ancla rota, una D-xxx que no existe o un "esquema vN" viejo. La lista está en `app/build/reportes/docs/verificarDocs.txt` ([docs/README.md](docs/README.md#cómo-se-mantiene-al-día)). |
+| Una advertencia del compilador rompe el build | En producción las advertencias son errores. Corrige la causa o usa `@Suppress` con el motivo. |
+| Room pide un esquema que no existe | Subiste `version` sin agregar el JSON que exporta Room en `core/data/schemas/`. Compila y súbelo con el cambio. |
+| El inicio de sesión no hace nada | Falta `firebase.properties`. Para Google, además, el SHA-1 del certificado con que firmas debe estar registrado en Firebase. |
+| No aparece el micrófono | El teléfono no tiene reconocimiento de voz sin red para español. Revisa con `adb logcat -s Dictado`. |
+
 ## Reglas del proyecto
 
 Estas reglas existen para no perder los datos de nadie y no romper la privacidad:
@@ -50,6 +64,11 @@ Estas reglas existen para no perder los datos de nadie y no romper la privacidad
 - **Decisiones.** Una decisión de arquitectura nueva se anota como `D-0xx` en
   `docs/decisiones.md`, con fecha, contexto, decisión y consecuencias.
 - **Textos.** Todo texto visible va en `strings.xml`, en español de México.
+- **Documentación en el mismo cambio.** Si cambia un flujo, una tabla, un permiso o lo que
+  viaja por la red, actualiza [la arquitectura](docs/arquitectura.md),
+  [la privacidad](docs/privacidad.md) o el README del módulo en el mismo *pull request*. Los
+  diagramas van en Mermaid. `./gradlew check` corre `verificarDocs`, que falla con enlaces
+  rotos o números que ya no cuadran con el código ([docs/README.md](docs/README.md)).
 
 ## Estilo de código
 

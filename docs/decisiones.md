@@ -4,6 +4,42 @@ Notas cortas, escritas al momento de decidir. Cada una dice qué se decidió, po
 qué se descartó y cómo se verifica. Si una decisión cambia, se agrega una nota nueva
 que la reemplaza; no se borra la anterior.
 
+## Índice
+
+| # | Decisión | Fecha | Estado |
+|---|---|---|---|
+| [D-001](#d-001-construir-por-iteraciones-en-lugar-de-cerrar-las-siete-decisiones-primero) | Construir por iteraciones en lugar de cerrar las siete decisiones primero | 2026-11-16 | Vigente |
+| [D-002](#d-002-partida-doble) | Partida doble | 2026-11-16 | Vigente |
+| [D-003](#d-003-dinero-como-long-de-centavos-en-una-value-class) | Dinero como `Long` de centavos en una `value class` | 2026-11-16 | Vigente |
+| [D-004](#d-004-el-dominio-tiene-dos-objetivos-jvm-y-js-para-que-la-regla-de-pureza-sea-real) | El dominio tiene dos objetivos (JVM y JS) para que la regla de pureza sea real | 2026-11-16 | Vigente |
+| [D-005](#d-005-sin-permiso-internet-con-guardia-en-el-build) | Sin permiso `INTERNET`, con guardia en el build | 2026-11-16 | Reemplazada en parte por [D-026](#d-026-una-sola-distribución-la-nube) |
+| [D-006](#d-006-base-excluida-del-respaldo-en-la-nube-y-de-la-transferencia-entre-teléfonos) | Base excluida del respaldo en la nube Y de la transferencia entre teléfonos | 2026-11-16 | Vigente |
+| [D-007](#d-007-inyección-de-dependencias-manual-koin-pospuesto) | Inyección de dependencias manual (Koin pospuesto) | 2026-11-16 | Vigente |
+| [D-008](#d-008-sin-navigation-compose-por-ahora) | Sin Navigation Compose por ahora | 2026-11-16 | Vigente |
+| [D-009](#d-009-compilesdk-37-targetsdk-36-37-desde-el-paso-7) | compileSdk 37, targetSdk 36 (37 desde el paso 7) | 2026-11-16 | Vigente |
+| [D-010](#d-010-verificación-de-dependencias-con-sha-256) | Verificación de dependencias con SHA-256 | 2026-11-16 | Vigente |
+| [D-011](#d-011-el-usuario-captura-los-datos-de-su-estado-de-cuenta-la-app-no-los-calcula) | El usuario captura los datos de su estado de cuenta; la app no los calcula | 2026-11-18 | Vigente |
+| [D-012](#d-012-actualizar-sin-perder-datos-migraciones-obligatorias-desde-la-versión-1) | Actualizar sin perder datos: migraciones obligatorias desde la versión 1 | 2026-11-18 | Vigente |
+| [D-013](#d-013-módulo-de-tarjetas-modelo-y-supuestos-explícitos) | Módulo de tarjetas: modelo y supuestos explícitos | 2026-11-18 | Vigente |
+| [D-014](#d-014-identidad-visual-propia-en-lugar-del-color-dinámico) | Identidad visual propia en lugar del color dinámico | 2026-11-19 | Vigente |
+| [D-015](#d-015-recordatorios-con-alarmmanager-inexacto-y-plan-recalculado) | Recordatorios con AlarmManager inexacto y plan recalculado | 2026-11-19 | Vigente |
+| [D-016](#d-016-pagos-e-ingresos-fijos-como-plantillas-que-se-registran-con-un-toque) | Pagos e ingresos fijos como plantillas que se registran con un toque | 2026-11-19 | Vigente |
+| [D-017](#d-017-disponible-real-el-saldo-proyectado-más-bajo-de-los-próximos-30-días) | Disponible real: el saldo proyectado más bajo de los próximos 30 días | 2026-11-19 | Vigente |
+| [D-018](#d-018-respaldo-cifrado-con-contraseña-propia-y-exportación-a-csv) | Respaldo cifrado con contraseña propia y exportación a CSV | 2026-11-19 | Vigente |
+| [D-019](#d-019-editar-movimientos-y-transferir-entre-cuentas-propias) | Editar movimientos y transferir entre cuentas propias | 2026-11-19 | Vigente |
+| [D-020](#d-020-distribución-nube-opcional-y-aislada-de-la-app-privada) | Distribución nube opcional y aislada de la app privada | 2026-11-21 | Reemplazada en parte por [D-026](#d-026-una-sola-distribución-la-nube) |
+| [D-021](#d-021-navegación-interna-de-featurenube-con-estado-propio-en-lugar-de-navigation-compose) | Navegación interna de `:feature:nube` con estado propio en lugar de Navigation Compose | 2026-11-21 | Vigente |
+| [D-022](#d-022-kren-10-compras-a-meses-sin-intereses-y-cierre-de-la-versión) | Kren 1.0: compras a meses sin intereses y cierre de la versión | 2026-11-25 | Vigente |
+| [D-023](#d-023-base-v7-una-sola-migración-para-análisis-tarjetas-pagos-fijos-y-metas) | Base v7: una sola migración para Análisis, tarjetas, pagos fijos y Metas | 2026-11-25 | Vigente |
+| [D-024](#d-024-tanda-3-metas-ahorro-y-perfil-sin-cambio-de-esquema) | Tanda 3: Metas, ahorro y Perfil sin cambio de esquema | 2026-11-26 | Vigente |
+| [D-025](#d-025-pestaña-mercado-datos-públicos-en-caché-y-cálculos-locales) | Pestaña Mercado: datos públicos en caché y cálculos locales | 2026-11-26 | Vigente |
+| [D-026](#d-026-una-sola-distribución-la-nube) | Una sola distribución: la nube | 2026-11-30 | Vigente |
+| [D-027](#d-027-captura-automática-desde-los-avisos-del-banco) | Captura automática desde los avisos del banco | 2026-12-02 | Vigente |
+| [D-028](#d-028-desbloqueo-con-biometricprompt-y-modo-discreto-en-toda-la-app) | Desbloqueo con BiometricPrompt y modo discreto en toda la app | 2026-12-02 | Vigente |
+| [D-029](#d-029-escanear-tickets-recibos-y-estados-de-cuenta-en-el-teléfono) | Escanear tickets, recibos y estados de cuenta en el teléfono | 2026-12-08 | Vigente |
+
+Al final están las [dependencias y su razón](#dependencias-y-su-razón).
+
 ---
 
 ## D-001 Construir por iteraciones en lugar de cerrar las siete decisiones primero

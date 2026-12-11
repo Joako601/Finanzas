@@ -1,6 +1,7 @@
 # Hoja de ruta
 
-Estado al 2026-11-26: **Kren 1.0.0 publicada** (`versionCode` 12, base v7). Ver
+Estado al 2026-12-11: **Kren 1.0.0 publicada** (`versionCode` 12, base v7); en desarrollo la base va
+en v9 con la captura desde avisos del banco y la CLABE de las cuentas. Ver
 [CHANGELOG.md](../CHANGELOG.md). Se actualiza al cerrar cada módulo. El detalle de cada decisión
 está en `decisiones.md` y la evidencia en `verificacion.md`.
 

@@ -18,5 +18,6 @@
 - [ ] Textos visibles en `strings.xml`
 - [ ] Dependencia nueva: hash en `verification-metadata.xml` y razón en `docs/decisiones.md`
 - [ ] Decisión de arquitectura anotada como `D-0xx`, si aplica
+- [ ] Documentación al día si cambia un flujo, una tabla, un permiso o un envío de red (`docs/arquitectura.md`, `docs/privacidad.md`, README del módulo)
 - [ ] Entrada en `CHANGELOG.md` bajo `[Sin publicar]`, si el usuario lo nota
 - [ ] Capturas en claro y oscuro, si cambia la UI (sin datos reales)

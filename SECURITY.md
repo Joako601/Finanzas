@@ -50,4 +50,5 @@ No entra:
 Las decisiones de seguridad están documentadas en [docs/decisiones.md](docs/decisiones.md):
 red solo en `:feature:nube`, que no puede leer la base (D-020, D-026), base excluida del
 respaldo de Android (D-006), dependencias verificadas por SHA-256 (D-010) y respaldo cifrado
-con contraseña (D-018).
+con contraseña (D-018). El inventario de datos, lo que sale del teléfono y el modelo de
+amenazas están en [docs/privacidad.md](docs/privacidad.md).
