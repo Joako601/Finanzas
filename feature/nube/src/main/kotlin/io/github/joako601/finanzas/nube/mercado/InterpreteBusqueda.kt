@@ -1,6 +1,8 @@
 package io.github.joako601.finanzas.nube.mercado
 
 import io.github.joako601.finanzas.nube.catalogo.ProductoFinanciero
+import java.text.Normalizer
+import java.util.Locale
 
 /** Lo que el Catálogo filtra; lo llena el buscador, los chips o una frase dictada. */
 data class FiltrosCatalogo(
@@ -71,3 +73,14 @@ private val RELLENO = setOf(
     "de", "del", "con", "en", "la", "las", "el", "los", "y", "un", "una", "unos", "unas", "que", "sean",
     "busca", "buscar", "muestrame", "ensename", "quiero", "dame", "ver", "por", "favor", "para", "mi", "me",
 )
+
+/** Sin distinguir mayúsculas ni acentos: "credito" encuentra "Crédito". */
+internal fun coincideBusqueda(nombre: String, busqueda: String): Boolean {
+    val buscado = sinAcentos(busqueda.trim())
+    return buscado.isEmpty() || sinAcentos(nombre).contains(buscado)
+}
+
+internal fun sinAcentos(texto: String): String =
+    Normalizer.normalize(texto, Normalizer.Form.NFD).replace(MARCAS_DIACRITICAS, "").lowercase(Locale.ROOT)
+
+private val MARCAS_DIACRITICAS = Regex("\\p{Mn}+")

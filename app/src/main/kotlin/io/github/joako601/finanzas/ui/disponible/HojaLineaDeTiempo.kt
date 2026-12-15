@@ -1,7 +1,10 @@
 package io.github.joako601.finanzas.ui.disponible
 
+import kotlinx.datetime.LocalDate
+import io.github.joako601.finanzas.ui.componentes.TextoDiscreto
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -24,12 +27,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.joako601.finanzas.ui.componentes.enPantalla
-import io.github.joako601.finanzas.ui.componentes.fundidoAlOcultar
 import io.github.joako601.finanzas.R
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
 import io.github.joako601.finanzas.core.domain.disponible.EventoFuturo
@@ -50,25 +55,51 @@ import kotlinx.coroutines.launch
  * El disponible real con su cuenta a la vista: cuánto hay en cuentas, cuánto se aparta
  * para pagos, qué día llega el saldo más bajo y, si algún día no alcanzaría, el aviso.
  * TalkBack lo lee como un solo bloque.
+ *
+ * [previsto]: mientras se arrastra el [Horizonte], la cifra es el saldo de ese día y la etiqueta lo dice.
+ *
+ * [onDobleToque]: atajo del ojo en Inicio. Solo gesto: TalkBack ya tiene el botón del ojo
+ * y un clic accesible aquí haría que leer la cifra la ocultara.
  */
 @Composable
 fun ResumenDisponible(
     linea: LineaDeTiempo,
     desgloseMetas: DesgloseDisponibleMetas? = null,
+    onDobleToque: (() -> Unit)? = null,
+    cifra: Modifier = Modifier,
+    previsto: Pair<LocalDate, Dinero>? = null,
 ) {
+    val haptica = LocalHapticFeedback.current
     Column(
-        modifier = Modifier.semantics(mergeDescendants = true) {},
+        modifier = Modifier
+            .semantics(mergeDescendants = true) {}
+            .then(
+                if (onDobleToque == null) {
+                    Modifier
+                } else {
+                    Modifier.pointerInput(onDobleToque) {
+                        detectTapGestures(onDoubleTap = {
+                            haptica.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onDobleToque()
+                        })
+                    }
+                },
+            ),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
+        val cantidad = previsto?.second ?: linea.disponible
         Text(
-            stringResource(R.string.disponible_real),
+            previsto?.let { stringResource(R.string.saldo_previsto, it.first.formatoDiaCorto(linea.hoy)) } ?: stringResource(R.string.disponible_real),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         TextoMontoAnimado(
-            monto = linea.disponible,
+            monto = cantidad,
             style = MaterialTheme.typography.headlineLarge,
-            color = if (linea.disponible.esNegativo) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+            modifier = cifra,
+            // Sigue al dedo: rueda mucho más rápido que un cambio real.
+            rigidez = if (previsto != null) 620f else null,
+            color = if (cantidad.esNegativo) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
         )
         val secundario = MaterialTheme.colorScheme.onSurfaceVariant
         val bajo = linea.puntoMasBajo
@@ -76,7 +107,7 @@ fun ResumenDisponible(
         when {
             // En negativo, el aviso de faltante lo dice todo; la cuenta de lo apartado confundiría.
             faltante != null -> {
-                Text(
+                TextoDiscreto(
                     when {
                         faltante.fecha != linea.hoy ->
                             stringResource(R.string.faltante, faltante.fecha.formatoDiaCorto(linea.hoy), faltante.falta.enPantalla())
@@ -86,24 +117,21 @@ fun ResumenDisponible(
                     },
                     style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
                     color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.fundidoAlOcultar(),
                 )
                 // Si más adelante falta más, se dice cuándo: así cuadra con la cifra de arriba.
                 linea.faltanteMayor?.let { mayor ->
-                    Text(
+                    TextoDiscreto(
                         stringResource(R.string.faltante_mayor, mayor.fecha.formatoDiaCorto(linea.hoy), mayor.falta.enPantalla()),
                         style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                         color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.fundidoAlOcultar(),
                     )
                 }
             }
             bajo != null -> {
-                Text(
+                TextoDiscreto(
                     stringResource(R.string.en_cuentas_para_pagos, linea.enCuentas.enPantalla(), linea.comprometido.enPantalla()),
                     style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                     color = secundario,
-                    modifier = Modifier.fundidoAlOcultar(),
                 )
                 Text(
                     stringResource(R.string.saldo_mas_bajo, (linea.diaMasBajo ?: bajo.fecha).formatoDiaCorto(linea.hoy)),
@@ -138,11 +166,10 @@ fun ResumenDisponible(
                     color = secundario,
                     modifier = Modifier.padding(end = 8.dp),
                 )
-                Text(
+                TextoDiscreto(
                     text = desgloseMetas.apartadoEnMetas.enPantalla(),
                     style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                     color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.fundidoAlOcultar(),
                 )
             }
             when {
@@ -173,21 +200,19 @@ fun ResumenDisponible(
                             color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.padding(end = 8.dp),
                         )
-                        Text(
+                        TextoDiscreto(
                             text = Dinero.CERO.enPantalla(),
                             style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                             color = TemaFinanzas.colores.aviso,
-                            modifier = Modifier.fundidoAlOcultar(),
                         )
                     }
-                    Text(
+                    TextoDiscreto(
                         text = stringResource(
                             R.string.disponible_apartados_exceden,
                             desgloseMetas.excesoApartados.enPantalla(),
                         ),
                         style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                         color = TemaFinanzas.colores.aviso,
-                        modifier = Modifier.fundidoAlOcultar(),
                     )
                 }
                 else -> {
@@ -203,11 +228,10 @@ fun ResumenDisponible(
                             color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.padding(end = 8.dp),
                         )
-                        Text(
+                        TextoDiscreto(
                             text = desgloseMetas.disponibleLibre.enPantalla(),
                             style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                             color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.fundidoAlOcultar(),
                         )
                     }
                 }
@@ -308,11 +332,10 @@ fun HojaLineaDeTiempo(estado: EstadoLineaDeTiempo, acciones: AccionesLineaDeTiem
                                     color = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.padding(end = 12.dp),
                                 )
-                                Text(
+                                TextoDiscreto(
                                     text = meta.apartado.enPantalla(),
                                     style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                                     color = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.fundidoAlOcultar(),
                                 )
                             }
                         }
@@ -436,7 +459,7 @@ private fun FilaEvento(
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         leadingContent = { IconoEnCirculo(icono(evento, estado)) },
         headlineContent = { Text(titulo, style = MaterialTheme.typography.titleSmall) },
-        supportingContent = { Text(detalle, color = colorDetalle) },
+        supportingContent = { TextoDiscreto(detalle, color = colorDetalle) },
         trailingContent = { Monto(evento) },
     )
 }
@@ -455,7 +478,7 @@ private fun Monto(evento: EventoFuturo) {
         TipoEvento.PAGO_TARJETA -> "" to MaterialTheme.colorScheme.onSurfaceVariant
         TipoEvento.CORTE -> return
     }
-    Text(signo + evento.monto.enPantalla(), color = color, style = MaterialTheme.typography.titleMedium, modifier = Modifier.fundidoAlOcultar())
+    TextoDiscreto(signo + evento.monto.enPantalla(), color = color, style = MaterialTheme.typography.titleMedium)
 }
 
 @DrawableRes

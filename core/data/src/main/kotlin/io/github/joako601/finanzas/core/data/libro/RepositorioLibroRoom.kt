@@ -68,6 +68,10 @@ internal class RepositorioLibroRoom(
         dao.actualizarIcono(id.valor, icono)
     }
 
+    override suspend fun actualizarDatosBanco(id: CuentaId, clabe: String?, terminacion: String?) {
+        dao.actualizarDatosBanco(id.valor, clabe, terminacion)
+    }
+
     override suspend fun cuentaDeSaldosIniciales(): Cuenta =
         checkNotNull(dao.primeraDeTipo(TipoCuenta.CAPITAL.name)) {
             "Falta la cuenta de capital del catálogo inicial"

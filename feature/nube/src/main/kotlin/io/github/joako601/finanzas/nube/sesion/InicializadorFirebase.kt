@@ -9,8 +9,8 @@ import io.github.joako601.finanzas.nube.BuildConfig
 /**
  * Inicializa Firebase a mano con [FirebaseOptions] leídas de `firebase.properties` (D-020).
  *
- * Por qué manual y no con `google-services.json`: así la distribución privada nunca toca el
- * plugin de Google Services, ningún archivo de credenciales entra a git, y si falta
+ * Por qué manual y no con `google-services.json`: no hace falta el plugin de Google
+ * Services, ningún archivo de credenciales entra a git, y si falta
  * `firebase.properties` la app compila y muestra un aviso claro en lugar de cerrarse.
  *
  * Referencia oficial: https://firebase.google.com/docs/projects/multiprojects#configure_multiple_projects

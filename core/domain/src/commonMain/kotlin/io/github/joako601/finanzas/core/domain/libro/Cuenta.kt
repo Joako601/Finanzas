@@ -45,13 +45,31 @@ public data class Cuenta(
     val archivada: Boolean = false,
     /** Clave de un ícono local elegido para una categoría propia; `null` = se deduce del nombre (v7). */
     val icono: String? = null,
+    /** CLABE de 18 dígitos, opcional; solo para tenerla a la mano. */
+    val clabe: String? = null,
+    /** Últimos 4 dígitos de la tarjeta, opcional. El número completo nunca se guarda. */
+    val terminacion: String? = null,
 ) {
     init {
         require(nombre.isNotBlank()) { "La cuenta necesita nombre" }
         require(nombre.length <= LARGO_MAXIMO_NOMBRE) { "Nombre de cuenta demasiado largo" }
+        require(clabe == null || clabeValida(clabe)) { "CLABE inválida" }
+        require(terminacion == null || terminacionValida(terminacion)) { "La terminación son 4 dígitos" }
     }
 
     public companion object {
         public const val LARGO_MAXIMO_NOMBRE: Int = 60
     }
 }
+
+/** 18 dígitos y el dígito de control de Banxico: pesos 3, 7, 1 sobre los primeros 17. */
+public fun clabeValida(texto: String): Boolean {
+    if (texto.length != 18 || !texto.all { it in '0'..'9' }) return false
+    val suma = (0 until 17).sumOf { i -> (texto[i] - '0') * PESOS_CLABE[i % 3] % 10 }
+    return (10 - suma % 10) % 10 == texto[17] - '0'
+}
+
+/** Los últimos 4 dígitos de una tarjeta. */
+public fun terminacionValida(texto: String): Boolean = texto.length == 4 && texto.all { it in '0'..'9' }
+
+private val PESOS_CLABE = intArrayOf(3, 7, 1)

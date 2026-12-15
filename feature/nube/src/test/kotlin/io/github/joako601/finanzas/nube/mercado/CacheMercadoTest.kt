@@ -61,6 +61,17 @@ class CacheMercadoTest {
     }
 
     @Test
+    fun lee_la_cache_escrita_antes_con_decimales_como_texto() {
+        // Formato de la versión con JSON hecho a mano: tasas y valores entre comillas.
+        val viejo = """{"version":1,"uid":"u1","recibidoEn":5,"cotizaciones":[{"monedaBase":"USD",""" +
+            """"monedaDestino":"MXN","fecha":"2026-11-20","tasa":"18.123456789","fuente":"Banxico","desdeCache":false}],""" +
+            """"indicadores":[],"productos":[],"diasInhabiles":["2026-12-25"]}"""
+        val datos = datosMercadoDesdeJson(viejo)!!
+        assertEquals(BigDecimal("18.123456789"), datos.cotizaciones.single().tasa)
+        assertEquals(listOf("2026-12-25"), datos.diasInhabiles)
+    }
+
+    @Test
     fun borrar_deja_vacio() {
         cache().guardar(datosDePrueba())
         cache().borrar()

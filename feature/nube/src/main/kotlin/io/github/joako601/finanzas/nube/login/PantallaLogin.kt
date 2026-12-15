@@ -1,5 +1,6 @@
 package io.github.joako601.finanzas.nube.login
 
+import io.github.joako601.finanzas.nube.componentes.cambioVertical
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -12,9 +13,6 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -39,13 +37,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -117,10 +112,11 @@ import io.github.joako601.finanzas.nube.EntradaNube
 import io.github.joako601.finanzas.nube.R
 import io.github.joako601.finanzas.nube.componentes.AnimacionLottie
 import io.github.joako601.finanzas.nube.componentes.BannerAvisoNube
+import io.github.joako601.finanzas.nube.componentes.BotonPrincipal
 import io.github.joako601.finanzas.nube.componentes.ColoresSemanticosNube
 import io.github.joako601.finanzas.nube.componentes.IconoVisibilidad
 import io.github.joako601.finanzas.nube.componentes.TransformacionContrasena
-import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadasNube
+import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadas
 import io.github.joako601.finanzas.nube.componentes.toqueTactil
 import io.github.joako601.finanzas.nube.sesion.RepositorioSesion
 import kotlinx.coroutines.delay
@@ -151,7 +147,8 @@ fun PantallaLogin(
     val estado by viewModel.estado.collectAsStateWithLifecycle()
 
     // Atrás del sistema: en la contraseña regresa al correo; en el correo sale y limpia todo.
-    BackHandler {
+    // En la entrada de la app, desde el correo lo atiende el sistema (cierra con Atrás predictivo).
+    BackHandler(enabled = entrada == null || estado.paso == PasoLogin.Contrasena) {
         if (estado.paso == PasoLogin.Contrasena) {
             viewModel.cambiarCorreo()
         } else {
@@ -353,22 +350,12 @@ fun PantallaLogin(
                     BannerExitoGlobal(mensaje = stringResource(R.string.login_exito_banner))
                 }
 
-                val sinAnimaciones = rememberAnimacionesDesactivadasNube()
+                val sinAnimaciones = rememberAnimacionesDesactivadas()
                 val desplazamientoPx = with(LocalDensity.current) { 24.dp.roundToPx() }
                 SharedTransitionLayout(entra) {
                 AnimatedContent(
                     targetState = estado.paso,
-                    transitionSpec = {
-                        if (sinAnimaciones) {
-                            fadeIn(tween(120)) togetherWith fadeOut(tween(120))
-                        } else {
-                            // Seda iOS: entra en 300 ms y sale en 220 ms; al regresar, al revés.
-                            val haciaAdelante = targetState == PasoLogin.Contrasena
-                            val signo = if (haciaAdelante) 1 else -1
-                            (slideInHorizontally(tween(300)) { signo * desplazamientoPx } + fadeIn(tween(300))) togetherWith
-                                (slideOutHorizontally(tween(220)) { -signo * desplazamientoPx } + fadeOut(tween(220)))
-                        }
-                    },
+                    transitionSpec = { cambioVertical(adelante = targetState == PasoLogin.Contrasena, desplazamientoPx) },
                     label = "pasoLogin",
                 ) { paso ->
                     // El campo de correo y la caja del paso 2 son el mismo dato: se transforma uno
@@ -389,6 +376,7 @@ fun PantallaLogin(
                             onSinFoco = viewModel::onSinFoco,
                             onContinuar = viewModel::continuar,
                             onGoogle = continuarConGoogle,
+                            onGitHub = { (contexto as? android.app.Activity)?.let(viewModel::iniciarSesionConGitHub) },
                             onIrARegistro = onIrARegistro,
                             onUsarSinCuenta = entrada?.onUsarSinCuenta,
                             modificadorCorreo = correoCompartido,
@@ -430,6 +418,7 @@ private fun PasoCorreo(
     onSinFoco: () -> Unit,
     onContinuar: () -> Unit,
     onGoogle: () -> Unit,
+    onGitHub: () -> Unit,
     onIrARegistro: () -> Unit,
     onUsarSinCuenta: (() -> Unit)?,
     modificadorCorreo: Modifier,
@@ -465,9 +454,8 @@ private fun PasoCorreo(
                 .onFocusChanged { if (it.isFocused) onFoco() else onSinFoco() },
         )
 
-        BotonLoginPrincipal(
+        BotonPrincipal(
             texto = stringResource(R.string.login_continuar),
-            cargando = false,
             habilitado = interactivo,
             onClick = {
                 focusManager.clearFocus()
@@ -501,6 +489,19 @@ private fun PasoCorreo(
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(stringResource(R.string.login_continuar_google), style = MaterialTheme.typography.labelLarge)
+            }
+            OutlinedButton(
+                onClick = onGitHub,
+                enabled = interactivo,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                shape = MaterialTheme.shapes.small,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                ),
+            ) {
+                Text(stringResource(R.string.login_continuar_github), style = MaterialTheme.typography.labelLarge)
             }
         }
 
@@ -628,8 +629,8 @@ private fun PasoContrasena(
                 .onFocusChanged { if (it.isFocused) onFoco() else onSinFoco() },
         )
 
-        BotonLoginPrincipal(
-            texto = stringResource(R.string.login_boton_entrar),
+        BotonPrincipal(
+            texto = stringResource(if (estado.cargando) R.string.login_cargando else R.string.login_boton_entrar),
             cargando = estado.cargando,
             habilitado = interactivo,
             onClick = {
@@ -665,40 +666,6 @@ private fun InicialCuenta(correo: String) {
 
 private val CurvaSedaLogin = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
 
-/** Botón negro de ancho completo (52 dp, radio 14 dp) con su estado de carga. */
-@Composable
-private fun BotonLoginPrincipal(texto: String, cargando: Boolean, habilitado: Boolean, onClick: () -> Unit) {
-    val interaccion = remember { MutableInteractionSource() }
-    Button(
-        onClick = onClick,
-        enabled = habilitado,
-        interactionSource = interaccion,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 52.dp)
-            .toqueTactil(interaccion),
-        shape = MaterialTheme.shapes.small,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            disabledContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
-            disabledContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        ),
-    ) {
-        if (cargando) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(20.dp),
-                strokeWidth = 2.dp,
-                color = LocalContentColor.current,
-            )
-            Spacer(modifier = Modifier.width(10.dp))
-            Text(text = stringResource(R.string.login_cargando), style = MaterialTheme.typography.labelLarge)
-        } else {
-            Text(text = texto, style = MaterialTheme.typography.labelLarge)
-        }
-    }
-}
-
 /**
  * Relleno opaco del color del fondo: las líneas no se ven a través del campo, desaparecen
  * justo en su borde, como si el campo se las tragara.
@@ -715,7 +682,7 @@ private fun coloresCampoOpaco() = MaterialTheme.colorScheme.background.let {
 @Composable
 private fun Modifier.flotaAlEnfocar(): Modifier {
     var enfocado by remember { mutableStateOf(false) }
-    val sinAnimaciones = rememberAnimacionesDesactivadasNube()
+    val sinAnimaciones = rememberAnimacionesDesactivadas()
     val elevacion by animateDpAsState(
         targetValue = if (enfocado) 8.dp else 0.dp,
         animationSpec = if (sinAnimaciones) snap() else tween(if (enfocado) 300 else 220),

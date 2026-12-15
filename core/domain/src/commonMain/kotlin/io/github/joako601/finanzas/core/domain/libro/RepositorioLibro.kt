@@ -49,6 +49,9 @@ public interface RepositorioLibro {
     /** Ícono local de una categoría; `null` vuelve al que corresponde por nombre. */
     public suspend fun actualizarIcono(id: CuentaId, icono: String?)
 
+    /** Guarda la CLABE y la terminación de una cuenta de dinero; null = sin dato. */
+    public suspend fun actualizarDatosBanco(id: CuentaId, clabe: String?, terminacion: String?)
+
     /** La cuenta de capital contra la que se registran los saldos iniciales. */
     public suspend fun cuentaDeSaldosIniciales(): Cuenta
 

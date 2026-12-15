@@ -3,6 +3,8 @@ package io.github.joako601.finanzas
 import android.content.Context
 import android.util.Log
 import io.github.joako601.finanzas.core.data.Datos
+import io.github.joako601.finanzas.core.domain.aviso.RepositorioAvisos
+import io.github.joako601.finanzas.lectura.PreferenciasLectura
 import io.github.joako601.finanzas.core.data.respaldo.Respaldo
 import io.github.joako601.finanzas.core.domain.libro.Movimiento
 import io.github.joako601.finanzas.core.domain.libro.RepositorioLibro
@@ -19,6 +21,8 @@ import io.github.joako601.finanzas.mercado.AjustesInhabiles
 import io.github.joako601.finanzas.mercado.DatosPublicos
 import io.github.joako601.finanzas.recordatorios.Avisos
 import io.github.joako601.finanzas.recordatorios.Programador
+import io.github.joako601.finanzas.ui.movimientos.PreferenciaUltimaCuenta
+import io.github.joako601.finanzas.ui.movimientos.UltimaCuentaUsada
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -34,6 +38,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import android.app.NotificationManager
+import androidx.core.content.edit
+import io.github.joako601.finanzas.nube.mercado.AlertasLocales
+import java.io.File
+import kotlinx.coroutines.async
 
 /** Etiqueta de logcat: `adb logcat -s Finanzas`. */
 internal const val ETIQUETA_LOG = "Finanzas"
@@ -47,6 +56,7 @@ internal const val ETIQUETA_LOG = "Finanzas"
  * detecta en tiempo de ejecución). Se revisa cuando haya varios módulos de funciones (D-007).
  */
 class Contenedor(context: Context) {
+    private val app: Context = context.applicationContext
     private val datos: Datos = Datos.crear(context)
 
     private val manejadorErrores = CoroutineExceptionHandler { _, e -> Log.w(ETIQUETA_LOG, "Error en segundo plano", e) }
@@ -77,7 +87,7 @@ class Contenedor(context: Context) {
     val servicioTarjetas: ServicioTarjetas = ServicioTarjetas(repositorioLibro, repositorioTarjetas)
 
     val repositorioRecurrentes: RepositorioRecurrentes = datos.repositorioRecurrentes
-    val servicioRecurrentes: ServicioRecurrentes = ServicioRecurrentes(repositorioLibro, repositorioRecurrentes)
+    val servicioRecurrentes: ServicioRecurrentes = ServicioRecurrentes(repositorioLibro, repositorioRecurrentes, repositorioTarjetas)
 
     val repositorioMetas: RepositorioMetas = datos.repositorioMetas
     val servicioMetas: ServicioMetas = ServicioMetas(repositorioMetas)
@@ -87,7 +97,14 @@ class Contenedor(context: Context) {
     val repositorioRecordatorios: RepositorioRecordatorios = datos.repositorioRecordatorios
     val avisos: Avisos = Avisos(context.applicationContext)
 
-    /** Días inhábiles y CETES desde Mercado (solo nube); vacíos en la privada. */
+    /** Movimientos sugeridos por avisos bancarios y qué apps se leen. */
+    val repositorioAvisos: RepositorioAvisos = datos.repositorioAvisos
+    val preferenciasLectura: PreferenciasLectura = PreferenciasLectura(context.applicationContext)
+
+    /** Una sola instancia: Inicio la usa al registrar y Cuentas la cambia al crear o archivar. */
+    val ultimaCuentaUsada: UltimaCuentaUsada = PreferenciaUltimaCuenta(context.applicationContext)
+
+    /** Días inhábiles y CETES desde Mercado; vacíos sin sesión ni datos. */
     val datosPublicos: StateFlow<DatosPublicos> = fuenteDatosPublicos(context.applicationContext, alcance)
     val ajustesInhabiles: AjustesInhabiles = AjustesInhabiles(context.applicationContext)
     val calendarioBancario: StateFlow<CalendarioBancario> =
@@ -139,4 +156,20 @@ class Contenedor(context: Context) {
             }
         }
     }
+
+    /**
+     * Deja la app como recién instalada: la base, las preferencias de
+     * [ArchivosPreferencias.AL_BORRAR], las alertas de Mercado y las notificaciones. Corre en
+     * [alcance] y fuera del hilo principal: si la pantalla se cierra o gira a la mitad, termina igual.
+     */
+    suspend fun borrarDatosLocales(): Unit = alcance.async {
+        respaldo.borrarTodo()
+        ArchivosPreferencias.AL_BORRAR.forEach { app.getSharedPreferences(it, Context.MODE_PRIVATE).edit(commit = true) { clear() } }
+        File(app.noBackupFilesDir, AlertasLocales.RUTA).delete()
+        ajustesInhabiles.recargar()
+        preferenciasLectura.recargar()
+        app.getSystemService(NotificationManager::class.java).cancelAll()
+        // Sin datos no queda nada por avisar: cancela la alarma pendiente.
+        programador.ejecutar()
+    }.await()
 }

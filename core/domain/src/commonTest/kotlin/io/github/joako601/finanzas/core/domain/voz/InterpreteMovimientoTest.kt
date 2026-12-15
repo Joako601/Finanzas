@@ -99,4 +99,43 @@ class InterpreteMovimientoTest {
         assertNull(interpretar("gasté 50 de reembolso").categoriaId)
         assertEquals(ClaseRegistro.GASTO, interpretar("gasté 50 de reembolso").clase)
     }
+
+    @Test
+    fun notaConLoQueSobra() {
+        val nuCredito = Cuenta(CuentaId(13), "Nu crédito", TipoCuenta.PASIVO)
+        val f = interpretarMovimiento("gasté 180 en tacos el califa con Nu crédito", categorias, listOf(efectivo, nuCredito), sugeridas)
+        assertEquals(MovimientoDictado(ClaseRegistro.GASTO, Dinero.pesos(180), comida.id, nuCredito.id, nota = "Tacos el califa"), f)
+        assertEquals("Café de Olla", interpretar("pagué 45 de café de Olla en efectivo").nota)
+        assertEquals("Uber al aeropuerto", interpretar("gasté 300 en uber al aeropuerto con la tarjeta").nota)
+    }
+
+    @Test
+    fun sinNotaSiSoloSobraLaCategoria() {
+        assertEquals("", interpretar("gasté 150 en comida").nota)
+        assertEquals("", interpretar("me pagaron 8 mil de sueldo").nota)
+        assertEquals("", interpretar("120 de uber con la tarjeta").nota)
+        assertEquals("", interpretar("gasté 150 en comida fuera hoy").nota)
+    }
+
+    @Test
+    fun ayer() {
+        val f = interpretar("ayer gasté 90 en tacos")
+        assertEquals(true, f.ayer)
+        assertEquals(Dinero.pesos(90), f.monto)
+        assertEquals("", f.nota)
+        assertEquals(false, interpretar("hoy gasté 90 en tacos").ayer)
+    }
+
+    @Test
+    fun mesesSinInteresesSoloConTarjeta() {
+        val f = interpretar("gasté 6000 en la tele con la tarjeta a 6 meses")
+        assertEquals(6, f.meses)
+        assertEquals(Dinero.pesos(6000), f.monto)
+        assertEquals(tarjeta.id, f.cuentaId)
+        assertEquals("Tele", f.nota)
+        assertEquals(12, interpretar("a 12 meses sin intereses gasté 9 mil con nu").meses)
+        assertEquals(Dinero.pesos(9000), interpretar("a 12 meses sin intereses gasté 9 mil con nu").monto)
+        assertNull(interpretar("gasté 6000 en efectivo a 6 meses").meses)
+        assertNull(interpretar("gasté 6000 con la tarjeta a 5 meses").meses)
+    }
 }

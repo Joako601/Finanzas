@@ -2,7 +2,6 @@ package io.github.joako601.finanzas.nube.red
 
 import io.github.joako601.finanzas.nube.sesion.RepositorioSesion
 import io.github.joako601.finanzas.nube.sesion.ResultadoTokenId
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -128,7 +127,7 @@ internal object TransporteHttpUrlConnection : TransporteHttp {
  *
  * - Nunca registra tokens ni encabezados sensibles.
  * - Exige `https://` fuera de modo debug; en debug permite `http://` únicamente hacia
- *   `localhost` o `10.0.2.2`, alineado con `app/src/nubeDebug/res/xml/network_security_config.xml`.
+ *   `localhost` o `10.0.2.2`, alineado con `app/src/debug/res/xml/network_security_config.xml`.
  * - Ante un `401 Unauthorized`, coordina un único refresco forzado del token de Firebase
  *   con [Mutex] para evitar tormentas de refrescos en peticiones concurrentes.
  */
@@ -208,12 +207,8 @@ internal class ClienteHttpBackend(
         urlCompleta: String,
         tokenBearer: String,
         cuerpoJson: String?,
-    ): ResultadoTransporte = try {
-        withContext(despachadorIo) {
-            transporte.ejecutar(metodo, urlCompleta, tokenBearer, cuerpoJson)
-        }
-    } catch (e: CancellationException) {
-        throw e
+    ): ResultadoTransporte = withContext(despachadorIo) {
+        transporte.ejecutar(metodo, urlCompleta, tokenBearer, cuerpoJson)
     }
 
     private fun mapearResultado(resultado: ResultadoTransporte): RespuestaHttp = when (resultado) {
@@ -237,7 +232,7 @@ private fun esTokenBearerValido(token: String): Boolean =
  * Valida y normaliza la URL base del backend (sin barra final).
  * En release únicamente acepta `https://` con host no vacío, puerto válido y sin credenciales.
  * En debug permite además `http://localhost` y `http://10.0.2.2` para coincidir con
- * `app/src/nubeDebug/res/xml/network_security_config.xml`.
+ * `app/src/debug/res/xml/network_security_config.xml`.
  */
 internal fun validarUrlBaseBackend(urlCruda: String, permitirHttpLocal: Boolean): String? {
     val limpia = urlCruda.trim().trimEnd('/')

@@ -39,3 +39,5 @@ dependencies {
 }
 
 apply(from = rootProject.file("gradle/guardia-dependencias.gradle.kts"))
+
+apply(from = rootProject.file("gradle/guardia-codigo.gradle.kts"))

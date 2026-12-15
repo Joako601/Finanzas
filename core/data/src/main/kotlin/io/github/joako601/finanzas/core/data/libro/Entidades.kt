@@ -25,6 +25,10 @@ internal data class CuentaEntity(
     val orden: Int,
     /** v7: ícono local elegido para una categoría propia; nulo = se deduce del nombre. */
     val icono: String? = null,
+    /** v9: CLABE opcional de una cuenta de dinero. */
+    val clabe: String? = null,
+    /** v9: últimos 4 dígitos de la tarjeta, opcional. */
+    val terminacion: String? = null,
 )
 
 @Entity(

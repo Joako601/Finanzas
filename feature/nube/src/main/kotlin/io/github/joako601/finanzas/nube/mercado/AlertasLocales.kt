@@ -64,8 +64,7 @@ class AlertasLocales internal constructor(private val carpeta: File) {
     /** Cerrar sesión a propósito. */
     @Synchronized
     fun borrar() {
-        archivo.delete()
-        File(carpeta, "$ARCHIVO.tmp").delete()
+        borrarConTemporal(archivo)
         _alertas.value = emptyList()
     }
 
@@ -79,13 +78,7 @@ class AlertasLocales internal constructor(private val carpeta: File) {
     }
 
     private fun escribir(alertas: List<AlertaCambio>) {
-        carpeta.mkdirs()
-        val temporal = File(carpeta, "$ARCHIVO.tmp")
-        temporal.writeText(alertas.joinToString("\n", transform = ::aLinea))
-        if (!temporal.renameTo(archivo)) {
-            temporal.delete()
-            throw IOException("No se pudieron guardar las alertas")
-        }
+        escribirAtomico(archivo, alertas.joinToString("\n", transform = ::aLinea), "No se pudieron guardar las alertas")
         _alertas.value = alertas
     }
 

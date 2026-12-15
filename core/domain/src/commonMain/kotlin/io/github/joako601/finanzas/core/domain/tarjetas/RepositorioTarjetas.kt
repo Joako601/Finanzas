@@ -21,7 +21,7 @@ public interface RepositorioTarjetas {
     /** Registra los datos de tarjeta de una cuenta de pasivo ya creada. */
     public suspend fun guardarTarjeta(cuenta: Cuenta, lineaDeCredito: Dinero, diaDeCorte: Int, diaLimite: Int): Tarjeta
 
-    /** Actualiza nombre, línea de crédito, día de corte y día límite de una tarjeta existente. */
+    /** Actualiza línea de crédito, día de corte y día límite. Los datos de [cuenta] los guarda el libro. */
     public suspend fun actualizarTarjeta(cuenta: Cuenta, lineaDeCredito: Dinero, diaDeCorte: Int, diaLimite: Int): Tarjeta
 
     /**

@@ -1,5 +1,8 @@
 package io.github.joako601.finanzas.ui.metas
 
+import io.github.joako601.finanzas.nube.componentes.llegaDelDedo
+import io.github.joako601.finanzas.ui.componentes.TextoDiscreto
+import io.github.joako601.finanzas.ui.componentes.enPantalla
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -46,8 +49,8 @@ import io.github.joako601.finanzas.core.domain.metas.AnalisisMetaAhorro
 import io.github.joako601.finanzas.core.domain.metas.ErrorMeta
 import io.github.joako601.finanzas.core.domain.metas.ErrorMovimientoMeta
 import io.github.joako601.finanzas.core.domain.metas.EstadoMetaAhorro
-import io.github.joako601.finanzas.ui.componentes.BotonPrincipal
-import io.github.joako601.finanzas.ui.componentes.BotonSecundario
+import io.github.joako601.finanzas.nube.componentes.BotonPrincipal
+import io.github.joako601.finanzas.nube.componentes.BotonSecundario
 import io.github.joako601.finanzas.ui.componentes.ErrorAlGuardar
 import io.github.joako601.finanzas.ui.componentes.SelectorFecha
 import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas
@@ -55,6 +58,7 @@ import io.github.joako601.finanzas.ui.formatoCorto
 import io.github.joako601.finanzas.ui.movimientos.textoEditable
 import io.github.joako601.finanzas.ui.tema.TemaFinanzas
 import kotlinx.coroutines.launch
+import io.github.joako601.finanzas.ui.componentes.DialogoConfirmarEliminar
 
 /** Diálogo para crear o editar una meta / apartado de ahorro. */
 @Composable
@@ -66,6 +70,7 @@ fun DialogoMeta(
 ) {
     val esEdicion = editor.editando != null
     AlertDialog(
+        modifier = Modifier.llegaDelDedo(),
         onDismissRequest = { if (!editor.guardando) onCerrar() },
         title = {
             Text(stringResource(if (esEdicion) R.string.metas_ahorro_editar else R.string.metas_ahorro_nueva))
@@ -252,6 +257,7 @@ fun DialogoMovimientoMeta(
     val meta = analisisVivo.meta
 
     AlertDialog(
+        modifier = Modifier.llegaDelDedo(),
         onDismissRequest = { if (!dialogo.guardando) onCerrar() },
         title = {
             Text(
@@ -430,8 +436,8 @@ private fun HistorialAportes(aportes: List<AporteMeta>) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(aporte.fecha.formatoCorto(), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                Text(
-                    text = if (aporte.monto.esNegativo) "−" + (-aporte.monto).formatear() else "+" + aporte.monto.formatear(),
+                TextoDiscreto(
+                    text = if (aporte.monto.esNegativo) "−" + (-aporte.monto).enPantalla() else "+" + aporte.monto.enPantalla(),
                     style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
                     color = if (aporte.monto.esNegativo) MaterialTheme.colorScheme.onSurfaceVariant else TemaFinanzas.colores.ingreso,
                 )
@@ -461,6 +467,17 @@ fun HojaDetalleMeta(
     val alcance = rememberCoroutineScope()
     val meta = analisis.meta
     val habilitado = !accionDetalle.procesando
+    // Baja la hoja con su animación y después abre lo siguiente.
+    val ocultarY: (() -> Unit) -> Unit = { accion ->
+        alcance.launch {
+            try {
+                estadoHoja.hide()
+            } finally {
+                onCerrar()
+                accion()
+            }
+        }
+    }
 
     ModalBottomSheet(
         onDismissRequest = { if (habilitado) onCerrar() },
@@ -501,68 +518,7 @@ fun HojaDetalleMeta(
                 InsigniaEstadoMeta(estado = analisis.estado, archivada = meta.archivada)
             }
 
-            TarjetaFinanzas(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                        itemVerticalAlignment = Alignment.Bottom,
-                    ) {
-                        Text(
-                            text = meta.apartado.formatear(),
-                            style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
-                            color = if (!meta.archivada && analisis.estado == EstadoMetaAhorro.COMPLETADA) {
-                                TemaFinanzas.colores.ingreso
-                            } else {
-                                MaterialTheme.colorScheme.onSurface
-                            },
-                        )
-                        Text(
-                            text = stringResource(
-                                R.string.metas_ahorro_de_objetivo_pct,
-                                meta.objetivo.formatear(),
-                                analisis.porcentajeEntero,
-                            ),
-                            style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-
-                    BarraProgresoMeta(
-                        fraccion = analisis.fraccionAvance,
-                        estado = analisis.estado,
-                        porcentajeEntero = analisis.porcentajeEntero,
-                    )
-
-                    Text(
-                        text = textoSubtituloMeta(analisis),
-                        style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-                        color = if (!meta.archivada && analisis.estado == EstadoMetaAhorro.FECHA_ALCANZADA) {
-                            TemaFinanzas.colores.aviso
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
-                        },
-                    )
-
-                    analisis.cuotaMensual?.let { mensual ->
-                        Text(
-                            text = stringResource(R.string.metas_ahorro_falta_y_mes, mensual.formatear()),
-                            style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-
-                    meta.fechaLimite?.let { limite ->
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        Text(
-                            text = "${stringResource(R.string.metas_ahorro_fecha_limite)}: ${limite.formatoCorto()}",
-                            style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
+            TarjetaAvanceMeta(analisis)
 
             if (accionDetalle.error) {
                 TarjetaFinanzas(Modifier.fillMaxWidth()) {
@@ -584,47 +540,20 @@ fun HojaDetalleMeta(
                 } else {
                     BotonPrincipal(
                         texto = stringResource(R.string.metas_ahorro_aportar),
-                        onClick = {
-                            alcance.launch {
-                                try {
-                                    estadoHoja.hide()
-                                } finally {
-                                    onCerrar()
-                                    onAportar()
-                                }
-                            }
-                        },
+                        onClick = { ocultarY(onAportar) },
                         habilitado = habilitado,
                     )
                 }
                 if (meta.apartado.esPositivo) {
                     BotonSecundario(
                         texto = stringResource(R.string.metas_ahorro_retirar_usar),
-                        onClick = {
-                            alcance.launch {
-                                try {
-                                    estadoHoja.hide()
-                                } finally {
-                                    onCerrar()
-                                    onRetirar()
-                                }
-                            }
-                        },
+                        onClick = { ocultarY(onRetirar) },
                         habilitado = habilitado,
                     )
                 }
                 BotonSecundario(
                     texto = stringResource(R.string.metas_ahorro_editar),
-                    onClick = {
-                        alcance.launch {
-                            try {
-                                estadoHoja.hide()
-                            } finally {
-                                onCerrar()
-                                onEditar()
-                            }
-                        }
-                    },
+                    onClick = { ocultarY(onEditar) },
                     habilitado = habilitado,
                 )
                 FlowRow(
@@ -650,40 +579,87 @@ fun HojaDetalleMeta(
     }
 }
 
+
+/** Apartado, objetivo, avance y fecha límite de una meta, en la hoja de detalle. */
+@Composable
+private fun TarjetaAvanceMeta(analisis: AnalisisMetaAhorro) {
+    val meta = analisis.meta
+    TarjetaFinanzas(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                itemVerticalAlignment = Alignment.Bottom,
+            ) {
+                TextoDiscreto(
+                    text = meta.apartado.enPantalla(),
+                    style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
+                    color = if (!meta.archivada && analisis.estado == EstadoMetaAhorro.COMPLETADA) {
+                        TemaFinanzas.colores.ingreso
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+                )
+                TextoDiscreto(
+                    text = stringResource(
+                        R.string.metas_ahorro_de_objetivo_pct,
+                        meta.objetivo.enPantalla(),
+                        analisis.porcentajeEntero,
+                    ),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            BarraProgresoMeta(
+                fraccion = analisis.fraccionAvance,
+                estado = analisis.estado,
+                porcentajeEntero = analisis.porcentajeEntero,
+            )
+
+            TextoDiscreto(
+                text = textoSubtituloMeta(analisis),
+                style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                color = if (!meta.archivada && analisis.estado == EstadoMetaAhorro.FECHA_ALCANZADA) {
+                    TemaFinanzas.colores.aviso
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
+            )
+
+            analisis.cuotaMensual?.let { mensual ->
+                TextoDiscreto(
+                    text = stringResource(R.string.metas_ahorro_falta_y_mes, mensual.enPantalla()),
+                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            meta.fechaLimite?.let { limite ->
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Text(
+                    text = "${stringResource(R.string.metas_ahorro_fecha_limite)}: ${limite.formatoCorto()}",
+                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
 @Composable
 fun DialogoConfirmarEliminarMeta(
     eliminacion: EliminacionMeta,
     onConfirmar: () -> Unit,
     onCancelar: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = { if (!eliminacion.eliminando) onCancelar() },
-        title = { Text(stringResource(R.string.metas_ahorro_eliminar_pregunta)) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.metas_ahorro_eliminar_texto, eliminacion.meta.nombre),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                ErrorAlGuardar(eliminacion.errorAlEliminar)
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = onConfirmar,
-                enabled = !eliminacion.eliminando,
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-            ) {
-                Text(stringResource(R.string.eliminar))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onCancelar, enabled = !eliminacion.eliminando) {
-                Text(stringResource(R.string.cancelar))
-            }
-        },
+    DialogoConfirmarEliminar(
+        titulo = stringResource(R.string.metas_ahorro_eliminar_pregunta),
+        texto = stringResource(R.string.metas_ahorro_eliminar_texto, eliminacion.meta.nombre),
+        onConfirmar = onConfirmar,
+        onCancelar = onCancelar,
+        trabajando = eliminacion.eliminando,
+        errorAlGuardar = eliminacion.errorAlEliminar,
     )
 }

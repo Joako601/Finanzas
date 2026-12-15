@@ -1,55 +1,56 @@
 package io.github.joako601.finanzas.ui.movimientos
 
-import androidx.compose.foundation.shape.CircleShape
-import io.github.joako601.finanzas.core.voz.dictadoDisponible
-import io.github.joako601.finanzas.core.voz.R as RVoz
-import io.github.joako601.finanzas.ui.perfil.PreferenciasPrivacidad
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.ui.platform.LocalContext
-import io.github.joako601.finanzas.ui.formatoMes
-import kotlinx.datetime.LocalDate
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.IconButton
-import androidx.activity.compose.BackHandler
+import io.github.joako601.finanzas.ui.componentes.disponibleCompartido
+import io.github.joako601.finanzas.ui.componentes.tarjetaCompartida
+import kotlinx.datetime.plus
 import androidx.compose.animation.AnimatedVisibility
+import io.github.joako601.finanzas.ui.disponible.Horizonte
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.LayoutCoordinates
+import io.github.joako601.finanzas.ui.componentes.rectoEnPantalla
+import io.github.joako601.finanzas.ui.componentes.FilaTocada
+import io.github.joako601.finanzas.ui.componentes.LocalDineroEnCamino
+import io.github.joako601.finanzas.ui.componentes.esperaSuPildora
+import io.github.joako601.finanzas.ui.componentes.FilasVivas
+import io.github.joako601.finanzas.ui.componentes.TextoDiscreto
+import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -59,6 +60,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -66,9 +68,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -81,53 +84,44 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.airbnb.lottie.compose.LottieConstants
-import io.github.joako601.finanzas.ui.componentes.LocalMontosOcultos
-import io.github.joako601.finanzas.ui.componentes.enPantalla
-import io.github.joako601.finanzas.ui.componentes.fundidoAlOcultar
 import io.github.joako601.finanzas.R
-import io.github.joako601.finanzas.core.domain.libro.MovimientoId
-import io.github.joako601.finanzas.core.domain.libro.Registro
-import io.github.joako601.finanzas.ui.metas.GastoDesdeRetiro
 import io.github.joako601.finanzas.core.domain.disponible.LineaDeTiempo
 import io.github.joako601.finanzas.core.domain.libro.ClaseMovimiento
 import io.github.joako601.finanzas.core.domain.libro.ClaseRegistro
+import io.github.joako601.finanzas.core.domain.libro.MovimientoId
 import io.github.joako601.finanzas.core.domain.libro.MovimientoResumido
+import io.github.joako601.finanzas.core.domain.libro.Registro
 import io.github.joako601.finanzas.core.domain.libro.TipoCuenta
 import io.github.joako601.finanzas.core.domain.metas.DesgloseDisponibleMetas
-import io.github.joako601.finanzas.ui.componentes.AnimacionLottie
+import io.github.joako601.finanzas.core.voz.dictadoDisponible
+import io.github.joako601.finanzas.nube.componentes.CargandoKren
+import io.github.joako601.finanzas.nube.componentes.AnimacionLottie
 import io.github.joako601.finanzas.ui.componentes.IconoEnCirculo
+import io.github.joako601.finanzas.ui.componentes.BotonModoDiscreto
 import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas
 import io.github.joako601.finanzas.ui.componentes.TextoMontoAnimado
+import io.github.joako601.finanzas.ui.componentes.enPantalla
 import io.github.joako601.finanzas.ui.componentes.iconoDe
-import io.github.joako601.finanzas.ui.componentes.rememberAnimacionesDesactivadas
 import io.github.joako601.finanzas.ui.diasDesde
 import io.github.joako601.finanzas.ui.disponible.AccionesLineaDeTiempo
 import io.github.joako601.finanzas.ui.disponible.HojaLineaDeTiempo
 import io.github.joako601.finanzas.ui.disponible.LineaDeTiempoViewModel
 import io.github.joako601.finanzas.ui.disponible.ResumenDisponible
-import io.github.joako601.finanzas.ui.formatoCorto
 import io.github.joako601.finanzas.ui.formatoEncabezado
+import io.github.joako601.finanzas.ui.formatoMes
 import io.github.joako601.finanzas.ui.hoy
-import io.github.joako601.finanzas.ui.recurrentes.AccionesRegistroRecurrente
-import io.github.joako601.finanzas.ui.recurrentes.DialogoNuevoRecurrente
-import io.github.joako601.finanzas.ui.recurrentes.DialogoRegistroRecurrente
+import io.github.joako601.finanzas.ui.metas.GastoDesdeRetiro
 import io.github.joako601.finanzas.ui.recurrentes.EstadoRecurrentes
 import io.github.joako601.finanzas.ui.recurrentes.RecurrentesViewModel
 import io.github.joako601.finanzas.ui.recurrentes.ResumenRecurrente
 import io.github.joako601.finanzas.ui.recurrentes.SeccionRecurrentes
-import io.github.joako601.finanzas.ui.tarjetas.DialogoEditarTarjeta
-import io.github.joako601.finanzas.ui.tarjetas.DialogoEstadoDeCuenta
-import io.github.joako601.finanzas.ui.tarjetas.DialogoNuevaTarjeta
-import io.github.joako601.finanzas.ui.tarjetas.DialogoPagoTarjeta
 import io.github.joako601.finanzas.ui.tarjetas.EstadoTarjetas
-import io.github.joako601.finanzas.ui.tarjetas.HojaDetalleTarjeta
 import io.github.joako601.finanzas.ui.tarjetas.ResumenTarjeta
 import io.github.joako601.finanzas.ui.tarjetas.SeccionTarjetas
-import io.github.joako601.finanzas.ui.tarjetas.TarjetaActivarAvisos
 import io.github.joako601.finanzas.ui.tarjetas.TarjetasViewModel
 import io.github.joako601.finanzas.ui.tema.TemaFinanzas
-import kotlinx.coroutines.delay
 import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
 
 /** Acciones de la sección de pagos y cobros fijos que la lista principal necesita disparar. */
@@ -152,6 +146,7 @@ class AccionesTarjetas(
 @Composable
 fun PantallaMovimientos(
     viewModel: MovimientosViewModel = viewModel(factory = MovimientosViewModel.Fabrica),
+    cuentasViewModel: CuentasViewModel = viewModel(factory = CuentasViewModel.Fabrica),
     tarjetasViewModel: TarjetasViewModel = viewModel(factory = TarjetasViewModel.Fabrica),
     recurrentesViewModel: RecurrentesViewModel = viewModel(factory = RecurrentesViewModel.Fabrica),
     lineaDeTiempoViewModel: LineaDeTiempoViewModel = viewModel(factory = LineaDeTiempoViewModel.Fabrica),
@@ -163,7 +158,6 @@ fun PantallaMovimientos(
     onMovimientoAtendido: () -> Unit = {},
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
-    val avisoTope by viewModel.avisoTope.collectAsStateWithLifecycle()
     // Llegada desde "Retirar y registrar gasto" en Metas: abre la captura ya con monto y nota.
     LaunchedEffect(gastoPedido, estado.cargando) {
         if (gastoPedido != null && !estado.cargando) {
@@ -184,132 +178,60 @@ fun PantallaMovimientos(
     val resultado by viewModel.resultado.collectAsStateWithLifecycle()
     // Atrás cierra primero la búsqueda.
     BackHandler(enabled = filtro != null, onBack = viewModel::cerrarBusqueda)
-    val captura by viewModel.captura.collectAsStateWithLifecycle()
-    val nuevaCuenta by viewModel.nuevaCuenta.collectAsStateWithLifecycle()
-    val transferencia by viewModel.transferencia.collectAsStateWithLifecycle()
-    val avisoGuardado by viewModel.avisoGuardado.collectAsStateWithLifecycle()
+    val avisosPendientes by viewModel.avisosPendientes.collectAsStateWithLifecycle()
     val estadoTarjetas by tarjetasViewModel.estado.collectAsStateWithLifecycle()
-    val nuevaTarjeta by tarjetasViewModel.nuevaTarjeta.collectAsStateWithLifecycle()
-    val edicionTarjeta by tarjetasViewModel.edicionTarjeta.collectAsStateWithLifecycle()
-    val detalleTarjetaId by tarjetasViewModel.detalleTarjetaId.collectAsStateWithLifecycle()
-    val tasaCetes by tarjetasViewModel.tasaCetes.collectAsStateWithLifecycle()
-    val pago by tarjetasViewModel.pago.collectAsStateWithLifecycle()
-    val capturaEstado by tarjetasViewModel.captura.collectAsStateWithLifecycle()
     val estadoRecurrentes by recurrentesViewModel.estado.collectAsStateWithLifecycle()
-    val nuevoRecurrente by recurrentesViewModel.nuevo.collectAsStateWithLifecycle()
-    val registroRecurrente by recurrentesViewModel.registro.collectAsStateWithLifecycle()
     val estadoLinea by lineaDeTiempoViewModel.estado.collectAsStateWithLifecycle()
+    val camino = LocalDineroEnCamino.current
     var verLineaDeTiempo by rememberSaveable { mutableStateOf(false) }
     var porEliminar by remember { mutableStateOf<MovimientoResumido?>(null) }
 
-    val haptica = LocalHapticFeedback.current
-    LaunchedEffect(avisoGuardado?.id) {
-        if (avisoGuardado != null) {
-            delay(320)
-            haptica.performHapticFeedback(HapticFeedbackType.LongPress)
-            delay(1_250)
-            viewModel.consumirAvisoGuardado()
-        }
-    }
-
     val contextoVoz = LocalContext.current
     val conVoz = remember { dictadoDisponible(contextoVoz) }
-    Box(modifier = Modifier.fillMaxSize()) {
-        ContenidoMovimientos(
-            estado = estado,
-            estadoTarjetas = estadoTarjetas,
-            onRegistrar = { viewModel.abrirCaptura() },
-            onRegistrarPorVoz = { viewModel.abrirCaptura(porVoz = true) }.takeIf { conVoz },
-            onAgregarCuenta = viewModel::abrirNuevaCuenta,
-            onEditarCuenta = viewModel::abrirEditarCuenta,
-            onTransferir = viewModel::abrirTransferencia,
-            lineaDeTiempo = estadoLinea.linea,
-            desgloseMetas = estadoLinea.desgloseMetas,
-            onVerLineaDeTiempo = { verLineaDeTiempo = true },
-            accionesTarjetas = AccionesTarjetas(
-                agregar = tarjetasViewModel::abrirNuevaTarjeta,
-                pagar = tarjetasViewModel::abrirPago,
-                capturar = tarjetasViewModel::abrirCaptura,
-                verDetalle = tarjetasViewModel::abrirDetalle,
-            ),
-            estadoRecurrentes = estadoRecurrentes,
-            accionesRecurrentes = AccionesRecurrentes(
-                agregar = recurrentesViewModel::abrirNuevo,
-                tocar = recurrentesViewModel::abrirRegistro,
-            ),
-            // Gastos, ingresos y transferencias se editan; lo demás solo se puede eliminar.
-            onTocarMovimiento = {
-                when {
-                    viewModel.esEditable(it) -> viewModel.abrirEdicion(it)
-                    // Un pago a tarjeta se corrige en su propio diálogo (si la tarjeta sigue activa).
-                    it.clase == ClaseMovimiento.PAGO_TARJETA &&
-                        estadoTarjetas.tarjetas.any { t -> t.tarjeta.cuenta.id == it.contraparte?.id } ->
-                        tarjetasViewModel.abrirEdicionPago(it)
-                    else -> porEliminar = it
-                }
-            },
-            margenInferiorExtra = margenInferiorExtra,
-            busqueda = Busqueda(
-                filtro = filtro,
-                resultado = resultado,
-                abrir = viewModel::abrirBusqueda,
-                cambiar = viewModel::cambiarFiltro,
-                cerrar = viewModel::cerrarBusqueda,
-            ),
-            onAlternarMontos = onAlternarMontos,
-        )
-
-        val sinAnimaciones = rememberAnimacionesDesactivadas()
-        AnimatedVisibility(
-            visible = avisoGuardado != null,
-            enter = if (sinAnimaciones) {
-                fadeIn(tween(120))
-            } else {
-                fadeIn(tween(220)) +
-                    scaleIn(
-                        initialScale = 0.86f,
-                        animationSpec = spring(dampingRatio = 0.88f, stiffness = 360f),
-                    ) +
-                    slideInVertically(
-                        animationSpec = spring(dampingRatio = 0.88f, stiffness = 360f),
-                    ) { it / 3 }
-            },
-            exit = if (sinAnimaciones) {
-                fadeOut(tween(120))
-            } else {
-                fadeOut(tween(320)) +
-                    scaleOut(targetScale = 0.94f, animationSpec = tween(320))
-            },
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(bottom = 96.dp + margenInferiorExtra),
-        ) {
-            avisoGuardado?.let { actual ->
-                val anuncio = stringResource(
-                    if (actual.clase == ClaseRegistro.INGRESO) {
-                        R.string.ingreso_registrado
-                    } else {
-                        R.string.gasto_registrado
-                    },
-                )
-                key(actual.id) {
-                    Box(
-                        modifier = Modifier.semantics {
-                            liveRegion = LiveRegionMode.Polite
-                            contentDescription = anuncio
-                        },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        AnimacionLottie(
-                            resId = R.raw.anim_movimiento_exito,
-                            modifier = Modifier.size(120.dp),
-                        )
-                    }
-                }
+    ContenidoMovimientos(
+        estado = estado,
+        estadoTarjetas = estadoTarjetas,
+        onRegistrar = { viewModel.abrirCaptura() },
+        onRegistrarPorVoz = { viewModel.abrirCaptura(porVoz = true) }.takeIf { conVoz },
+        onAgregarCuenta = { cuentasViewModel.abrirNuevaCuenta(permitirCredito = true) },
+        onEditarCuenta = cuentasViewModel::abrirEditarCuenta,
+        onTransferir = viewModel::abrirTransferencia,
+        avisosBancos = AvisosBancos(avisosPendientes, viewModel::revisarAviso, viewModel::descartarAviso),
+        lineaDeTiempo = estadoLinea.linea,
+        desgloseMetas = estadoLinea.desgloseMetas,
+        onVerLineaDeTiempo = { verLineaDeTiempo = true },
+        accionesTarjetas = AccionesTarjetas(
+            agregar = tarjetasViewModel::abrirNuevaTarjeta,
+            pagar = tarjetasViewModel::abrirPago,
+            capturar = tarjetasViewModel::abrirCaptura,
+            verDetalle = tarjetasViewModel::abrirDetalle,
+        ),
+        estadoRecurrentes = estadoRecurrentes,
+        accionesRecurrentes = AccionesRecurrentes(
+            agregar = recurrentesViewModel::abrirNuevo,
+            tocar = recurrentesViewModel::abrirRegistro,
+        ),
+        // Gastos, ingresos y transferencias se editan; lo demás solo se puede eliminar.
+        onTocarMovimiento = {
+            when {
+                viewModel.esEditable(it) -> viewModel.abrirEdicion(it)
+                // Un pago a tarjeta se corrige en su propio diálogo (si la tarjeta sigue activa).
+                it.clase == ClaseMovimiento.PAGO_TARJETA &&
+                    estadoTarjetas.tarjetas.any { t -> t.tarjeta.cuenta.id == it.contraparte?.id } ->
+                    tarjetasViewModel.abrirEdicionPago(it)
+                else -> porEliminar = it
             }
-        }
-    }
+        },
+        margenInferiorExtra = margenInferiorExtra,
+        busqueda = Busqueda(
+            filtro = filtro,
+            resultado = resultado,
+            abrir = viewModel::abrirBusqueda,
+            cambiar = viewModel::cambiarFiltro,
+            cerrar = viewModel::cerrarBusqueda,
+        ),
+        onAlternarMontos = onAlternarMontos,
+    )
 
     if (verLineaDeTiempo) {
         // Al tocar algo se cierra la hoja y se abre el diálogo que corresponde.
@@ -317,6 +239,8 @@ fun PantallaMovimientos(
             estado = estadoLinea,
             acciones = AccionesLineaDeTiempo(
                 tocarFijo = { id ->
+                    // Se abre desde la hoja y no desde su fila: la píldora no puede nacer de ahí.
+                    camino.filaTocada = null
                     estadoRecurrentes.recurrentes.firstOrNull { it.recurrente.id == id }?.let {
                         verLineaDeTiempo = false
                         recurrentesViewModel.abrirRegistro(it)
@@ -337,228 +261,40 @@ fun PantallaMovimientos(
         )
     }
 
-    nuevoRecurrente?.let { actual ->
-        DialogoNuevoRecurrente(
-            nuevo = actual,
-            categorias = estadoRecurrentes.categoriasDe(actual.clase),
-            cuentas = estadoRecurrentes.cuentasPara(actual.clase),
-            onEditar = recurrentesViewModel::editarNuevo,
-            onGuardar = recurrentesViewModel::guardarNuevo,
-            onCerrar = recurrentesViewModel::cerrarNuevo,
-        )
-    }
+    // Va antes de las hojas y diálogos: así cada uno se abre encima y la vista previa sigue debajo.
+    var pasoBienvenida by rememberSaveable { mutableIntStateOf(0) }
+    val recursos = LocalResources.current
+    BienvenidaInicio(
+        paso = pasoBienvenida,
+        onCambiarPaso = { pasoBienvenida = it },
+        estado = estado,
+        estadoTarjetas = estadoTarjetas,
+        estadoRecurrentes = estadoRecurrentes,
+        linea = estadoLinea.linea,
+        onEditarCuenta = cuentasViewModel::abrirEditarCuenta,
+        onAgregarCuenta = { cuentasViewModel.abrirNuevaCuenta(permitirCredito = true) },
+        onAgregarFijo = { sugerencia ->
+            if (sugerencia == null) {
+                recurrentesViewModel.abrirNuevo()
+            } else {
+                recurrentesViewModel.abrirNuevo(sugerencia.clase, recursos.getString(sugerencia.nombre), sugerencia.frecuencia)
+            }
+        },
+        onAgregarTarjeta = tarjetasViewModel::abrirNuevaTarjeta,
+    )
 
-    registroRecurrente?.let { actual ->
-        DialogoRegistroRecurrente(
-            registro = actual,
-            cuentas = estadoRecurrentes.cuentasPara(actual.resumen.recurrente.clase),
-            acciones = AccionesRegistroRecurrente(
-                editar = recurrentesViewModel::editarRegistro,
-                registrar = recurrentesViewModel::guardarRegistro,
-                omitir = recurrentesViewModel::omitir,
-                eliminar = recurrentesViewModel::eliminar,
-                cerrar = recurrentesViewModel::cerrarRegistro,
-                editarSerie = recurrentesViewModel::abrirEdicionDesdeRegistro,
-                pedirEliminar = recurrentesViewModel::pedirConfirmarEliminar,
-                cancelarEliminar = recurrentesViewModel::cancelarConfirmarEliminar,
-                agregarCuenta = viewModel::abrirNuevaCuenta,
-            ),
-        )
-    }
-
-    captura?.let { actual ->
-        HojaCaptura(
-            captura = actual,
-            avisoTope = avisoTope,
-            tasaReferencia = tasaCetes,
-            // Al editar, la categoría o cuenta archivada del movimiento sigue disponible.
-            categorias = when (actual.clase) {
-                ClaseRegistro.GASTO -> estado.categoriasDeGasto + actual.archivadas.filter { it.tipo == TipoCuenta.GASTO }
-                ClaseRegistro.INGRESO -> estado.categoriasDeIngreso + actual.archivadas.filter { it.tipo == TipoCuenta.INGRESO }
-            },
-            // Un gasto se puede pagar con tarjeta; un ingreso solo llega a efectivo o débito.
-            cuentas = estado.cuentasDeDinero.map { it.cuenta } +
-                (if (actual.clase == ClaseRegistro.GASTO) estado.tarjetas else emptyList()) +
-                actual.archivadas.filter {
-                    if (actual.clase == ClaseRegistro.GASTO) it.tipo.esDeDinero else it.tipo == TipoCuenta.ACTIVO
-                },
-            acciones = AccionesCaptura(
-                cambiarClase = viewModel::cambiarClase,
-                cambiarMonto = viewModel::cambiarMonto,
-                dictar = viewModel::aplicarDictado,
-                elegirCategoria = viewModel::elegirCategoria,
-                elegirCuenta = viewModel::elegirCuenta,
-                cambiarFecha = viewModel::cambiarFecha,
-                cambiarNota = viewModel::cambiarNota,
-                elegirMeses = viewModel::elegirMeses,
-                guardar = viewModel::guardarCaptura,
-                cerrar = viewModel::cerrarCaptura,
-                agregarCuenta = viewModel::abrirNuevaCuenta,
-                eliminar = actual.editando?.let { id -> { pedirEliminar(id, estado, viewModel::cerrarCaptura) { porEliminar = it } } },
-            ),
-        )
-    }
-
-    transferencia?.let { actual ->
-        DialogoTransferencia(
-            transferencia = actual,
-            cuentas = estado.cuentasDeDinero.map { it.cuenta } + actual.archivadas,
-            acciones = AccionesTransferencia(
-                editar = viewModel::editarTransferencia,
-                guardar = viewModel::guardarTransferencia,
-                eliminar = actual.editando?.let { id -> { pedirEliminar(id, estado, viewModel::cerrarTransferencia) { porEliminar = it } } },
-                cerrar = viewModel::cerrarTransferencia,
-            ),
-        )
-    }
-
-    nuevaTarjeta?.let { actual ->
-        DialogoNuevaTarjeta(
-            nueva = actual,
-            onEditar = tarjetasViewModel::editarNuevaTarjeta,
-            onGuardar = tarjetasViewModel::guardarNuevaTarjeta,
-            onCerrar = tarjetasViewModel::cerrarNuevaTarjeta,
-        )
-    }
-
-    edicionTarjeta?.let { actual ->
-        DialogoEditarTarjeta(
-            edicion = actual,
-            onEditar = tarjetasViewModel::editarTarjetaExistente,
-            onGuardar = tarjetasViewModel::guardarEdicionTarjeta,
-            onCerrar = tarjetasViewModel::cerrarEdicionTarjeta,
-            onPedirArchivar = tarjetasViewModel::pedirArchivarTarjeta,
-            onCancelarArchivar = tarjetasViewModel::cancelarArchivarTarjeta,
-            onArchivar = tarjetasViewModel::archivarTarjeta,
-        )
-    }
-
-    detalleTarjetaId?.let { id ->
-        estadoTarjetas.tarjetas.firstOrNull { it.tarjeta.id == id }?.let { resumen ->
-            HojaDetalleTarjeta(
-                resumen = resumen,
-                onEditarTarjeta = { tarjetasViewModel.abrirEdicionTarjeta(resumen.tarjeta) },
-                onCapturarEstado = { tarjetasViewModel.abrirCaptura(resumen) },
-                onPagar = { tarjetasViewModel.abrirPago(resumen) },
-                onCerrar = tarjetasViewModel::cerrarDetalle,
-                onEditarEstado = { tarjetasViewModel.abrirEdicionEstado(resumen.tarjeta, it) },
-                onElegirAjuste = { tarjetasViewModel.elegirAjusteInhabil(resumen.tarjeta.id, it) },
-            )
-        }
-    }
-
-    pago?.let { actual ->
-        DialogoPagoTarjeta(
-            pago = actual,
-            cuentas = estadoTarjetas.cuentasParaPagar,
-            saldosCuentas = estadoTarjetas.saldosCuentasParaPagar,
-            onEditar = tarjetasViewModel::editarPago,
-            onGuardar = tarjetasViewModel::guardarPago,
-            onCerrar = tarjetasViewModel::cerrarPago,
-            onAgregarCuenta = viewModel::abrirNuevaCuenta,
-            onEliminar = actual.editando?.let { id -> { pedirEliminar(id, estado, tarjetasViewModel::cerrarPago) { porEliminar = it } } },
-        )
-    }
-
-    capturaEstado?.let { actual ->
-        DialogoEstadoDeCuenta(
-            captura = actual,
-            onEditar = tarjetasViewModel::editarCaptura,
-            onGuardar = tarjetasViewModel::guardarCaptura,
-            onCerrar = tarjetasViewModel::cerrarCaptura,
-            onPedirEliminar = tarjetasViewModel::pedirEliminarEstado,
-            onCancelarEliminar = tarjetasViewModel::cancelarEliminarEstado,
-            onEliminar = tarjetasViewModel::eliminarEstado,
-        )
-    }
-
-    // DialogoNuevaCuenta va después de los diálogos de pago y recurrentes para que, al abrirse
-    // desde "+ Agregar cuenta", su ventana siempre quede encima incluso tras rotar la pantalla.
-    nuevaCuenta?.let { actual ->
-        DialogoNuevaCuenta(
-            nuevaCuenta = actual,
-            onCambiarNombre = viewModel::cambiarNombreCuenta,
-            onCambiarSaldo = viewModel::cambiarSaldoCuenta,
-            onPedirArchivar = viewModel::pedirArchivarCuenta,
-            onCancelarArchivar = viewModel::cancelarArchivarCuenta,
-            onArchivar = viewModel::archivarCuenta,
-            puedeArchivar = actual.editando?.let { viewModel.puedeArchivar(it.cuenta) } ?: true,
-            onVerMovimientos = actual.editando?.let { { viewModel.verMovimientosDe(it.cuenta.id) } },
-            onGuardar = {
-                viewModel.guardarNuevaCuenta { cuentaId ->
-                    tarjetasViewModel.seleccionarCuentaPago(cuentaId)
-                    recurrentesViewModel.seleccionarCuentaRegistro(cuentaId)
-                }
-            },
-            onCerrar = viewModel::cerrarNuevaCuenta,
-        )
-    }
-
-    // Bienvenida del Día 1: una sola vez y solo con el historial vacío (quien actualiza no la ve).
-    val contexto = LocalContext.current
-    val privacidad = remember { PreferenciasPrivacidad(contexto) }
-    var pasoBienvenida by remember { mutableIntStateOf(0) }
-    LaunchedEffect(estado.cargando) {
-        if (!estado.cargando && pasoBienvenida == 0) {
-            pasoBienvenida = if (!privacidad.bienvenidaVista && estado.dias.isEmpty()) 1 else -1
-        }
-    }
-    val terminarBienvenida = {
-        privacidad.bienvenidaVista = true
-        pasoBienvenida = -1
-    }
-    // Mientras el diálogo de un paso está abierto, la bienvenida espera debajo.
-    if (pasoBienvenida in 1..3 && nuevaCuenta == null && nuevoRecurrente == null && nuevaTarjeta == null) {
-        DialogoBienvenida(
-            paso = pasoBienvenida,
-            cuentas = estado.cuentasDeDinero,
-            acciones = AccionesBienvenida(
-                saldoEfectivo = estado.cuentasDeDinero.firstOrNull()?.let { { viewModel.abrirEditarCuenta(it) } },
-                agregarDebito = viewModel::abrirNuevaCuenta,
-                agregarIngresoFijo = { recurrentesViewModel.abrirNuevo(ClaseRegistro.INGRESO) },
-                agregarTarjeta = tarjetasViewModel::abrirNuevaTarjeta,
-                siguiente = { if (pasoBienvenida < 3) pasoBienvenida++ else terminarBienvenida() },
-                saltar = terminarBienvenida,
-            ),
-        )
-    }
-
-    val errorAlEliminar by viewModel.errorAlEliminar.collectAsStateWithLifecycle()
-    if (errorAlEliminar) {
-        AlertDialog(
-            onDismissRequest = viewModel::consumirErrorAlEliminar,
-            text = { Text(stringResource(R.string.error_al_eliminar)) },
-            confirmButton = {
-                TextButton(onClick = viewModel::consumirErrorAlEliminar) { Text(stringResource(R.string.aceptar)) }
-            },
-        )
-    }
-
-    porEliminar?.let { movimiento ->
-        AlertDialog(
-            onDismissRequest = { porEliminar = null },
-            title = { Text(stringResource(R.string.eliminar_movimiento_pregunta)) },
-            text = {
-                Text(
-                    listOfNotNull(
-                        etiqueta(movimiento),
-                        movimiento.monto.formatear(),
-                        movimiento.movimiento.fecha.formatoCorto(),
-                        movimiento.movimiento.descripcion.ifBlank { null },
-                    ).joinToString("\n"),
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    movimiento.movimiento.id?.let(viewModel::eliminar)
-                    porEliminar = null
-                }) { Text(stringResource(R.string.eliminar)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { porEliminar = null }) { Text(stringResource(R.string.cancelar)) }
-            },
-        )
-    }
+    DialogosDeInicio(
+        viewModel = viewModel,
+        cuentasViewModel = cuentasViewModel,
+        tarjetasViewModel = tarjetasViewModel,
+        recurrentesViewModel = recurrentesViewModel,
+        estado = estado,
+        estadoTarjetas = estadoTarjetas,
+        estadoRecurrentes = estadoRecurrentes,
+        conBienvenida = pasoBienvenida in 1..PASOS_BIENVENIDA,
+        porEliminar = porEliminar,
+        onPorEliminar = { porEliminar = it },
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -582,20 +318,14 @@ fun ContenidoMovimientos(
     onRegistrarPorVoz: (() -> Unit)? = null,
     busqueda: Busqueda = Busqueda(),
     onAlternarMontos: () -> Unit = {},
+    avisosBancos: AvisosBancos = AvisosBancos(),
 ) {
-    val montosOcultos = LocalMontosOcultos.current
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall) },
                 actions = {
-                    // Modo discreto para usar la app en público: "$ ••••" en lugar de montos.
-                    IconButton(onClick = onAlternarMontos) {
-                        Icon(
-                            painterResource(if (montosOcultos) R.drawable.ic_ojo_tachado else R.drawable.ic_ojo),
-                            contentDescription = stringResource(if (montosOcultos) R.string.mostrar_montos else R.string.ocultar_montos),
-                        )
-                    }
+                    BotonModoDiscreto(onAlternarMontos)
                     if (busqueda.filtro == null) {
                         IconButton(onClick = busqueda.abrir) {
                             Icon(painterResource(R.drawable.ic_buscar), contentDescription = stringResource(R.string.buscar_movimientos))
@@ -605,37 +335,14 @@ fun ContenidoMovimientos(
             )
         },
         floatingActionButton = {
-            var opciones by remember { mutableStateOf(false) }
             Box(Modifier.padding(bottom = margenInferiorExtra)) {
-                FloatingActionButton(
-                    onClick = { if (onRegistrarPorVoz == null) onRegistrar() else opciones = true },
-                    shape = CircleShape,
-                ) {
-                    Icon(painterResource(R.drawable.ic_agregar), contentDescription = stringResource(R.string.registrar))
-                }
-                DropdownMenu(expanded = opciones, onDismissRequest = { opciones = false }) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.registrar_por_voz)) },
-                        leadingIcon = { Icon(painterResource(RVoz.drawable.ic_microfono), contentDescription = null) },
-                        onClick = {
-                            opciones = false
-                            onRegistrarPorVoz?.invoke()
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.registrar_escribiendo)) },
-                        onClick = {
-                            opciones = false
-                            onRegistrar()
-                        },
-                    )
-                }
+                BotonRegistrar(onEscribir = onRegistrar, onPorVoz = onRegistrarPorVoz)
             }
         },
     ) { margenes ->
         if (estado.cargando) {
             Box(Modifier.fillMaxSize().padding(margenes), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
+                CargandoKren()
             }
             return@Scaffold
         }
@@ -645,6 +352,10 @@ fun ContenidoMovimientos(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
+                // Centrada y a 480 dp en pantallas anchas, como las demás pestañas.
+                .wrapContentWidth(Alignment.CenterHorizontally)
+                .widthIn(max = 480.dp)
+                .fillMaxWidth()
                 .consumeWindowInsets(margenes),
             // Espacio extra abajo para que el botón flotante y la barra inferior no tapen el último movimiento.
             contentPadding = PaddingValues(
@@ -667,33 +378,42 @@ fun ContenidoMovimientos(
                         onEditarCuenta = onEditarCuenta,
                         onTransferir = onTransferir,
                         onVerLineaDeTiempo = onVerLineaDeTiempo,
+                        onAlternarMontos = onAlternarMontos,
                     )
                 }
 
-                val tieneRecordatoriosProgramables = estadoTarjetas.tarjetas.isNotEmpty() ||
-                    estadoRecurrentes.recurrentes.any { it.recurrente.clase == ClaseRegistro.GASTO }
-                if (tieneRecordatoriosProgramables) {
-                    item(key = "avisos", contentType = "avisos") {
-                        TarjetaActivarAvisos(Modifier.padding(bottom = 16.dp))
+                if (avisosBancos.pendientes.isNotEmpty()) {
+                    item(key = "avisos-bancos", contentType = "avisos-bancos") {
+                        TarjetaAvisosBancos(avisosBancos, Modifier.padding(bottom = 16.dp))
                     }
                 }
 
-                item(key = "tarjetas", contentType = "tarjetas") {
-                    SeccionTarjetas(
-                        estado = estadoTarjetas,
-                        onAgregar = accionesTarjetas.agregar,
-                        onPagar = accionesTarjetas.pagar,
-                        onCapturar = accionesTarjetas.capturar,
-                        onVerDetalle = accionesTarjetas.verDetalle,
-                    )
-                }
+                // Sin tarjetas ni pagos fijos: una fila de chips en vez de dos secciones vacías.
+                // Mientras cargan no se dibuja ninguna de las dos, para que no salten.
+                if (estadoTarjetas.cargando || estadoRecurrentes.cargando) {
+                    // Nada todavía.
+                } else if (estadoTarjetas.tarjetas.isEmpty() && estadoRecurrentes.recurrentes.isEmpty()) {
+                    item(key = "agregar-rapido", contentType = "agregar-rapido") {
+                        FilaAgregarRapido(onTarjeta = accionesTarjetas.agregar, onPagoFijo = accionesRecurrentes.agregar)
+                    }
+                } else {
+                    item(key = "tarjetas", contentType = "tarjetas") {
+                        SeccionTarjetas(
+                            estado = estadoTarjetas,
+                            onAgregar = accionesTarjetas.agregar,
+                            onPagar = accionesTarjetas.pagar,
+                            onCapturar = accionesTarjetas.capturar,
+                            onVerDetalle = accionesTarjetas.verDetalle,
+                        )
+                    }
 
-                item(key = "recurrentes", contentType = "recurrentes") {
-                    SeccionRecurrentes(
-                        estado = estadoRecurrentes,
-                        onAgregar = accionesRecurrentes.agregar,
-                        onTocar = accionesRecurrentes.tocar,
-                    )
+                    item(key = "recurrentes", contentType = "recurrentes") {
+                        SeccionRecurrentes(
+                            estado = estadoRecurrentes,
+                            onAgregar = accionesRecurrentes.agregar,
+                            onTocar = accionesRecurrentes.tocar,
+                        )
+                    }
                 }
 
                 if (estado.dias.isEmpty()) {
@@ -725,7 +445,13 @@ fun ContenidoMovimientos(
             // afecta el rendimiento.
             val dias = if (filtro != null) busqueda.resultado?.dias.orEmpty() else estado.dias
             items(dias, key = { "dia-${it.fecha}" }, contentType = { "dia" }) { dia ->
-                Column(Modifier.padding(horizontal = 16.dp)) {
+                // En la búsqueda la lista cambia con cada letra: ahí nada se mueve.
+                val alIrse = if (filtro != null) Modifier else Modifier.animateItem(
+                    fadeInSpec = tween(200),
+                    placementSpec = spring(dampingRatio = 1f, stiffness = 210f, visibilityThreshold = IntOffset.VisibilityThreshold),
+                    fadeOutSpec = tween(140),
+                )
+                Column(alIrse.padding(horizontal = 16.dp)) {
                     Text(
                         text = when (dia.fecha) {
                             fechaDeHoy -> stringResource(R.string.hoy)
@@ -737,9 +463,12 @@ fun ContenidoMovimientos(
                         modifier = Modifier.padding(top = 20.dp, bottom = 8.dp, start = 4.dp),
                     )
                     TarjetaFinanzas(Modifier.fillMaxWidth()) {
-                        dia.movimientos.forEachIndexed { indice, movimiento ->
-                            if (indice > 0) HorizontalDivider(Modifier.padding(start = 72.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                            FilaMovimiento(movimiento, onClick = { onTocarMovimiento(movimiento) })
+                        FilasVivas(dia.movimientos, clave = { it.movimiento.id ?: it }, animar = filtro == null) { indice, movimiento ->
+                            // Un día recién creado aparece entero: su única fila no espera a la píldora.
+                            Column(Modifier.esperaSuPildora(movimiento.movimiento.id.takeIf { dia.movimientos.size > 1 })) {
+                                if (indice > 0) HorizontalDivider(Modifier.padding(start = 72.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                                FilaMovimiento(movimiento, onClick = { onTocarMovimiento(movimiento) })
+                            }
                         }
                         // Con un solo movimiento el total repetiría su monto; se muestra desde dos.
                         // Misma regla que la búsqueda: neto, o la suma del tipo filtrado.
@@ -756,7 +485,7 @@ fun ContenidoMovimientos(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.weight(1f),
                                 )
-                                Text(
+                                TextoDiscreto(
                                     // Con filtro por clase es una suma de montos, no un neto: sin "+" (igual que la búsqueda).
                                     text = when {
                                         total.esNegativo -> "−" + (-total).enPantalla()
@@ -764,7 +493,6 @@ fun ContenidoMovimientos(
                                         else -> total.enPantalla()
                                     },
                                     style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
-                                    modifier = Modifier.fundidoAlOcultar(),
                                 )
                             }
                         }
@@ -788,8 +516,13 @@ private fun TarjetaSaldos(
     onEditarCuenta: (SaldoCuenta) -> Unit,
     onTransferir: () -> Unit,
     onVerLineaDeTiempo: () -> Unit,
+    onAlternarMontos: () -> Unit,
 ) {
-    TarjetaFinanzas(Modifier.fillMaxWidth().padding(16.dp)) {
+    val camino = LocalDineroEnCamino.current
+    SideEffect { if (linea != null) camino.disponible = linea.disponible }
+    var abierto by rememberSaveable { mutableStateOf(false) }
+    var diaPrevisto by remember { mutableIntStateOf(0) }
+    TarjetaFinanzas(Modifier.fillMaxWidth().padding(16.dp).tarjetaCompartida().graphicsLayer { translationY = camino.golpeTarjeta.value }) {
         Column(Modifier.padding(20.dp)) {
             if (estado.cuentasDeDinero.isEmpty()) {
                 // Sin efectivo ni débito el disponible sería una alarma falsa.
@@ -801,15 +534,34 @@ private fun TarjetaSaldos(
             } else if (linea == null) {
                 // Solo esta tarjeta espera a la línea de tiempo; la lista de movimientos ya se ve.
                 // No se muestra otra cifra mientras tanto, para que la principal no cambie de significado.
-                CircularProgressIndicator(Modifier.padding(vertical = 8.dp))
+                CargandoKren(Modifier.padding(vertical = 8.dp), tamano = 32.dp)
             } else {
-                ResumenDisponible(linea, desgloseMetas)
+                ResumenDisponible(
+                    linea,
+                    desgloseMetas,
+                    onDobleToque = onAlternarMontos,
+                    previsto = if (diaPrevisto == 0) null else linea.hoy.plus(diaPrevisto, DateTimeUnit.DAY) to linea.saldoPorDia[diaPrevisto],
+                    cifra = Modifier.disponibleCompartido().graphicsLayer { translationY = camino.golpeCifra.value }.onGloballyPositioned { camino.cifra = it },
+                )
             }
-            TextButton(onClick = onVerLineaDeTiempo, contentPadding = PaddingValues(0.dp), enabled = linea != null) {
-                Text(stringResource(R.string.ver_proximos_30_dias))
+            val conHorizonte = linea != null && estado.cuentasDeDinero.isNotEmpty()
+            TextButton(
+                // Sin cuentas no hay saldo que proyectar: se va directo a la lista de pagos.
+                onClick = { if (conHorizonte) abierto = !abierto else onVerLineaDeTiempo() },
+                contentPadding = PaddingValues(0.dp),
+                enabled = linea != null,
+            ) {
+                Text(stringResource(if (abierto && conHorizonte) R.string.cerrar_30_dias else R.string.ver_proximos_30_dias))
+            }
+            if (linea != null && conHorizonte) {
+                Horizonte(linea, abierto, diaPrevisto, onDia = { diaPrevisto = it }, Modifier.padding(vertical = 4.dp))
+                AnimatedVisibility(abierto) {
+                    TextButton(onClick = onVerLineaDeTiempo, contentPadding = PaddingValues(0.dp)) {
+                        Text(stringResource(R.string.ver_pagos_y_cobros))
+                    }
+                }
             }
             if (estado.cuentasDeDinero.isNotEmpty()) {
-                HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
                 val etiquetaEditarCuenta = stringResource(R.string.editar_cuenta)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     estado.cuentasDeDinero.forEach { saldoCuenta ->
@@ -883,9 +635,25 @@ internal fun FilaMovimiento(movimiento: MovimientoResumido, onClick: (() -> Unit
         movimiento.movimiento.descripcion.ifBlank { null }?.takeIf { movimiento.clase != ClaseMovimiento.SALDO_INICIAL },
     ).joinToString(" · ")
 
+    val camino = LocalDineroEnCamino.current
+    var lugarMonto by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val alTocar = onClick?.let { tocar ->
+        {
+            // Si de aquí se elimina, el dinero regresa al saldo desde este monto (una deuda no: de ahí no salió).
+            val clase = when (movimiento.clase) {
+                ClaseMovimiento.GASTO -> ClaseRegistro.GASTO
+                ClaseMovimiento.INGRESO -> ClaseRegistro.INGRESO
+                else -> null
+            }
+            val lugar = lugarMonto?.rectoEnPantalla()
+            camino.filaTocada = if (clase != null && lugar != null && !esDeuda) FilaTocada(lugar, movimiento.monto, clase, movimiento.movimiento.id) else null
+            tocar()
+        }
+    }
+
     ListItem(
         // Sin acción (p. ej. en Análisis) se une como un solo elemento para TalkBack.
-        modifier = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier.semantics(mergeDescendants = true) {},
+        modifier = if (alTocar != null) Modifier.clickable(onClick = alTocar) else Modifier.semantics(mergeDescendants = true) {},
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         leadingContent = { IconoEnCirculo(iconoDe(movimiento)) },
         headlineContent = { Text(etiqueta(movimiento), style = MaterialTheme.typography.titleSmall) },
@@ -900,13 +668,18 @@ internal fun FilaMovimiento(movimiento: MovimientoResumido, onClick: (() -> Unit
             null
         },
         trailingContent = {
-            Text(signo + movimiento.monto.enPantalla(), color = color, style = MaterialTheme.typography.titleMedium, modifier = Modifier.fundidoAlOcultar())
+            TextoDiscreto(
+                signo + movimiento.monto.enPantalla(),
+                color = color,
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.onGloballyPositioned { lugarMonto = it },
+            )
         },
     )
 }
 
 @Composable
-private fun etiqueta(movimiento: MovimientoResumido): String = when (movimiento.clase) {
+internal fun etiqueta(movimiento: MovimientoResumido): String = when (movimiento.clase) {
     ClaseMovimiento.GASTO, ClaseMovimiento.INGRESO ->
         movimiento.categoria?.nombre ?: stringResource(R.string.movimiento)
     ClaseMovimiento.SALDO_INICIAL -> stringResource(
@@ -920,18 +693,6 @@ private fun etiqueta(movimiento: MovimientoResumido): String = when (movimiento.
         movimiento.contraparte?.let { stringResource(R.string.pago_a_tarjeta, it.nombre) } ?: stringResource(R.string.movimiento)
     ClaseMovimiento.TRANSFERENCIA -> stringResource(R.string.transferencia)
     ClaseMovimiento.OTRO -> stringResource(R.string.movimiento)
-}
-
-/** Cierra el formulario de edición y abre la confirmación de borrado del mismo movimiento. */
-private fun pedirEliminar(
-    id: io.github.joako601.finanzas.core.domain.libro.MovimientoId,
-    estado: EstadoMovimientos,
-    cerrar: () -> Unit,
-    confirmar: (MovimientoResumido) -> Unit,
-) {
-    val resumen = estado.dias.firstNotNullOfOrNull { dia -> dia.movimientos.firstOrNull { it.movimiento.id == id } } ?: return
-    cerrar()
-    confirmar(resumen)
 }
 
 /** Estado y acciones de la búsqueda de Inicio. Con [filtro] `null` está cerrada. */
@@ -1024,14 +785,14 @@ private fun PanelBusqueda(
                 }
             }
             if (resultado != null) {
-                Text(
+                TextoDiscreto(
                     text = stringResource(
                         if (filtro.clase == null) R.string.filtro_resultado_neto else R.string.filtro_resultado_total,
                         pluralStringResource(R.plurals.filtro_conteo, resultado.conteo, resultado.conteo),
                         if (resultado.total.esNegativo) "−" + (-resultado.total).enPantalla() else resultado.total.enPantalla(),
                     ),
                     style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.fundidoAlOcultar(),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
             TextButton(onClick = cerrar, contentPadding = PaddingValues(0.dp)) {
@@ -1048,4 +809,27 @@ private fun FilaFiltro(titulo: String, chips: @Composable () -> Unit) {
         Text(titulo, style = MaterialTheme.typography.labelLarge)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { chips() }
     }
+}
+
+/** Invitación ligera para empezar: agregar una tarjeta o un pago fijo sin ocupar media pantalla. */
+@Composable
+private fun FilaAgregarRapido(onTarjeta: () -> Unit, onPagoFijo: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        ChipAgregar(R.string.chip_agregar_tarjeta, R.string.agregar_tarjeta, onTarjeta)
+        ChipAgregar(R.string.chip_agregar_pago_fijo, R.string.chip_agregar_pago_fijo_hablado, onPagoFijo)
+    }
+}
+
+@Composable
+private fun ChipAgregar(@StringRes texto: Int, @StringRes hablado: Int, onClick: () -> Unit) {
+    val descripcion = stringResource(hablado)
+    AssistChip(
+        onClick = onClick,
+        label = { Text(stringResource(texto)) },
+        leadingIcon = { Icon(painterResource(R.drawable.ic_agregar), contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize)) },
+        modifier = Modifier.semantics { contentDescription = descripcion },
+    )
 }

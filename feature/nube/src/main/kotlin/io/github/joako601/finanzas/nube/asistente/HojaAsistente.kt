@@ -1,13 +1,15 @@
 package io.github.joako601.finanzas.nube.asistente
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -17,7 +19,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -42,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -51,6 +53,10 @@ import io.github.joako601.finanzas.core.voz.AvisoDictado
 import io.github.joako601.finanzas.core.voz.BotonMicrofono
 import io.github.joako601.finanzas.core.voz.rememberDictadoLocal
 import io.github.joako601.finanzas.nube.R
+import io.github.joako601.finanzas.nube.componentes.BannerAvisoNube
+import io.github.joako601.finanzas.nube.componentes.toqueTactil
+import io.github.joako601.finanzas.nube.login.EstadoMascotaLogin
+import io.github.joako601.finanzas.nube.login.SimboloKren
 import io.github.joako601.finanzas.nube.mercado.TextoSecundario
 import kotlinx.coroutines.launch
 
@@ -95,7 +101,11 @@ internal fun HojaAsistente(repositorio: RepositorioAsistente, onCerrar: () -> Un
 
     LaunchedEffect(mensajes.size, pensando, error) { desplazamiento.animateScrollTo(desplazamiento.maxValue) }
 
-    ModalBottomSheet(onDismissRequest = onCerrar, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    ModalBottomSheet(
+        onDismissRequest = onCerrar,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.background,
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -107,7 +117,7 @@ internal fun HojaAsistente(repositorio: RepositorioAsistente, onCerrar: () -> Un
         ) {
             Text(
                 stringResource(R.string.asistente_titulo),
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.semantics { heading() },
             )
             TextoSecundario(stringResource(R.string.asistente_aviso))
@@ -116,34 +126,35 @@ internal fun HojaAsistente(repositorio: RepositorioAsistente, onCerrar: () -> Un
                 modifier = Modifier
                     .weight(1f, fill = false)
                     .verticalScroll(desplazamiento),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (mensajes.isEmpty()) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Kren(EstadoMascotaLogin.Reposo, Modifier.size(72.dp).align(Alignment.CenterHorizontally))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         listOf(R.string.asistente_ejemplo_1, R.string.asistente_ejemplo_2, R.string.asistente_ejemplo_3)
                             .forEach { id ->
                                 val ejemplo = stringResource(id)
-                                SuggestionChip(onClick = { enviar(ejemplo) }, label = { Text(ejemplo) })
+                                SuggestionChip(
+                                    onClick = { enviar(ejemplo) },
+                                    label = { Text(ejemplo) },
+                                    shape = MaterialTheme.shapes.small,
+                                )
                             }
                     }
                 }
                 mensajes.forEach { Burbuja(it) }
                 if (pensando) Pensando()
                 error?.let { e ->
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    ) {
-                        Text(
-                            stringResource(mensajeDe(e)),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.weight(1f),
-                        )
-                        if (e != ResultadoAsistente.SesionExpirada && e != ResultadoAsistente.Limite) {
-                            TextButton(onClick = { pendiente?.let { enviar(it, reintento = true) } }) {
-                                Text(stringResource(R.string.asistente_reintentar))
-                            }
+                    BannerAvisoNube(stringResource(mensajeDe(e)))
+                    if (e != ResultadoAsistente.SesionExpirada && e != ResultadoAsistente.Limite) {
+                        TextButton(
+                            onClick = { pendiente?.let { enviar(it, reintento = true) } },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        ) {
+                            Text(stringResource(R.string.asistente_reintentar))
                         }
                     }
                 }
@@ -156,7 +167,13 @@ internal fun HojaAsistente(repositorio: RepositorioAsistente, onCerrar: () -> Un
                 trailingIcon = {
                     Row {
                         BotonMicrofono(dictado, stringResource(R.string.asistente_voz))
-                        IconButton(onClick = { enviar(texto) }, enabled = texto.isNotBlank() && !pensando) {
+                        val interaccion = remember { MutableInteractionSource() }
+                        IconButton(
+                            onClick = { enviar(texto) },
+                            enabled = texto.isNotBlank() && !pensando,
+                            interactionSource = interaccion,
+                            modifier = Modifier.toqueTactil(interaccion),
+                        ) {
                             Icon(painterResource(R.drawable.ic_enviar), contentDescription = stringResource(R.string.asistente_enviar))
                         }
                     }
@@ -174,13 +191,13 @@ internal fun HojaAsistente(repositorio: RepositorioAsistente, onCerrar: () -> Un
 
 @Composable
 private fun Burbuja(mensaje: Mensaje) {
-    Box(
+    BoxWithConstraints(
         modifier = Modifier.fillMaxWidth(),
         contentAlignment = if (mensaje.dePersona) Alignment.CenterEnd else Alignment.CenterStart,
     ) {
         val quien = stringResource(if (mensaje.dePersona) R.string.asistente_tu else R.string.asistente_kren)
         Surface(
-            shape = MaterialTheme.shapes.medium,
+            shape = MaterialTheme.shapes.large,
             color = if (mensaje.dePersona) {
                 MaterialTheme.colorScheme.secondaryContainer
             } else {
@@ -188,12 +205,16 @@ private fun Burbuja(mensaje: Mensaje) {
             },
             border = if (mensaje.dePersona) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             modifier = Modifier
-                .widthIn(max = 320.dp)
+                .widthIn(max = maxWidth * 0.85f)
                 .semantics(mergeDescendants = true) {},
         ) {
-            Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(quien, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(mensaje.texto, style = MaterialTheme.typography.bodyLarge)
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (!mensaje.dePersona) Kren(EstadoMascotaLogin.Reposo, Modifier.size(16.dp))
+                    Text(quien, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                // Las respuestas traen precios y tasas: cifras tabulares como en el resto de la app.
+                Text(mensaje.texto, style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"))
             }
         }
     }
@@ -206,9 +227,23 @@ private fun Pensando() {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
     ) {
-        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+        Kren(EstadoMascotaLogin.Cargando, Modifier.size(28.dp))
         TextoSecundario(stringResource(R.string.asistente_pensando))
     }
+}
+
+/** El símbolo del login, decorativo aquí: el texto de al lado ya dice qué pasa. */
+@Composable
+private fun Kren(estado: EstadoMascotaLogin, modifier: Modifier) {
+    SimboloKren(
+        estado = estado,
+        contrasenaVisible = false,
+        intentoError = 0,
+        avanceCorreo = 0f,
+        largoContrasena = 0,
+        mayusculas = false,
+        modifier = modifier.clearAndSetSemantics {},
+    )
 }
 
 private fun mensajeDe(r: ResultadoAsistente): Int = when (r) {

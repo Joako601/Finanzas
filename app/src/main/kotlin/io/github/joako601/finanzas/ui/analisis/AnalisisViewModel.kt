@@ -1,5 +1,8 @@
 package io.github.joako601.finanzas.ui.analisis
 
+import io.github.joako601.finanzas.core.domain.analisis.CalculadorAnalisis
+import io.github.joako601.finanzas.core.domain.analisis.CortePeriodoAnalisis
+import io.github.joako601.finanzas.core.domain.analisis.PeriodoAnalisis
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.Flow
 import io.github.joako601.finanzas.core.domain.tarjetas.CalendarioBancario
@@ -25,7 +28,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.datetime.LocalDate
 

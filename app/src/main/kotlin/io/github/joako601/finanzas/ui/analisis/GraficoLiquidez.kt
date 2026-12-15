@@ -1,8 +1,11 @@
 package io.github.joako601.finanzas.ui.analisis
 
+import kotlinx.coroutines.delay
+import androidx.compose.ui.util.lerp
+import androidx.compose.animation.core.spring
+import io.github.joako601.finanzas.core.domain.analisis.CortePeriodoAnalisis
+import io.github.joako601.finanzas.ui.componentes.enPantalla
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Column
@@ -30,6 +33,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
@@ -46,7 +50,7 @@ import androidx.compose.ui.unit.dp
 import io.github.joako601.finanzas.R
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
 import io.github.joako601.finanzas.core.domain.disponible.LineaDeTiempo
-import io.github.joako601.finanzas.ui.componentes.rememberAnimacionesDesactivadas
+import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadas
 import io.github.joako601.finanzas.ui.tema.TemaFinanzas
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -54,7 +58,6 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-private val CurvaEntradaGrafico = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
 private val InsetHorizontalLienzo = 12.dp
 private val InsetVerticalLienzo = 14.dp
 private val AlturaLienzoCurva = 184.dp
@@ -90,10 +93,8 @@ fun GraficoLiquidez(
         if (sinAnimaciones) {
             progresoTrazado.snapTo(1f)
         } else if (progresoTrazado.value < 1f) {
-            progresoTrazado.animateTo(
-                targetValue = 1f,
-                animationSpec = tween(durationMillis = 420, easing = CurvaEntradaGrafico),
-            )
+            delay(130)
+            progresoTrazado.animateTo(1f, spring(dampingRatio = 1f, stiffness = 110f, visibilityThreshold = 0.001f))
         }
     }
 
@@ -108,54 +109,10 @@ fun GraficoLiquidez(
     val descripcionGrafico = stringResource(
         R.string.analisis_grafico_cd,
         corte.diasHistoricos,
-        linea.enCuentas.formatear(),
-        linea.disponible.formatear(),
+        linea.enCuentas.enPantalla(),
+        linea.disponible.enPantalla(),
     )
-    val etiquetaAccionInicio = stringResource(R.string.analisis_accion_inicio_periodo)
-    val etiquetaAccionHoy = stringResource(R.string.analisis_accion_saldo_hoy)
-    val etiquetaAccionBajo = stringResource(R.string.analisis_accion_punto_mas_bajo)
-    val etiquetaAccionRestablecer = stringResource(R.string.analisis_accion_restablecer)
-
-    val accionesAccesibilidad = remember(
-        corte.indiceHoy,
-        corte.indicePuntoMasBajo,
-        indiceInspeccionado,
-        etiquetaAccionInicio,
-        etiquetaAccionHoy,
-        etiquetaAccionBajo,
-        etiquetaAccionRestablecer,
-    ) {
-        buildList {
-            add(
-                CustomAccessibilityAction(etiquetaAccionInicio) {
-                    onInspeccionarActual(0)
-                    true
-                },
-            )
-            add(
-                CustomAccessibilityAction(etiquetaAccionHoy) {
-                    onInspeccionarActual(corteActual.indiceHoy)
-                    true
-                },
-            )
-            corte.indicePuntoMasBajo?.let { idxBajo ->
-                add(
-                    CustomAccessibilityAction(etiquetaAccionBajo) {
-                        onInspeccionarActual(idxBajo)
-                        true
-                    },
-                )
-            }
-            if (indiceInspeccionado != null) {
-                add(
-                    CustomAccessibilityAction(etiquetaAccionRestablecer) {
-                        onInspeccionarActual(null)
-                        true
-                    },
-                )
-            }
-        }
-    }
+    val accionesAccesibilidad = recordarAccionesAccesibilidad(corte, indiceInspeccionado, onInspeccionarIndice)
 
     Column(
         modifier = modifier
@@ -170,82 +127,7 @@ fun GraficoLiquidez(
                 .fillMaxWidth()
                 .height(AlturaLienzoCurva)
                 .systemGestureExclusion()
-                .pointerInput(Unit) {
-                    val insetPx = InsetHorizontalLienzo.toPx()
-                    val touchSlop = viewConfiguration.touchSlop
-
-                    fun xAIndice(x: Float, totalPuntos: Int): Int {
-                        val anchoUtil = (size.width - 2f * insetPx).coerceAtLeast(1f)
-                        val fraccion = ((x - insetPx) / anchoUtil).coerceIn(0f, 1f)
-                        return (fraccion * (totalPuntos - 1)).roundToInt().coerceIn(0, totalPuntos - 1)
-                    }
-
-                    fun emitirHapticaDeDia(indice: Int) {
-                        val actual = corteActual
-                        val punto = actual.puntosCurva.getOrNull(indice) ?: return
-                        when {
-                            indice == actual.indiceHoy ||
-                                punto.esPuntoMasBajo ||
-                                punto.esPrimerFaltante -> {
-                                haptica.performHapticFeedback(HapticFeedbackType.LongPress)
-                            }
-                            punto.tieneActividad -> {
-                                haptica.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            }
-                        }
-                    }
-
-                    awaitEachGesture {
-                        val down = awaitFirstDown(requireUnconsumed = false)
-                        var acumuladoDx = 0f
-                        var acumuladoDy = 0f
-                        var scrubbingActivo = false
-                        var ultimoIndice = -1
-
-                        while (true) {
-                            val evento = awaitPointerEvent()
-                            val cambio = evento.changes.firstOrNull { it.id == down.id } ?: evento.changes.firstOrNull() ?: break
-
-                            if (cambio.changedToUpIgnoreConsumed() || !cambio.pressed) {
-                                if (scrubbingActivo) {
-                                    cambio.consume()
-                                    onInspeccionarActual(null)
-                                }
-                                break
-                            }
-
-                            val totalPuntos = corteActual.puntosCurva.size
-                            if (totalPuntos < 2) break
-
-                            val delta = cambio.positionChange()
-                            if (!scrubbingActivo) {
-                                acumuladoDx += delta.x
-                                acumuladoDy += delta.y
-                                if (abs(acumuladoDx) > touchSlop || abs(acumuladoDy) > touchSlop) {
-                                    if (abs(acumuladoDx) >= abs(acumuladoDy)) {
-                                        scrubbingActivo = true
-                                        cambio.consume()
-                                        val idxInicial = xAIndice(cambio.position.x, totalPuntos)
-                                        ultimoIndice = idxInicial
-                                        onInspeccionarActual(idxInicial)
-                                        emitirHapticaDeDia(idxInicial)
-                                    } else {
-                                        // Gesto vertical: cede el control al verticalScroll de la pantalla.
-                                        break
-                                    }
-                                }
-                            } else {
-                                cambio.consume()
-                                val nuevoIndice = xAIndice(cambio.position.x, totalPuntos)
-                                if (nuevoIndice != ultimoIndice) {
-                                    ultimoIndice = nuevoIndice
-                                    onInspeccionarActual(nuevoIndice)
-                                    emitirHapticaDeDia(nuevoIndice)
-                                }
-                            }
-                        }
-                    }
-                }
+                .gestoInspeccion({ corteActual }, { onInspeccionarActual(it) }, haptica)
                 .drawWithCache {
                     val insetX = InsetHorizontalLienzo.toPx()
                     val insetY = InsetVerticalLienzo.toPx()
@@ -253,27 +135,7 @@ fun GraficoLiquidez(
                     val altoUtil = (size.height - 2f * insetY).coerceAtLeast(1f)
                     val yBase = size.height - insetY
 
-                    // Escala Y en Double para evitar cualquier desborde incluso en valores extremos de Long.
-                    val minDatos = if (corte.mostrarLineaCero) {
-                        min(corte.saldoMinimoCurva.centavos.toDouble(), 0.0)
-                    } else {
-                        corte.saldoMinimoCurva.centavos.toDouble()
-                    }
-                    val maxDatos = if (corte.mostrarLineaCero) {
-                        max(corte.saldoMaximoCurva.centavos.toDouble(), 0.0)
-                    } else {
-                        corte.saldoMaximoCurva.centavos.toDouble()
-                    }
-
-                    val rangoBruto = maxDatos - minDatos
-                    val margen = if (rangoBruto == 0.0) {
-                        max(abs(maxDatos) * 0.2, 10_000.0)
-                    } else {
-                        max(rangoBruto * 0.14, 1_000.0)
-                    }
-                    val minEscala = minDatos - margen
-                    val maxEscala = maxDatos + margen
-                    val rangoTotal = (maxEscala - minEscala).coerceAtLeast(1.0)
+                    val (minEscala, rangoTotal) = escalaVertical(corte)
 
                     fun mapearY(dinero: Dinero): Float {
                         val proporcion = ((dinero.centavos.toDouble() - minEscala) / rangoTotal).toFloat().coerceIn(0f, 1f)
@@ -285,17 +147,19 @@ fun GraficoLiquidez(
                         return insetX + anchoUtil * fraccion
                     }
 
-                    val coordenadas = List(puntos.size) { idx ->
-                        Offset(mapearX(idx), mapearY(puntos[idx].saldo))
-                    }
-
                     val yCero = mapearY(Dinero.CERO)
                     val yDisponible = mapearY(linea.disponible)
-                    val xHoy = coordenadas[corte.indiceHoy].x
+                    val xHoy = mapearX(corte.indiceHoy)
 
                     // Cuando $0.00 está visible, las áreas positivas cierran sobre yCero y las
                     // áreas de déficit cierran hacia arriba sobre yCero (solo pintan bajo $0.00).
                     val yCierreArea = if (corte.mostrarLineaCero && yCero in insetY..yBase) yCero else yBase
+
+                    // Al entrar, la curva está acostada en su línea y se levanta en onda, de izquierda a derecha.
+                    val coordenadas = List(puntos.size) { idx ->
+                        val onda = (progresoTrazado.value * 1.7f - 0.7f * idx / (puntos.size - 1)).coerceIn(0f, 1f)
+                        Offset(mapearX(idx), lerp(yCierreArea, mapearY(puntos[idx].saldo), onda))
+                    }
 
                     val geometria = construirGeometriaMonotona(
                         coordenadas = coordenadas,
@@ -391,52 +255,49 @@ fun GraficoLiquidez(
                             pathEffect = patronAnclaHoy,
                         )
 
-                        // 4. Curvas y áreas con animación de entrada (clip horizontal)
-                        val limiteDerecho = size.width * progresoTrazado.value
-                        clipRect(left = 0f, top = 0f, right = limiteDerecho, bottom = size.height) {
-                            // Tramo positivo (encima de yCero si hay déficit; completo si todo >= $0)
-                            val limiteInferiorPositivo = if (corte.saldoMinimoCurva.esNegativo && yCero in insetY..yBase) {
-                                yCero
-                            } else {
-                                size.height
-                            }
-                            clipRect(left = 0f, top = 0f, right = size.width, bottom = limiteInferiorPositivo) {
-                                drawPath(path = geometria.areaHistorica, brush = brushAreaHistorica)
+                        // 4. Curvas y áreas
+                        // Tramo positivo (encima de yCero si hay déficit; completo si todo >= $0)
+                        val limiteInferiorPositivo = if (corte.saldoMinimoCurva.esNegativo && yCero in insetY..yBase) {
+                            yCero
+                        } else {
+                            size.height
+                        }
+                        clipRect(left = 0f, top = 0f, right = size.width, bottom = limiteInferiorPositivo) {
+                            drawPath(path = geometria.areaHistorica, brush = brushAreaHistorica)
+                            drawPath(
+                                path = geometria.trazoHistorico,
+                                color = colorTinta,
+                                style = trazoHistorico,
+                            )
+
+                            drawPath(path = geometria.areaProyectada, brush = brushAreaProyectada)
+                            drawPath(
+                                path = geometria.trazoProyectado,
+                                color = colorTinta.copy(alpha = 0.72f),
+                                style = trazoProyeccion,
+                            )
+                        }
+
+                        // Tramo de déficit (solo la cuenca real estrictamente bajo $0.00; evita teñir un tramo plano en $0.00)
+                        if (corte.saldoMinimoCurva.esNegativo && yCero < yBase) {
+                            clipRect(
+                                left = 0f,
+                                top = (yCero + 1f).coerceAtMost(size.height),
+                                right = size.width,
+                                bottom = size.height,
+                            ) {
+                                drawPath(path = geometria.areaHistorica, brush = brushAreaDeficit)
+                                drawPath(path = geometria.areaProyectada, brush = brushAreaDeficit)
                                 drawPath(
                                     path = geometria.trazoHistorico,
-                                    color = colorTinta,
+                                    color = colorError,
                                     style = trazoHistorico,
                                 )
-
-                                drawPath(path = geometria.areaProyectada, brush = brushAreaProyectada)
                                 drawPath(
                                     path = geometria.trazoProyectado,
-                                    color = colorTinta.copy(alpha = 0.72f),
-                                    style = trazoProyeccion,
+                                    color = colorError,
+                                    style = trazoDeficit,
                                 )
-                            }
-
-                            // Tramo de déficit (solo la cuenca real estrictamente bajo $0.00; evita teñir un tramo plano en $0.00)
-                            if (corte.saldoMinimoCurva.esNegativo && yCero < yBase) {
-                                clipRect(
-                                    left = 0f,
-                                    top = (yCero + 1f).coerceAtMost(size.height),
-                                    right = size.width,
-                                    bottom = size.height,
-                                ) {
-                                    drawPath(path = geometria.areaHistorica, brush = brushAreaDeficit)
-                                    drawPath(path = geometria.areaProyectada, brush = brushAreaDeficit)
-                                    drawPath(
-                                        path = geometria.trazoHistorico,
-                                        color = colorError,
-                                        style = trazoHistorico,
-                                    )
-                                    drawPath(
-                                        path = geometria.trazoProyectado,
-                                        color = colorError,
-                                        style = trazoDeficit,
-                                    )
-                                }
                             }
                         }
 
@@ -520,6 +381,175 @@ fun GraficoLiquidez(
             fraccionHoy = corte.indiceHoy.toFloat() / (puntos.size - 1).coerceAtLeast(1).toFloat(),
         )
     }
+}
+
+/** TalkBack: saltar al inicio, a hoy, al punto más bajo o restablecer, sin tener que arrastrar. */
+@Composable
+private fun recordarAccionesAccesibilidad(
+    corte: CortePeriodoAnalisis,
+    indiceInspeccionado: Int?,
+    onInspeccionarIndice: (Int?) -> Unit,
+): List<CustomAccessibilityAction> {
+    val corteActual by rememberUpdatedState(corte)
+    val onInspeccionarActual by rememberUpdatedState(onInspeccionarIndice)
+    val etiquetaAccionInicio = stringResource(R.string.analisis_accion_inicio_periodo)
+    val etiquetaAccionHoy = stringResource(R.string.analisis_accion_saldo_hoy)
+    val etiquetaAccionBajo = stringResource(R.string.analisis_accion_punto_mas_bajo)
+    val etiquetaAccionRestablecer = stringResource(R.string.analisis_accion_restablecer)
+
+    return remember(
+        corte.indiceHoy,
+        corte.indicePuntoMasBajo,
+        indiceInspeccionado,
+        etiquetaAccionInicio,
+        etiquetaAccionHoy,
+        etiquetaAccionBajo,
+        etiquetaAccionRestablecer,
+    ) {
+        buildList {
+            add(
+                CustomAccessibilityAction(etiquetaAccionInicio) {
+                    onInspeccionarActual(0)
+                    true
+                },
+            )
+            add(
+                CustomAccessibilityAction(etiquetaAccionHoy) {
+                    onInspeccionarActual(corteActual.indiceHoy)
+                    true
+                },
+            )
+            corte.indicePuntoMasBajo?.let { idxBajo ->
+                add(
+                    CustomAccessibilityAction(etiquetaAccionBajo) {
+                        onInspeccionarActual(idxBajo)
+                        true
+                    },
+                )
+            }
+            if (indiceInspeccionado != null) {
+                add(
+                    CustomAccessibilityAction(etiquetaAccionRestablecer) {
+                        onInspeccionarActual(null)
+                        true
+                    },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Arrastrar en horizontal inspecciona día por día con háptica en los días clave. Un gesto
+ * vertical se cede al scroll de la pantalla (bloqueo direccional |dx| >= |dy|).
+ */
+private fun Modifier.gestoInspeccion(
+    corteActual: () -> CortePeriodoAnalisis,
+    onInspeccionarActual: (Int?) -> Unit,
+    haptica: HapticFeedback,
+): Modifier = pointerInput(Unit) {
+    val insetPx = InsetHorizontalLienzo.toPx()
+    val touchSlop = viewConfiguration.touchSlop
+
+    fun xAIndice(x: Float, totalPuntos: Int): Int {
+        val anchoUtil = (size.width - 2f * insetPx).coerceAtLeast(1f)
+        val fraccion = ((x - insetPx) / anchoUtil).coerceIn(0f, 1f)
+        return (fraccion * (totalPuntos - 1)).roundToInt().coerceIn(0, totalPuntos - 1)
+    }
+
+    fun emitirHapticaDeDia(indice: Int) {
+        val actual = corteActual()
+        val punto = actual.puntosCurva.getOrNull(indice) ?: return
+        when {
+            indice == actual.indiceHoy ||
+                punto.esPuntoMasBajo ||
+                punto.esPrimerFaltante -> {
+                haptica.performHapticFeedback(HapticFeedbackType.LongPress)
+            }
+            punto.tieneActividad -> {
+                haptica.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            }
+        }
+    }
+
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        var acumuladoDx = 0f
+        var acumuladoDy = 0f
+        var scrubbingActivo = false
+        var ultimoIndice = -1
+
+        while (true) {
+            val evento = awaitPointerEvent()
+            val cambio = evento.changes.firstOrNull { it.id == down.id } ?: evento.changes.firstOrNull() ?: break
+
+            if (cambio.changedToUpIgnoreConsumed() || !cambio.pressed) {
+                if (scrubbingActivo) {
+                    cambio.consume()
+                    onInspeccionarActual(null)
+                }
+                break
+            }
+
+            val totalPuntos = corteActual().puntosCurva.size
+            if (totalPuntos < 2) break
+
+            val delta = cambio.positionChange()
+            if (!scrubbingActivo) {
+                acumuladoDx += delta.x
+                acumuladoDy += delta.y
+                if (abs(acumuladoDx) > touchSlop || abs(acumuladoDy) > touchSlop) {
+                    if (abs(acumuladoDx) >= abs(acumuladoDy)) {
+                        scrubbingActivo = true
+                        cambio.consume()
+                        val idxInicial = xAIndice(cambio.position.x, totalPuntos)
+                        ultimoIndice = idxInicial
+                        onInspeccionarActual(idxInicial)
+                        emitirHapticaDeDia(idxInicial)
+                    } else {
+                        // Gesto vertical: cede el control al verticalScroll de la pantalla.
+                        break
+                    }
+                }
+            } else {
+                cambio.consume()
+                val nuevoIndice = xAIndice(cambio.position.x, totalPuntos)
+                if (nuevoIndice != ultimoIndice) {
+                    ultimoIndice = nuevoIndice
+                    onInspeccionarActual(nuevoIndice)
+                    emitirHapticaDeDia(nuevoIndice)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Mínimo y rango de la escala vertical, en centavos, con margen arriba y abajo. En Double
+ * para evitar cualquier desborde incluso en valores extremos de Long.
+ */
+private fun escalaVertical(corte: CortePeriodoAnalisis): Pair<Double, Double> {
+    val minDatos = if (corte.mostrarLineaCero) {
+        min(corte.saldoMinimoCurva.centavos.toDouble(), 0.0)
+    } else {
+        corte.saldoMinimoCurva.centavos.toDouble()
+    }
+    val maxDatos = if (corte.mostrarLineaCero) {
+        max(corte.saldoMaximoCurva.centavos.toDouble(), 0.0)
+    } else {
+        corte.saldoMaximoCurva.centavos.toDouble()
+    }
+
+    val rangoBruto = maxDatos - minDatos
+    val margen = if (rangoBruto == 0.0) {
+        max(abs(maxDatos) * 0.2, 10_000.0)
+    } else {
+        max(rangoBruto * 0.14, 1_000.0)
+    }
+    val minEscala = minDatos - margen
+    val maxEscala = maxDatos + margen
+    val rangoTotal = (maxEscala - minEscala).coerceAtLeast(1.0)
+    return minEscala to rangoTotal
 }
 
 @Composable

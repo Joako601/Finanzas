@@ -27,10 +27,8 @@ import io.github.joako601.finanzas.core.domain.mercado.UsoPropio
 import io.github.joako601.finanzas.nube.R
 import io.github.joako601.finanzas.nube.catalogo.ProductoFinanciero
 import io.github.joako601.finanzas.nube.componentes.ColoresSemanticosNube
+import io.github.joako601.finanzas.nube.componentes.MONTO_OCULTO
 import java.util.Locale
-
-/** Igual que `MONTO_OCULTO` de la app (modo discreto). */
-private const val MONTO_OCULTO = "$ ••••"
 
 /**
  * Tarjetas de crédito del catálogo que se pueden comparar: solo las que el backend marca como

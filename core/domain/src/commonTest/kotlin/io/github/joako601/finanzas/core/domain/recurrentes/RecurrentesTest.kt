@@ -4,6 +4,9 @@ import io.github.joako601.finanzas.core.domain.dinero.Dinero
 import io.github.joako601.finanzas.core.domain.libro.ClaseRegistro
 import io.github.joako601.finanzas.core.domain.libro.Cuenta
 import io.github.joako601.finanzas.core.domain.libro.CuentaId
+import io.github.joako601.finanzas.core.domain.libro.ErrorRegistro
+import io.github.joako601.finanzas.core.domain.libro.Registro
+import io.github.joako601.finanzas.core.domain.libro.RepositorioTarjetasEnMemoria
 import io.github.joako601.finanzas.core.domain.libro.RepositorioEnMemoria
 import io.github.joako601.finanzas.core.domain.libro.RepositorioRecurrentesEnMemoria
 import io.github.joako601.finanzas.core.domain.libro.ResultadoRegistro
@@ -113,7 +116,13 @@ class RecurrentesTest {
 
     private val libro = RepositorioEnMemoria()
     private val repositorio = RepositorioRecurrentesEnMemoria()
-    private val servicio = ServicioRecurrentes(libro, repositorio)
+    private val tarjetas = RepositorioTarjetasEnMemoria()
+    private val servicio = ServicioRecurrentes(libro, repositorio, tarjetas)
+    private val nu = Cuenta(CuentaId(13), "Nu", TipoCuenta.PASIVO)
+
+    private suspend fun fondear(cuenta: Cuenta, pesos: Long) {
+        libro.registrar(Registro.saldoInicial(fecha("2026-11-01"), cuenta, Dinero.pesos(pesos), libro.cuentaDeSaldosIniciales()))
+    }
 
     private suspend fun cfe(inicio: String, hoy: String) = servicio.crear(
         "CFE", ClaseRegistro.GASTO, Dinero.pesos(650), luz, Periodicidad.BIMESTRAL, fecha(inicio), fecha(hoy),
@@ -140,10 +149,11 @@ class RecurrentesTest {
     @Test
     fun registrar_anota_el_gasto_real_y_avanza_la_fecha_en_una_transaccion() = runTest {
         val recibo = cfe(inicio = "2026-11-10", hoy = "2026-11-01")
+        fondear(efectivo, 1_000)
         val resultado = servicio.registrar(recibo, "712.40", efectivo, luz, fecha("2026-11-09"))
 
         assertIs<ResultadoRegistro.Valido>(resultado)
-        val movimiento = libro.observarMovimientos().first().single()
+        val movimiento = libro.observarMovimientos().first().single { it.descripcion == "CFE" }
         val resumen = movimiento.resumir(listOf(efectivo, luz).associateBy { it.id })
         assertEquals(Dinero.pesos(712, 40), resumen.monto)
         assertEquals("CFE", movimiento.descripcion)
@@ -159,6 +169,29 @@ class RecurrentesTest {
         assertIs<ResultadoRegistro.Invalido>(resultado)
         assertTrue(libro.observarMovimientos().first().isEmpty())
         assertEquals(fecha("2026-11-10"), repositorio.observarRecurrentes().first().single().proxima)
+    }
+
+    @Test
+    fun registrar_sin_fondos_no_guarda_ni_avanza() = runTest {
+        val recibo = cfe(inicio = "2026-11-10", hoy = "2026-11-01")
+        fondear(efectivo, 500)
+        val resultado = assertIs<ResultadoRegistro.Invalido>(servicio.registrar(recibo, "712.40", efectivo, luz, fecha("2026-11-09")))
+
+        assertEquals(setOf(ErrorRegistro.SIN_FONDOS), resultado.errores)
+        assertEquals(Dinero.pesos(500), resultado.disponible)
+        assertEquals(1, libro.observarMovimientos().first().size)
+        assertEquals(fecha("2026-11-10"), repositorio.observarRecurrentes().first().single().proxima)
+    }
+
+    @Test
+    fun registrar_con_tarjeta_sobre_su_linea_no_guarda() = runTest {
+        tarjetas.guardarTarjeta(nu, Dinero.pesos(5_000), diaDeCorte = 5, diaLimite = 25)
+        libro.registrar(Registro.gasto(fecha("2026-11-02"), Dinero.pesos(4_800), nu, luz))
+        val recibo = cfe(inicio = "2026-11-10", hoy = "2026-11-01")
+
+        val resultado = assertIs<ResultadoRegistro.Invalido>(servicio.registrar(recibo, "300", nu, luz, fecha("2026-11-09")))
+        assertEquals(Dinero.pesos(200), resultado.disponible)
+        assertIs<ResultadoRegistro.Valido>(servicio.registrar(recibo, "200", nu, luz, fecha("2026-11-09")))
     }
 
     @Test
@@ -222,6 +255,14 @@ class RecurrentesTest {
         servicio.omitir(cfe(inicio = "2026-11-10", hoy = "2026-11-01"))
         assertTrue(libro.observarMovimientos().first().isEmpty())
         assertEquals(fecha("2027-01-10"), repositorio.observarRecurrentes().first().single().proxima)
+    }
+
+    @Test
+    fun deshacer_omitir_regresa_a_la_fecha_previa() = runTest {
+        val r = cfe(inicio = "2026-11-10", hoy = "2026-11-01")
+        servicio.omitir(r)
+        servicio.deshacerOmitir(r)
+        assertEquals(r.proxima, repositorio.observarRecurrentes().first().single().proxima)
     }
 
     // ---- Avisos ----

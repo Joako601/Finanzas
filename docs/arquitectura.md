@@ -1,72 +1,140 @@
 # Arquitectura
 
-Este documento describe cómo está organizado Kren 1.0. El porqué de cada decisión está
-en [decisiones.md](decisiones.md), citada aquí como D-xxx.
+Este documento describe cómo está organizado Kren hoy: qué módulos tiene, qué puede depender
+de qué, cómo viajan los datos y qué nunca sale del teléfono. El porqué de cada decisión está
+en [decisiones.md](decisiones.md), citada aquí como D-xxx. Las palabras del dominio
+(corte, MSI, disponible real…) se explican en el [glosario](glosario.md).
 
-## Módulos
+**Contenido**
+
+1. [Contexto](#1-contexto)
+2. [Módulos](#2-módulos)
+3. [Capas dentro de cada módulo](#3-capas-dentro-de-cada-módulo)
+4. [Flujos principales](#4-flujos-principales)
+5. [Base de datos (esquema v9)](#5-base-de-datos-esquema-v9)
+6. [Disponible real](#6-disponible-real)
+7. [Recordatorios](#7-recordatorios)
+8. [Estado, hilos y errores](#8-estado-hilos-y-errores)
+9. [Pruebas](#9-pruebas)
+10. [Seguridad en el build](#10-seguridad-en-el-build)
+
+---
+
+## 1. Contexto
+
+Kren es una app Android sin servidor propio para el libro: los movimientos, saldos, tarjetas
+y metas viven en una base SQLite del teléfono. La red solo sirve para la cuenta opcional,
+Mercado y el asistente, y todo eso pasa por un único módulo (D-026).
+
+```mermaid
+flowchart LR
+    usuario(["Usuario"])
+    subgraph tel ["Teléfono"]
+        kren["Kren<br/>io.github.joako601.finanzas.nube"]
+        banco["Apps del banco<br/>(sus notificaciones)"]
+        sistema["Android<br/>AlarmManager · BiometricPrompt<br/>SpeechRecognizer · ML Kit"]
+        db[("SQLite<br/>el libro")]
+    end
+    subgraph net ["Internet (opcional)"]
+        fb["Firebase Auth<br/>correo y Google"]
+        api["Backend Spring Boot<br/>repositorio aparte"]
+        gem["Gemini<br/>(lo llama el backend)"]
+    end
+
+    usuario -->|"captura, consulta"| kren
+    banco -->|"aviso de compra"| kren
+    kren <--> sistema
+    kren <--> db
+    kren -->|"sesión"| fb
+    kren -->|"divisas, indicadores,<br/>inhábiles, catálogo, preguntas"| api
+    api --> gem
+```
+
+Qué cruza la frontera del teléfono y qué no está detallado en [privacidad.md](privacidad.md).
+
+## 2. Módulos
 
 ```mermaid
 flowchart TB
-    subgraph app [":app — Android"]
-        ui["ui/*<br/>pantallas Compose y ViewModels"]
-        cont["Contenedor<br/>inyección manual"]
-        rec["recordatorios/<br/>AlarmManager · ReceptorAlarma · ReceptorSistema"]
-    end
+    app[":app<br/>Compose · ViewModels · Contenedor<br/>recordatorios · lectura de avisos · escaneo"]
+    nube[":feature:nube<br/>sesión · Mercado · catálogo · asistente<br/><b>único módulo con red</b>"]
+    voz[":core:voz<br/>dictado en el teléfono"]
+    data[":core:data<br/>Room v9 · respaldo cifrado"]
+    domain[":core:domain<br/>Kotlin Multiplatform (JVM + JS)<br/>reglas puras y puertos"]
 
-    subgraph data [":core:data — Android"]
-        room["FinanzasDatabase (Room v7)<br/>DAOs y repositorios *Room"]
-        resp["Respaldo · CifradoRespaldo<br/>PBKDF2 + AES-GCM"]
-    end
+    app --> nube
+    app --> voz
+    app --> data
+    app --> domain
+    nube --> voz
+    nube --> domain
+    data -->|api| domain
+    nube -.-x|prohibido por la guardia| data
 
-    subgraph domain [":core:domain — Kotlin Multiplatform (JVM + JS)"]
-        reglas["Reglas<br/>libro · tarjetas · disponible<br/>recurrentes · metas · recordatorios"]
-        puertos["Puertos<br/>RepositorioLibro · RepositorioTarjetas<br/>RepositorioRecurrentes · RepositorioMetas<br/>RepositorioRecordatorios"]
-    end
-
-    subgraph nube [":feature:nube — solo distribución nube"]
-        sesion["login · registro · recuperar"]
-        red["catálogo · divisas · cliente REST"]
-    end
-
-    ui --> cont
-    cont --> room
-    cont --> reglas
-    room -.->|implementa| puertos
-    reglas --> puertos
-    rec --> reglas
-    app -.->|nubeImplementation| nube
+    classDef red stroke:#FF9F0A,stroke-width:2px
+    class nube red
 ```
 
-| Módulo | Depende de | Regla que lo protege |
-|---|---|---|
-| `:core:domain` | Solo kotlinx-datetime y coroutines | Compila también para JS, así que no puede importar nada de Android ni de la JVM (D-004) |
-| `:core:data` | `:core:domain` (como `api`) | No tiene red. La guardia de dependencias rechaza Firebase y las librerías HTTP |
-| `:core:voz` | Compose y `SpeechRecognizer` del sistema | Sin red ni `:core:data`. Solo reconocimiento en el teléfono (`createOnDeviceSpeechRecognizer`); nunca cae al de la nube |
-| `:feature:nube` | Firebase Auth, Credential Manager | No puede depender de `:core:data`, así que nunca lee la base local (D-020) |
-| `:app` | Todos los anteriores | La distribución `privada` falla al compilar si aparece el permiso `INTERNET` (D-005) |
+| Módulo | Depende de | Qué contiene | Regla que lo protege |
+|---|---|---|---|
+| [`:core:domain`](../core/domain/README.md) | kotlinx-datetime y coroutines | Tipos de valor, servicios con las reglas, puertos `Repositorio*`, lectores de avisos, tickets y dictado | Compila también para JS: no puede importar nada de Android ni de la JVM (D-004) |
+| [`:core:data`](../core/data/README.md) | `:core:domain` (como `api`) | Room, DAOs, adaptadores que implementan los puertos, respaldo cifrado | `verificarDependencias` rechaza Firebase, Play Services y librerías HTTP |
+| [`:core:voz`](../core/voz/README.md) | Compose y el `SpeechRecognizer` del sistema | Dictado en vivo y su aviso | Sin red ni `:core:data`; solo `createOnDeviceSpeechRecognizer`, nunca el de la nube |
+| [`:feature:nube`](../feature/nube/README.md) | `:core:domain`, `:core:voz`, Firebase Auth, Credential Manager | Login, registro, Mercado, catálogo, asistente, cliente REST | No puede depender de `:core:data`: nunca lee la base (D-020, D-025) |
+| [`:app`](../app/README.md) | Todos los anteriores, ML Kit, biometric, Lottie | Pantallas, ViewModels, `Contenedor`, recordatorios, `ServicioLecturaBancos`, escáner | `verificarPermisos*` falla si aparece un permiso fuera de la lista (D-026) |
+| `:herramientas:registrador-notificaciones` | — | App aparte para juntar avisos reales de bancos (fase 0) | No entra al APK de Kren ([README](../herramientas/registrador-notificaciones/README.md)) |
 
-## Capas
+Las guardias corren con `./gradlew check` y en el CI, así que una dependencia en la dirección
+equivocada rompe el build en lugar de llegar a una versión.
 
-Kren sigue una arquitectura de puertos y adaptadores ligera:
+## 3. Capas dentro de cada módulo
 
-1. **Dominio** (`:core:domain`): tipos de valor (`Dinero`, `CuentaId`), entidades y
-   servicios con las reglas (`Registro`, `ServicioLibro`, `CalendarioTarjeta`,
-   `ComprasAMeses`, `LineaDeTiempo`, `PlanRecordatorios`). Las interfaces `Repositorio*` son los puertos.
-2. **Datos** (`:core:data`): adaptadores de Room que implementan los puertos. Las
-   entidades de Room nunca salen de este módulo, porque los mapeos las convierten en
-   tipos del dominio.
-3. **Presentación** (`:app`): un `ViewModel` por pantalla expone un `StateFlow` de estado
-   inmutable y las pantallas Compose lo dibujan. La navegación es estado propio, sin
-   Navigation Compose (D-008).
-4. **Composición** (`Contenedor.kt`): crea la base, los repositorios y los servicios una
-   sola vez y los entrega a los ViewModels, sin Hilt ni Koin (D-007).
+Kren sigue puertos y adaptadores, sin framework:
 
-## Flujo: registrar un gasto con tarjeta
+```mermaid
+flowchart LR
+    subgraph pres ["Presentación · :app"]
+        pantalla["Pantalla Compose"] -->|"evento"| vm["ViewModel"]
+        vm -->|"StateFlow del estado"| pantalla
+    end
+    subgraph dom ["Dominio · :core:domain"]
+        servicio["Servicios y reglas<br/>Registro · CalendarioTarjeta<br/>LineaDeTiempo · PlanRecordatorios"]
+        puerto["Puertos<br/>RepositorioLibro · RepositorioTarjetas<br/>RepositorioRecurrentes · RepositorioMetas<br/>RepositorioRecordatorios · RepositorioAvisos"]
+    end
+    subgraph datos ["Datos · :core:data"]
+        adaptador["Repositorio*Room"] --> dao["DAO"] --> sqlite[("SQLite")]
+    end
+    cont["Contenedor.kt<br/>composición, una sola vez"]
+
+    vm --> servicio
+    vm --> puerto
+    adaptador -. implementa .-> puerto
+    cont -. crea .-> vm
+    cont -. crea .-> adaptador
+```
+
+1. **Dominio** (`:core:domain`): `Dinero` (`Long` de centavos en una `value class`, D-003),
+   entidades y servicios con las reglas. Las interfaces `Repositorio*` son los puertos. Todo es
+   código puro y se prueba en la JVM y en JS.
+2. **Datos** (`:core:data`): adaptadores de Room que implementan los puertos. Las entidades de
+   Room son `internal` y nunca salen del módulo: los mapeos las convierten en tipos del dominio.
+3. **Presentación** (`:app` y `:feature:nube`): un `ViewModel` por pantalla expone un
+   `StateFlow` de estado inmutable que la pantalla dibuja. La navegación es estado propio, sin
+   Navigation Compose (D-008, D-021).
+4. **Composición** (`Contenedor.kt`): crea la base, los repositorios y los servicios una sola
+   vez y los entrega a los ViewModels, sin Hilt ni Koin (D-007).
+
+Cómo se aplica esto clase por clase (una responsabilidad, dónde va cada cálculo, qué no se
+duplica) está en [reglas-de-codigo.md](reglas-de-codigo.md).
+
+## 4. Flujos principales
+
+### 4.1 Registrar un gasto con tarjeta
 
 ```mermaid
 sequenceDiagram
     actor U as Usuario
-    participant P as PantallaMovimientos
+    participant P as HojaCaptura
     participant VM as MovimientosViewModel
     participant D as Registro (dominio)
     participant R as RepositorioLibroRoom
@@ -83,10 +151,113 @@ sequenceDiagram
     VM-->>P: nuevo estado (saldo y disponible real)
 ```
 
-Como cada pantalla observa un `Flow` de Room, guardar un gasto actualiza Inicio,
-Tarjetas, Análisis y el disponible real sin recargar nada a mano.
+Cada pantalla observa un `Flow` de Room, así que guardar un gasto actualiza Inicio, Tarjetas,
+Análisis y el disponible real sin recargar nada a mano. Si los asientos no suman cero,
+`Registro` devuelve un resultado inválido y nada llega a la base (D-002).
 
-## Base de datos (esquema v7)
+### 4.2 Tres formas de llenar la misma hoja
+
+El aviso del banco, el dictado y el escáner no guardan nada: solo llenan la hoja de captura,
+y el usuario confirma. Así un error de lectura nunca ensucia el libro (D-027, D-029).
+
+```mermaid
+flowchart LR
+    subgraph fuentes ["Fuente"]
+        aviso["Aviso del banco<br/>ServicioLecturaBancos"]
+        voz["Dictado<br/>DictadoLocal (:core:voz)"]
+        foto["Ticket o recibo<br/>Escaner · ML Kit"]
+    end
+    subgraph lectores ["Lector puro (:core:domain)"]
+        la["LectorAvisos.leer"]
+        im["interpretarMovimiento"]
+        ld["unirRenglones · leerQrCfdi"]
+    end
+    aviso --> la --> pend[("aviso_pendiente")] --> inicio["Inicio: pendientes"]
+    voz --> im
+    foto --> ld
+    inicio -->|"tocar"| hoja
+    im --> hoja
+    ld --> hoja
+    hoja["HojaCaptura llena<br/>(marca lo que falta)"] -->|"Guardar"| reg["Flujo 4.1"]
+```
+
+- **Aviso del banco:** del texto solo se guardan monto, comercio, fecha y si el formato está
+  verificado; el texto completo se descarta. Nu se lee con formatos comprobados en avisos
+  reales; otras apps, de forma genérica y marcadas como no verificadas.
+- **Dictado:** `SpeechRecognizer` en el teléfono; el audio nunca sale (D-026).
+- **Escaneo:** ML Kit descargado por Play Services. La imagen y el texto se procesan en el
+  teléfono y la foto se guarda reducida en `filesDir/tickets/`, fuera del respaldo (D-029).
+
+### 4.3 Mercado
+
+```mermaid
+sequenceDiagram
+    participant P as PantallaMercado
+    participant VM as MercadoViewModel
+    participant R as RepositorioMercado
+    participant C as CacheMercado (noBackupFilesDir)
+    participant API as Backend
+
+    P->>VM: abrir pestaña
+    VM->>R: cargar()
+    R->>C: leer último guardado (por uid)
+    C-->>VM: datos con su antigüedad
+    alt pasaron más de 15 min o el usuario jala para actualizar
+        R->>API: /divisas · /indicadores · /calendario/inhabiles · /productos
+        API-->>R: cada parte por separado
+        R->>C: escritura atómica
+        R-->>VM: datos nuevos (una parte que falla conserva la anterior)
+    end
+    VM->>VM: comparar con el uso propio<br/>(calculado en :app, nunca enviado)
+```
+
+Los cálculos contra CETES y el comparador de tarjetas viven en `:core:domain`. El uso propio
+(gasto de 3 meses, deuda, tasa) lo calcula `:app` y se lo pasa a la pestaña; nada del libro
+viaja al servidor (D-025).
+
+### 4.4 Respaldo y restauración
+
+```mermaid
+sequenceDiagram
+    actor U as Usuario
+    participant VM as RespaldoViewModel
+    participant R as Respaldo (:core:data)
+    participant C as CifradoRespaldo
+    participant DB as Room
+
+    U->>VM: restaurar(archivo, contraseña)
+    VM->>R: restaurar(sobre, contraseña)
+    R->>C: descifrar (PBKDF2-SHA256 600 000 vueltas + AES-GCM)
+    C-->>R: copia de la base o error de contraseña
+    R->>R: abrir la copia con Room (migra si es de una versión vieja)
+    R->>R: validarConElDominio(copia)
+    R->>DB: copiarTodo en una sola transacción
+    DB-->>VM: Flows emiten los datos restaurados
+```
+
+Si cualquier paso falla, la base original queda intacta: la copia vive en un archivo temporal
+que se borra al terminar (D-018).
+
+### 4.5 Arranque y desbloqueo
+
+```mermaid
+stateDiagram-v2
+    state "Pestañas" as Pestanas
+    [*] --> Splash: MainActivity.onCreate
+    Splash --> Bloqueada: bloqueo activado y el teléfono tiene PIN
+    Splash --> Pestanas: sin bloqueo
+    Bloqueada --> Pestanas: BiometricPrompt (huella o PIN)
+    Bloqueada --> Bloqueada: cancelar, tocar el logo reintenta
+    Pestanas --> Bloqueada: vuelve tras más de 30 s en segundo plano
+```
+
+Las pestañas son Inicio, Análisis, Metas, Mercado (solo con sesión) y Perfil. En el primer uso,
+Inicio abre la bienvenida a pantalla completa hasta que hay datos. Si el teléfono ya no tiene
+PIN, la app no bloquea para no dejar al usuario fuera. Con la opción de pantallas protegidas,
+la ventana usa `FLAG_SECURE`: el sistema no permite capturas y la miniatura de recientes sale
+en blanco (D-028).
+
+## 5. Base de datos (esquema v9)
 
 ```mermaid
 erDiagram
@@ -105,6 +276,8 @@ erDiagram
         bool archivada
         int orden
         string icono
+        string clabe "v9"
+        string terminacion "v9"
     }
     movimiento {
         long id PK
@@ -165,12 +338,36 @@ erDiagram
         string tipo
         instant entregado_en
     }
+    aviso_pendiente {
+        long id PK
+        string clave UK "evita duplicados"
+        string paquete
+        string clase
+        long centavos
+        string detalle
+        string fecha
+        bool verificado
+        long recibido_en
+    }
 ```
 
-Los esquemas exportados de cada versión (v1 a v7) están en `core/data/schemas/`.
-Cada salto tiene una prueba de migración que corre en un dispositivo real (D-012).
+| Versión | Cambio | Decisión |
+|---|---|---|
+| 1 | Libro en partida doble: `cuenta`, `movimiento`, `asiento` | D-002 |
+| 2 | Tarjetas y estados de cuenta | D-013 |
+| 3 | `recordatorio_entregado` | D-015 |
+| 4 | Pagos y cobros fijos (`recurrente`, con la especificación `De3a4`) | D-016 |
+| 5 | Topes por categoría y metas de ahorro | — |
+| 6 | Meses sin intereses (`movimiento.meses`) | D-022 |
+| 7 | Aportes a metas, ícono de cuenta, tasa de la tarjeta, cuenta preferida del pago fijo | D-023 |
+| 8 | `aviso_pendiente` | D-027 |
+| 9 | CLABE y terminación de la cuenta | — |
 
-## Disponible real
+Los esquemas exportados de cada versión están en `core/data/schemas/` y cada salto es una
+`AutoMigration` con su prueba en un dispositivo real (D-012). La guardia de documentación
+comprueba que el número de este título sea el de `FinanzasDatabase`.
+
+## 6. Disponible real
 
 ```mermaid
 flowchart LR
@@ -181,11 +378,11 @@ flowchart LR
     lt["LineaDeTiempo<br/>saldo proyectado día por día"] --> min["Disponible real =<br/>mínimo de los 30 días"]
 ```
 
-El número que ve el usuario no es el saldo de hoy, sino el punto más bajo al que
-llegará el saldo antes de que entre el siguiente ingreso. Así se evita gastar hoy un
-dinero que ya está comprometido para la tarjeta (D-017).
+El número que ve el usuario no es el saldo de hoy, sino el punto más bajo al que llegará el
+saldo antes de que entre el siguiente ingreso. Así se evita gastar hoy un dinero que ya está
+comprometido para la tarjeta (D-017).
 
-## Recordatorios
+## 7. Recordatorios
 
 ```mermaid
 flowchart LR
@@ -197,31 +394,54 @@ flowchart LR
     recv --> plan
 ```
 
-El plan se recalcula cada vez en lugar de guardar una lista de alarmas. Por eso un
-reinicio o un cambio de hora no deja avisos huérfanos (D-015).
+El plan se recalcula cada vez en lugar de guardar una lista de alarmas. Por eso un reinicio o
+un cambio de hora no deja avisos huérfanos, y `recordatorio_entregado` impide que uno se
+repita (D-015).
 
-## Distribuciones
+## 8. Estado, hilos y errores
+
+- **Estado:** cada ViewModel combina `Flow`s de los repositorios con `combine` y publica un
+  solo `StateFlow` inmutable. La UI no guarda estado de negocio; solo el de la interacción
+  (texto a medio escribir, hoja abierta) con `rememberSaveable`.
+- **Hilos:** Room ejecuta sus consultas fuera del hilo principal; el respaldo y la red usan
+  `withContext(Dispatchers.IO)`. Las corrutinas viven en `viewModelScope`, así que se cancelan
+  al cerrar la pantalla.
+- **Errores esperados** (dato inválido, contraseña incorrecta, red caída) se devuelven como
+  tipos sellados (`ResultadoRegistro`, `ResultadoAsistente`…) y se muestran en la pantalla.
+  Las excepciones quedan para lo inesperado.
+- **Sin red:** Mercado muestra lo último guardado con su antigüedad; el libro no depende de la
+  red en ningún caso.
+
+## 9. Pruebas
 
 ```mermaid
-flowchart TB
-    codigo["Mismo código base"] --> privada
-    codigo --> nube
-    privada["privada<br/>io.github.joako601.finanzas<br/>sin INTERNET"]
-    nube["nube<br/>io.github.joako601.finanzas.nube<br/>+ :feature:nube"]
-    nube --> fb["Firebase Auth<br/>correo y Google"]
-    nube --> api["Backend Spring Boot<br/>(repositorio aparte)"]
+flowchart BT
+    dom["Dominio · Kotest en JVM y JS<br/>la mayoría de las pruebas"]
+    jvm["ViewModels y lógica de :app y :feature:nube<br/>JUnit en la JVM"]
+    room["Room, migraciones y respaldo<br/>en el teléfono"]
+    ui["UI y accesibilidad<br/>Compose en el teléfono"]
+    manual["Instalar encima en el S24 FE<br/>y comparar la huella de la base"]
+    dom --> jvm --> room --> ui --> manual
 ```
 
-Las dos se pueden instalar a la vez porque tienen paquetes distintos. La base de datos
-financiera nunca sale del teléfono en ninguna de las dos: la sección nube solo maneja la
-sesión y el catálogo (D-020, D-021).
+| Nivel | Comando | Dónde corre |
+|---|---|---|
+| Dominio, ViewModels, guardias, lint | `./gradlew check` | Local y CI |
+| Room, migraciones, respaldo | `./gradlew :core:data:connectedDebugAndroidTest` | Teléfono |
+| UI y accesibilidad | `./gradlew :app:connectedPruebasAndroidTest` | Teléfono (tipo de build `pruebas`) |
 
-## Seguridad en el build
+El registro de cada versión probada está en [verificacion.md](verificacion.md).
+
+## 10. Seguridad en el build
 
 - `gradle/verification-metadata.xml`: SHA-256 de cada artefacto descargado (D-010).
-- `gradle/guardia-dependencias.gradle.kts`: lista de grupos permitidos por módulo, para
-  que una dependencia de red no se cuele en `:core:*`.
-- `settings.gradle.kts`: el repositorio de Google solo sirve grupos de Google y AndroidX,
-  para evitar la confusión de dependencias.
-- Respaldo en Android desactivado para la base (`backup_rules.xml`,
+- `gradle/guardia-dependencias.gradle.kts`: grupos permitidos por módulo, para que una
+  dependencia de red no se cuele en `:core:*`.
+- `gradle/guardia-codigo.gradle.kts`: tamaño de clases y funciones, imports sin uso
+  ([reglas-de-codigo.md](reglas-de-codigo.md)).
+- `gradle/guardia-docs.gradle.kts`: enlaces rotos en la documentación y números que deben
+  coincidir con el código ([README de docs](README.md#cómo-se-mantiene-al-día)).
+- `settings.gradle.kts`: el repositorio de Google solo sirve grupos de Google y AndroidX, para
+  evitar la confusión de dependencias.
+- Respaldo de Android desactivado para la base (`backup_rules.xml`,
   `data_extraction_rules.xml`, D-006): el único respaldo es el cifrado con tu contraseña.

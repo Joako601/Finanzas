@@ -4,6 +4,43 @@ Notas cortas, escritas al momento de decidir. Cada una dice qué se decidió, po
 qué se descartó y cómo se verifica. Si una decisión cambia, se agrega una nota nueva
 que la reemplaza; no se borra la anterior.
 
+## Índice
+
+| # | Decisión | Fecha | Estado |
+|---|---|---|---|
+| [D-001](#d-001-construir-por-iteraciones-en-lugar-de-cerrar-las-siete-decisiones-primero) | Construir por iteraciones en lugar de cerrar las siete decisiones primero | 2026-11-16 | Vigente |
+| [D-002](#d-002-partida-doble) | Partida doble | 2026-11-16 | Vigente |
+| [D-003](#d-003-dinero-como-long-de-centavos-en-una-value-class) | Dinero como `Long` de centavos en una `value class` | 2026-11-16 | Vigente |
+| [D-004](#d-004-el-dominio-tiene-dos-objetivos-jvm-y-js-para-que-la-regla-de-pureza-sea-real) | El dominio tiene dos objetivos (JVM y JS) para que la regla de pureza sea real | 2026-11-16 | Vigente |
+| [D-005](#d-005-sin-permiso-internet-con-guardia-en-el-build) | Sin permiso `INTERNET`, con guardia en el build | 2026-11-16 | Reemplazada en parte por [D-026](#d-026-una-sola-distribución-la-nube) |
+| [D-006](#d-006-base-excluida-del-respaldo-en-la-nube-y-de-la-transferencia-entre-teléfonos) | Base excluida del respaldo en la nube Y de la transferencia entre teléfonos | 2026-11-16 | Vigente |
+| [D-007](#d-007-inyección-de-dependencias-manual-koin-pospuesto) | Inyección de dependencias manual (Koin pospuesto) | 2026-11-16 | Vigente |
+| [D-008](#d-008-sin-navigation-compose-por-ahora) | Sin Navigation Compose por ahora | 2026-11-16 | Vigente |
+| [D-009](#d-009-compilesdk-37-targetsdk-36-37-desde-el-paso-7) | compileSdk 37, targetSdk 36 (37 desde el paso 7) | 2026-11-16 | Vigente |
+| [D-010](#d-010-verificación-de-dependencias-con-sha-256) | Verificación de dependencias con SHA-256 | 2026-11-16 | Vigente |
+| [D-011](#d-011-el-usuario-captura-los-datos-de-su-estado-de-cuenta-la-app-no-los-calcula) | El usuario captura los datos de su estado de cuenta; la app no los calcula | 2026-11-18 | Vigente |
+| [D-012](#d-012-actualizar-sin-perder-datos-migraciones-obligatorias-desde-la-versión-1) | Actualizar sin perder datos: migraciones obligatorias desde la versión 1 | 2026-11-18 | Vigente |
+| [D-013](#d-013-módulo-de-tarjetas-modelo-y-supuestos-explícitos) | Módulo de tarjetas: modelo y supuestos explícitos | 2026-11-18 | Vigente |
+| [D-014](#d-014-identidad-visual-propia-en-lugar-del-color-dinámico) | Identidad visual propia en lugar del color dinámico | 2026-11-19 | Vigente |
+| [D-015](#d-015-recordatorios-con-alarmmanager-inexacto-y-plan-recalculado) | Recordatorios con AlarmManager inexacto y plan recalculado | 2026-11-19 | Vigente |
+| [D-016](#d-016-pagos-e-ingresos-fijos-como-plantillas-que-se-registran-con-un-toque) | Pagos e ingresos fijos como plantillas que se registran con un toque | 2026-11-19 | Vigente |
+| [D-017](#d-017-disponible-real-el-saldo-proyectado-más-bajo-de-los-próximos-30-días) | Disponible real: el saldo proyectado más bajo de los próximos 30 días | 2026-11-19 | Vigente |
+| [D-018](#d-018-respaldo-cifrado-con-contraseña-propia-y-exportación-a-csv) | Respaldo cifrado con contraseña propia y exportación a CSV | 2026-11-19 | Vigente |
+| [D-019](#d-019-editar-movimientos-y-transferir-entre-cuentas-propias) | Editar movimientos y transferir entre cuentas propias | 2026-11-19 | Vigente |
+| [D-020](#d-020-distribución-nube-opcional-y-aislada-de-la-app-privada) | Distribución nube opcional y aislada de la app privada | 2026-11-21 | Reemplazada en parte por [D-026](#d-026-una-sola-distribución-la-nube) |
+| [D-021](#d-021-navegación-interna-de-featurenube-con-estado-propio-en-lugar-de-navigation-compose) | Navegación interna de `:feature:nube` con estado propio en lugar de Navigation Compose | 2026-11-21 | Vigente |
+| [D-022](#d-022-kren-10-compras-a-meses-sin-intereses-y-cierre-de-la-versión) | Kren 1.0: compras a meses sin intereses y cierre de la versión | 2026-11-25 | Vigente |
+| [D-023](#d-023-base-v7-una-sola-migración-para-análisis-tarjetas-pagos-fijos-y-metas) | Base v7: una sola migración para Análisis, tarjetas, pagos fijos y Metas | 2026-11-25 | Vigente |
+| [D-024](#d-024-tanda-3-metas-ahorro-y-perfil-sin-cambio-de-esquema) | Tanda 3: Metas, ahorro y Perfil sin cambio de esquema | 2026-11-26 | Vigente |
+| [D-025](#d-025-pestaña-mercado-datos-públicos-en-caché-y-cálculos-locales) | Pestaña Mercado: datos públicos en caché y cálculos locales | 2026-11-26 | Vigente |
+| [D-026](#d-026-una-sola-distribución-la-nube) | Una sola distribución: la nube | 2026-11-30 | Vigente |
+| [D-027](#d-027-captura-automática-desde-los-avisos-del-banco) | Captura automática desde los avisos del banco | 2026-12-02 | Vigente |
+| [D-028](#d-028-desbloqueo-con-biometricprompt-y-modo-discreto-en-toda-la-app) | Desbloqueo con BiometricPrompt y modo discreto en toda la app | 2026-12-02 | Vigente |
+| [D-029](#d-029-escanear-tickets-recibos-y-estados-de-cuenta-en-el-teléfono) | Escanear tickets, recibos y estados de cuenta en el teléfono | 2026-12-08 | Vigente |
+| [D-030](#d-030-movimiento-propio-el-dinero-se-mueve-como-el-logo) | Movimiento propio: el dinero se mueve como el logo | 2026-12-14 | Vigente |
+
+Al final están las [dependencias y su razón](#dependencias-y-su-razón).
+
 ---
 
 ## D-001 Construir por iteraciones en lugar de cerrar las siete decisiones primero
@@ -191,7 +228,7 @@ de hoy, no que las de hoy fueran legítimas. Las firmas PGP no se verifican porq
 mayoría de los artefactos de Google Maven no están firmados.
 
 **Al agregar o actualizar una dependencia:**
-`./gradlew --write-verification-metadata sha256 :app:assemblePrivadaDebug :app:assemblePrivadaRelease :app:assembleNubeDebug :app:assembleNubeRelease check :core:data:assembleDebugAndroidTest`
+`./gradlew --write-verification-metadata sha256 :app:assembleDebug :app:assembleRelease check :core:data:assembleDebugAndroidTest`
 y se revisa la diferencia del XML en el commit. Al regenerar, Gradle borra los
 comentarios del archivo: hay que restaurar el que explica `trusted-artifacts`.
 
@@ -330,7 +367,9 @@ decorativo:
 - **Motion "Seda iOS":** toque táctil `scale(0.97)` con resorte `(0.90, 500)` y háptica,
   transiciones horizontales `300 ms / 220 ms` en `:feature:nube`, saldo rodante de `360 ms`
   y los 8 Lottie JSON + `MascotaLogin` re-paleteados a monocromático, respetando
-  `ANIMATOR_DURATION_SCALE == 0f`.
+  `ANIMATOR_DURATION_SCALE == 0f`. Reemplazado por
+  [D-030](#d-030-movimiento-propio-el-dinero-se-mueve-como-el-logo); los Lottie de estados
+  vacíos, carga y cuenta siguen.
 
 ---
 
@@ -824,6 +863,174 @@ menos una tarjeta de crédito.
 
 ---
 
+## D-026 Una sola distribución: la nube
+
+**Fecha:** 2026-11-30
+
+**Reemplaza:** la parte de D-005 que prohíbe `INTERNET` en la app y las dos distribuciones de D-020.
+
+**Contexto:** mantener `privada` y `nube` duplicaba el punto de entrada (`ContenidoApp`,
+`fuenteDatosPublicos`), las tareas de build, el CI, el script de instalación y las pruebas,
+y obligaba a que cada pantalla aceptara "no hay cuenta" como caso aparte. Mercado, el
+catálogo, el asistente y el login ya solo existían en la nube.
+
+**Decisión:**
+- `:app` deja de tener *product flavors*. `:feature:nube` entra con `implementation`.
+- El paquete sigue siendo `io.github.joako601.finanzas.nube` (y `.nube.debug`), así la app
+  que ya está instalada se actualiza sin perder su base. La antigua privada
+  (`io.github.joako601.finanzas`) queda instalada aparte y sin actualizaciones.
+- Se mantienen las guardias que siguen protegiendo algo: `verificarPermisos*` (con
+  `INTERNET` y `ACCESS_NETWORK_STATE` permitidos), y `verificarDependencias` en `:core:*` y
+  `:feature:nube`. Así la red sigue viviendo solo en `:feature:nube`, y ese módulo sigue
+  sin ver `:core:data` (D-020).
+- "Usar sin cuenta" sigue existiendo: la base financiera nunca sale del teléfono.
+
+**Descartado:** conservar la privada como variante oculta, porque es el mismo costo de
+mantenimiento sin nadie que la use.
+
+**Consecuencias:** cualquier dependencia puede pedir red en `:app` sin que falle el build;
+la revisión y la guardia de `:core:*` lo cubren. Se verifica con
+`./gradlew check :app:assembleRelease`.
+
+---
+
+## D-027 Captura automática desde los avisos del banco
+
+**Fecha:** 2026-12-02
+
+**Contexto:** el registrador de la fase 0 juntó 35 avisos reales en 12 días (2026-11-20 a
+2026-12-02) sin que el ahorro de batería cortara el servicio. El autor confirmó que todos
+sus movimientos llegaron como aviso. Por banco:
+- **Nu:** compras, transferencias recibidas y enviadas, todas en el canal
+  `NUBANK_NOTIFICATION_CHANNEL_TRANSACTION_UPDATES` con texto fijo. Las promociones van por
+  otros canales. Hay resúmenes de grupo sin texto. Una compra se avisó una hora después,
+  pero el texto trae la fecha y hora de la compra.
+- **Mercado Pago:** la cuenta del autor es argentina (montos `$ 200.000`); promociones y
+  depósitos llegan por el mismo canal.
+- **BBVA:** no está instalada en el teléfono; sin datos.
+- No hubo rechazos ni devoluciones, así que no se conoce su formato.
+
+**Decisión:**
+- `LectorAvisos` (`:core:domain`) convierte un aviso en `AvisoBancario`. Nu se lee con los
+  formatos verificados y solo en su canal de movimientos; un texto que no cuadra no se
+  adivina. Cualquier otra app que el usuario active se lee de forma genérica, **sin
+  verificar**: pide un monto en formato mexicano y una palabra de movimiento, y descarta
+  promociones, rechazos y códigos.
+- `ServicioLecturaBancos` (`NotificationListenerService`) guarda la sugerencia en la tabla
+  `aviso_pendiente` (base versión 8, migración automática). Del aviso solo se guardan monto,
+  comercio, fecha y si está verificado, nunca el texto. De las apps que no se leen solo se
+  recuerda el nombre, y solo si su aviso menciona un monto en pesos, para poder activarlas
+  en Perfil → Privacidad → Leer avisos de bancos. Nu aparece siempre.
+- Nada entra al libro sin confirmar: Inicio muestra los pendientes; tocar uno abre la hoja
+  de registro llena (categoría adivinada por el comercio con el mismo intérprete de la voz)
+  y la ✕ lo descarta. La cuenta con que se guarda se recuerda para ese banco.
+- Kren no manda una notificación propia por cada sugerencia: el banco ya avisó.
+
+**Descartado:** guardar el movimiento directo (un error en el formato ensuciaría el libro);
+una lista fija de paquetes de bancos mexicanos (nombres sin verificar; el usuario elige de
+las apps que de verdad le mandan avisos); Mercado Pago como banco verificado (la cuenta
+observada no es mexicana).
+
+**Consecuencias:** si Nu cambia su texto, sus avisos dejan de sugerir movimientos, pero no
+se registra nada falso. Rechazos y devoluciones quedan pendientes hasta ver su formato.
+Pruebas: 12 del lector con los avisos reales (nombres cambiados), 1 del ViewModel y la
+migración 7→8.
+
+---
+
+## D-028 Desbloqueo con BiometricPrompt y modo discreto en toda la app
+
+**Fecha:** 2026-12-02
+
+**Contexto:** el bloqueo de la 1.0 usaba `KeyguardManager.createConfirmDeviceCredentialIntent`
+para no sumar dependencias ni permisos. Esa pantalla es otra Activity: tapa el splash y
+manda al usuario fuera de Kren para confirmar. `androidx.biometric` 1.1.0 ya llegaba como
+transitiva de `credentials-play-services-auth`, y sus permisos se quitaban del manifiesto.
+El modo discreto solo cubría Inicio y Mercado: Análisis, Metas y el diálogo de archivar una
+cuenta mostraban los montos con el ojo cerrado.
+
+**Decisión:**
+- `MainActivity` pasa a `FragmentActivity` y pide `BiometricPrompt` con
+  `BIOMETRIC_STRONG or DEVICE_CREDENTIAL` (en Android 9 y 10, `BIOMETRIC_WEAK or
+  DEVICE_CREDENTIAL`, porque el sistema rechaza la otra combinación). La hoja aparece encima
+  del splash. Se declara la misma versión 1.1.0 que ya estaba verificada. En Android 8 sigue
+  la pantalla de `KeyguardManager`: ahí la librería muestra su propio diálogo de huella, que
+  exige un tema AppCompat que Kren no usa. Si la app se va al fondo antes de pedir la huella,
+  no se llama a `authenticate` (la librería la ignoraría sin avisar) y tocar el logo la pide.
+- Se aceptan `USE_BIOMETRIC` y `USE_FINGERPRINT` en la guardia de permisos: son permisos
+  normales que permiten pedir la hoja del sistema, no leer la huella.
+- `LocalMontosOcultos` se provee una vez para todas las pestañas y el ojo está en Inicio,
+  Análisis y Metas (`BotonModoDiscreto`). Doble toque sobre el disponible de Inicio también
+  lo alterna (solo gesto; TalkBack usa el botón).
+- Atrás predictivo activado (`enableOnBackInvokedCallback`): cada `BackHandler` se activa solo
+  cuando hay algo que cerrar; salir de la app lo hace el sistema.
+
+**Consecuencias:** un permiso más en el APK que se explica arriba. Con el ojo cerrado aún se
+ve el color de error de un monto negativo y el signo "−" del patrimonio neto, igual que en
+Inicio desde la 1.0.
+
+## D-029 Escanear tickets, recibos y estados de cuenta en el teléfono
+
+**Fecha:** 2026-12-08
+
+**Contexto:** capturar a mano un ticket, un recibo de luz o el estado de cuenta de la tarjeta
+es lo más lento de llevar las cuentas. Los formularios ya se llenan desde código (avisos del
+banco, dictado), así que solo falta leer la foto.
+
+**Decisión:**
+- ML Kit de Google, en sus versiones que baja Play Services (no van en el APK): escáner de
+  documentos (recorta y endereza; no pide permiso de cámara), lectura de texto y lectura del
+  QR de las facturas CFDI. Todo corre en el teléfono: la foto y el texto no salen de él.
+- Solo en `:app`: la guardia de dependencias prohíbe Play Services en `:core:*`. El dominio
+  recibe renglones de texto con su posición y no sabe de ML Kit.
+- Primero se juntan textos reales de tickets en el S24 y después se escriben las pruebas del
+  lector con ellos (como en D-027), para no calibrar contra formatos inventados.
+- La foto del ticket se guarda en `filesDir/tickets/{id}.jpg`, reducida. No hay columna nueva:
+  que exista el archivo es lo que dice que hay foto. No entra al respaldo y se borra al
+  restaurar uno, porque los ids del respaldo pueden ser de movimientos distintos.
+
+**Consecuencias:** ML Kit manda a Google datos de uso (modelo del teléfono, versión de la app,
+tiempos de lectura), no imágenes ni texto. Hay que declararlo en "Seguridad de los datos" de
+Play. Si Play Services no está o el modelo aún se descarga, el escaneo avisa que no pudo leer y
+la captura a mano sigue igual.
+
+## D-030 Movimiento propio: el dinero se mueve como el logo
+
+**Fecha:** 2026-12-14
+
+**Contexto:** las animaciones eran las de cualquier app: una sola curva para todo, fundido con
+deslizamiento al cambiar de pestaña, `scale(0.97)` en cada toque, el saldo contando desde $0 y
+una palomita de 120 dp que tapaba el saldo justo cuando cambiaba.
+
+**Decisión:** el logo (lo que sale, lo que entra y tu saldo en medio) es la gramática de todo el
+movimiento. Cuatro reglas:
+
+1. **La dirección significa algo.** Lo que sale se va por la derecha y lo que entra llega por la
+   izquierda. Nada más viaja en horizontal: pestañas, pasos y subpantallas se mueven en vertical.
+2. **El monto pesa.** Recorrido, velocidad y vibración salen de `Dinero.pesoFrenteA`
+   (logarítmico: $30 frente a $27,000 pesa 0.02; $8,000, 0.74).
+3. **La tinta se estira.** Toda selección es una mancha (`Tinta`) que se alarga y se recoge. El
+   modo discreto tapa los montos con barras de tinta del mismo largo.
+4. **Nunca una cifra falsa ni un adorno.** Solo ruedan los dígitos que cambian. Hay una sola
+   celebración: al cumplir una meta, su barra se vuelve el logo.
+
+**Detalles que importan al tocar este código:**
+
+- `DineroEnCamino` coordina la hoja de captura, la píldora, la cifra y la fila. El movimiento ya
+  está guardado cuando empieza a verse: la animación nunca decide si algo se guardó.
+- La hoja de captura es otra ventana. Al guardar se le toma una foto y la capa de la app la
+  dibuja bajando mientras el botón se vuelve píldora.
+- La línea que divide la tarjeta de Inicio (`Horizonte`) son los próximos 30 días. Sus saldos
+  salen de `LineaDeTiempo.saldoPorDia`, los mismos de Análisis.
+- Los resortes no revisan *Quitar animaciones*: con la escala del sistema en 0, Compose los
+  termina en el primer cuadro. Las esperas (`delay`) sí tienen que revisarlo.
+
+**Alternativas descartadas:** más Lottie (no conocen el monto ni dónde está la cifra) y la
+librería de movimiento de Material 3 Expressive (otra vez el ritmo de todas las apps).
+
+**Cómo se verifica:** pruebas en la JVM de lo que se calcula (`PesoTest`, `PasoDeDigitoTest`,
+`FilasVivasTest`, `LineaDeTiempoTest`). El ritmo y la vibración solo se comprueban en el teléfono.
+
 ## Dependencias y su razón
 
 | Dependencia | Para qué | Alternativa descartada |
@@ -842,7 +1049,11 @@ menos una tarjeta de crédito.
 | room-testing (solo pruebas) | `MigrationTestHelper`: crea la base en una versión anterior desde su esquema exportado, migra y valida contra el esquema nuevo (D-012) | Probar la migración con SQL suelto: no compara contra el esquema que Room espera |
 | espresso-core 3.7.0 (solo pruebas) | Lo usan por dentro las pruebas de Compose. La versión que traen (3.5.0) llama por reflexión a `InputManager.getInstance`, que ya no existe en Android 17: fallaba antes de probar nada en el S24 FE. Se fija la estable más nueva | Bajar el `targetSdk` o probar en otro teléfono: no arregla nada |
 | compose ui-test-junit4 y ui-test-manifest (solo pruebas) | Prueba de accesibilidad de la pantalla principal en el teléfono: revisa el árbol de semántica que lee TalkBack (nombre y 48 dp de todo lo tocable). Arrastra Espresso y Hamcrest, también solo de pruebas. Corre con el tipo de compilación `pruebas` (paquete `.pruebas`) porque las pruebas instrumentadas desinstalan la app al terminar | Robolectric: corre en la JVM pero descarga Android completo por su cuenta, fuera de la verificación de dependencias; Accessibility Scanner: manual |
-| firebase-bom 35.2.0 y firebase-auth (solo `:feature:nube` / flavor `nube`) | Autenticación por correo y contraseña en la distribución nube opcional (D-020), sin Analytics, Crashlytics ni Messaging. Fijado con BoM y hashes SHA-256 en `verification-metadata.xml` | Google Services plugin + `google-services.json`: obliga a meter credenciales en la configuración global y complica aislar la distribución privada |
-| androidx.credentials 1.5.0, credentials-play-services-auth y googleid 1.1.1 (solo `:feature:nube` / flavor `nube`) | "Entrar con Google" en el login: el teléfono entrega el ID token y Firebase lo verifica. Vigiladas por la guardia de dependencias para que nunca lleguen a la distribución privada | Google Sign-In clásico (`play-services-auth`): obsoleto y reemplazado por Credential Manager |
+| firebase-bom 35.2.0 y firebase-auth (solo `:feature:nube`) | Autenticación por correo y contraseña en la cuenta opcional (D-020), sin Analytics, Crashlytics ni Messaging. Fijado con BoM y hashes SHA-256 en `verification-metadata.xml` | Google Services plugin + `google-services.json`: obliga a meter credenciales en la configuración global y complica aislar la distribución privada |
+| androidx.credentials 1.5.0, credentials-play-services-auth y googleid 1.1.1 (solo `:feature:nube`) | "Entrar con Google" en el login: el teléfono entrega el ID token y Firebase lo verifica. Vigiladas por la guardia de dependencias para que nunca lleguen a la distribución privada | Google Sign-In clásico (`play-services-auth`): obsoleto y reemplazado por Credential Manager |
+| kotlinx-serialization-json 1.13.0 (solo `:feature:nube`) | Leer las respuestas del backend y escribir la caché de Mercado y el cuerpo del catálogo. Las tasas pasan por `DecimalJson`, que lee y escribe el número exacto sin `Double` | El lector JSON propio (`JsonLector`, 272 líneas): era código nuestro para escapes, unicode y números. `org.json` del sistema: sin tipos y con `Double` para los decimales |
+| Coil 3.6.3 con OkHttp (solo `:feature:nube`) | Imágenes del catálogo y foto de la cuenta: caché en memoria y disco, ajuste al tamaño en pantalla y cancelación al salir | La descarga propia con `HttpURLConnection` y `BitmapFactory`, que decodificaba la imagen completa y no guardaba nada en disco |
+| androidx.biometric 1.1.0 (`:app`) | Bloqueo con huella o PIN en una hoja del sistema encima del splash (D-028). Ya llegaba como transitiva de credentials-play-services-auth | `KeyguardManager.createConfirmDeviceCredentialIntent`: abre otra Activity que tapa el splash y está obsoleta |
 | lottie-compose 6.7.1 (`:app` y `:feature:nube`) | Animaciones vectoriales geométricas 100% locales desde `res/raw/` (éxito, error, carga y estados vacíos) respetando movimiento reducido, sin pedir permiso `INTERNET` ni arrastrar librerías de red (verificado en `privadaRelease`) | Animaciones dibujadas a mano en `Canvas` para cada estado: más código de mantenimiento para secuencias con Trim Paths y curvas cubic-bezier |
+| play-services-mlkit-document-scanner 16.0.0, play-services-mlkit-text-recognition 19.0.2 y play-services-mlkit-barcode-scanning 18.3.1 (`:app`) | Escanear tickets, recibos, estados de cuenta y el QR de las facturas, todo en el teléfono (D-029). Los modelos los baja Play Services, así que el APK casi no crece | CameraX con recorte propio: mucha más interfaz y pide permiso de cámara. Mandar la foto a un modelo en la nube: cuesta por lectura y el ticket sale del teléfono |
 | material-icons | **No se usa**: el único ícono se copió como vector XML | — |

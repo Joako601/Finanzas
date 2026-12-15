@@ -1,5 +1,9 @@
 package io.github.joako601.finanzas.ui.componentes
 
+import io.github.joako601.finanzas.ui.tema.TemaFinanzas
+import kotlinx.coroutines.withTimeoutOrNull
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.animation.core.LinearEasing
 import kotlinx.coroutines.coroutineScope
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.semantics.onClick
@@ -7,16 +11,12 @@ import androidx.compose.ui.semantics.contentDescription
 import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.foundation.gestures.detectTapGestures
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +28,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -43,11 +45,12 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp as lerpColor
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
@@ -57,10 +60,14 @@ import androidx.compose.ui.util.lerp
 import io.github.joako601.finanzas.R
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadas
 
 private val FondoSplashKren = Color(0xFF111111)
 private val TextoSplashKren = Color(0xFFF5F5F7)
 private val VerdePuntoKren = Color(0xFF30D158)
+
+/** Cuánto sigue cada barra al irse, en recorridos de entrada (18 unidades del logo): unas 70. */
+private const val PASO_BARRA_FUERA = 3.9f
 private val CurvaSedaSplash = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
 
 /**
@@ -82,13 +89,24 @@ internal object EstadoSplashKren {
 
     /** El splash ya se fue: la pantalla de abajo puede empezar su entrada. */
     var terminado: Boolean by mutableStateOf(false)
+
+    /** Dónde está el punto "hoy" del horizonte de Inicio (en la ventana); `null` si no se ve. */
+    var puntoHoy: Offset? by mutableStateOf(null)
+
+    /** El punto del logo va hacia [puntoHoy]: el horizonte espera sin punto ni línea. */
+    var puntoEnCamino: Boolean by mutableStateOf(false)
+
+    /** Entrada de la app de abajo mientras el splash se va: 0 = 12 dp abajo y al 98.5 %, 1 = en su lugar. */
+    var entradaApp: Float by mutableFloatStateOf(1f)
 }
 
 /**
  * Entrada animada de marca **Kren** (~960 ms, estilo Apple / Linear):
- * 1. Las dos barras blancas del Logo 8 se deslizan simétricamente hasta alinearse.
- * 2. El punto semántico `#30D158` brota al centro con un halo discreto.
- * 3. Aparece el nombre **Kren** y toda la capa se funde suavemente hacia la app.
+ * 1. Las dos barras blancas del Logo 8 se trazan (crecen mientras se deslizan), la de abajo 55 ms después.
+ * 2. El punto semántico `#30D158` brota al centro con dos anillos escalonados.
+ * 3. Aparece el nombre **Kren**.
+ * 4. Si Inicio ya muestra su horizonte, las barras siguen de largo y el punto baja a ser "hoy"; en
+ *    la portada, el logo viaja a su lugar; si no hay ninguno, la capa se funde y la app sube.
  *
  * Si el usuario tiene desactivadas las animaciones del sistema, termina de inmediato.
  */
@@ -100,19 +118,21 @@ fun SplashAnimadoKren(
     onPedirDesbloqueo: () -> Unit = {},
 ) {
     val sinAnimaciones = rememberAnimacionesDesactivadas()
-    val vista = LocalView.current
+    val haptica = LocalHapticFeedback.current
     // Con el logo armado, esperando la huella: tocarlo la vuelve a pedir.
     var esperando by remember { mutableStateOf(false) }
 
     // Evita que pulsar Atrás durante los ~960 ms cierre la app o afecte la pantalla inferior.
-    // Esperando la huella, Atrás manda Kren al fondo (como cualquier app bloqueada).
-    BackHandler(enabled = true) {
-        if (esperando) vista.context.encontrarActivity()?.moveTaskToBack(true)
-    }
+    // Esperando la huella no hay nada que cerrar: Atrás lo atiende el sistema (al fondo desde
+    // Android 12, cerrar antes; `desbloqueada` no se pierde), con Atrás predictivo,
+    // porque bloqueada la app de abajo no está compuesta.
+    BackHandler(enabled = !esperando) {}
 
-    val progresoBarras = remember { Animatable(0f) }
+    val progresoBarraSup = remember { Animatable(0f) }
+    val progresoBarraInf = remember { Animatable(0f) }
     val progresoPunto = remember { Animatable(0f) }
     val progresoHalo = remember { Animatable(0f) }
+    val progresoHaloExterior = remember { Animatable(0f) }
     val progresoNombre = remember { Animatable(0f) }
     val opacidadSalida = remember { Animatable(1f) }
     val escalaSalida = remember { Animatable(1f) }
@@ -127,20 +147,38 @@ fun SplashAnimadoKren(
         onPedirDesbloqueo()
         coroutineScope {
             val pista = launch { progresoPista.animateTo(1f, tween(durationMillis = 320, easing = CurvaSedaSplash)) }
+            // El punto respira mientras espera: dice "sigo aquí" sin texto ni movimiento brusco.
+            val respiracion = if (sinAnimaciones) null else launch {
+                while (true) {
+                    progresoPunto.animateTo(1.12f, tween(durationMillis = 1200, easing = CurvaSedaSplash))
+                    progresoPunto.animateTo(1f, tween(durationMillis = 1200, easing = CurvaSedaSplash))
+                }
+            }
             snapshotFlow { bloqueada() }.first { !it }
             pista.cancel()
+            respiracion?.cancel()
         }
         progresoPista.snapTo(0f)
+        // La respiración se cortó a medio camino: el punto vuelve a su tamaño antes de salir.
+        if (!sinAnimaciones) progresoPunto.animateTo(1f, tween(durationMillis = 160, easing = CurvaSedaSplash))
         esperando = false
+        haptica.performHapticFeedback(HapticFeedbackType.Confirm)
     }
     // Dónde quedó el logo del splash (centrado, 84 dp), para calcular el viaje al destino.
     var origenLogo by remember { mutableStateOf<Rect?>(null) }
+    // Salida hacia Inicio: las barras siguen de largo y el punto baja hasta "hoy".
+    val salidaBarras = remember { Animatable(0f) }
+    val puntoX = remember { Animatable(0f) }
+    val puntoY = remember { Animatable(0f) }
+    var destinoPunto by remember { mutableStateOf<Offset?>(null) }
+    val colorPuntoHoy = TemaFinanzas.colores.ingreso
 
     LaunchedEffect(sinAnimaciones) {
         if (sinAnimaciones) {
             // Sin animaciones: el logo ya armado espera la huella, si hace falta, y se va.
             if (bloqueada()) {
-                progresoBarras.snapTo(1f)
+                progresoBarraSup.snapTo(1f)
+                progresoBarraInf.snapTo(1f)
                 progresoPunto.snapTo(1f)
                 progresoNombre.snapTo(1f)
                 esperarDesbloqueo()
@@ -151,10 +189,11 @@ fun SplashAnimadoKren(
             return@LaunchedEffect
         }
         launch {
-            progresoBarras.animateTo(
-                targetValue = 1f,
-                animationSpec = spring(dampingRatio = 0.84f, stiffness = 360f),
-            )
+            progresoBarraSup.animateTo(1f, spring(dampingRatio = 0.84f, stiffness = 360f))
+        }
+        launch {
+            delay(55)
+            progresoBarraInf.animateTo(1f, spring(dampingRatio = 0.84f, stiffness = 360f))
         }
         launch {
             delay(180)
@@ -171,6 +210,10 @@ fun SplashAnimadoKren(
             )
         }
         launch {
+            delay(270)
+            progresoHaloExterior.animateTo(1f, tween(durationMillis = 540, easing = CurvaSedaSplash))
+        }
+        launch {
             delay(280)
             progresoNombre.animateTo(
                 targetValue = 1f,
@@ -179,12 +222,31 @@ fun SplashAnimadoKren(
         }
 
         delay(720)
+        // El saldo puede tardar más que el logo: se le espera poco y, si no llega, se sale sin él. Con
+        // huella la app se compone apenas al desbloquear y necesita más.
+        val espera = if (bloqueada()) 600L else 250L
         esperarDesbloqueo()
+        withTimeoutOrNull(espera) { snapshotFlow { EstadoSplashKren.run { destinoLogo != null || puntoHoy != null } }.first { it } }
+        val hoy = EstadoSplashKren.puntoHoy
         if (EstadoSplashKren.destinoLogo != null) {
             // Con destino: el fondo y el nombre se van mientras el logo viaja a su lugar.
             val fondo = launch { opacidadFondo.animateTo(0f, tween(durationMillis = 300, easing = CurvaSedaSplash)) }
             viaje.animateTo(1f, spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessLow))
             fondo.join()
+        } else if (hoy != null) {
+            // El punto no se va: baja a ser "hoy" en el horizonte de Inicio. Las barras siguen su
+            // camino (lo que sale a la derecha, la otra a la izquierda) y el fondo deja ver la app.
+            destinoPunto = hoy
+            EstadoSplashKren.puntoEnCamino = true
+            coroutineScope {
+                launch { salidaBarras.animateTo(1f, spring(dampingRatio = 1f, stiffness = 200f)) }
+                launch { progresoNombre.animateTo(0f, tween(durationMillis = 140)) }
+                launch { opacidadFondo.animateTo(0f, tween(durationMillis = 340, easing = LinearEasing)) }
+                launch { puntoX.animateTo(1f, spring(dampingRatio = 0.95f, stiffness = 120f, visibilityThreshold = 0.002f)) }
+                launch { puntoY.animateTo(1f, spring(dampingRatio = 0.82f, stiffness = 150f, visibilityThreshold = 0.002f)) }
+            }
+            haptica.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            EstadoSplashKren.puntoEnCamino = false
         } else {
             val salidaAlpha = launch {
                 opacidadSalida.animateTo(
@@ -198,12 +260,30 @@ fun SplashAnimadoKren(
                     animationSpec = tween(durationMillis = 240, easing = CurvaSedaSplash),
                 )
             }
+            // La app de abajo sube a su lugar mientras el splash se va. El salto a 0 no se ve:
+            // en este instante el fondo del splash todavía la tapa entera.
+            val entrada = Animatable(0f)
+            EstadoSplashKren.entradaApp = 0f
+            val entradaApp = launch {
+                entrada.animateTo(1f, tween(durationMillis = 300, easing = CurvaSedaSplash)) {
+                    EstadoSplashKren.entradaApp = value
+                }
+            }
             salidaAlpha.join()
             salidaEscala.join()
+            entradaApp.join()
         }
         EstadoSplashKren.yaMostrado = true
         EstadoSplashKren.terminado = true
         onTerminar()
+    }
+
+    // Si el splash se va a medias (otra vuelta por el bloqueo), la app no queda corrida.
+    DisposableEffect(Unit) {
+        onDispose {
+            EstadoSplashKren.entradaApp = 1f
+            EstadoSplashKren.puntoEnCamino = false
+        }
     }
 
     val desplazamientoNombrePx = with(LocalDensity.current) { 8.dp.toPx() }
@@ -219,6 +299,17 @@ fun SplashAnimadoKren(
                 scaleY = escalaSalida.value
             }
             .drawBehind { drawRect(FondoSplashKren, alpha = opacidadFondo.value) }
+            .drawWithContent {
+                drawContent()
+                val hasta = destinoPunto?.let { EstadoSplashKren.puntoHoy ?: it } ?: return@drawWithContent
+                val desde = origenLogo?.center ?: return@drawWithContent
+                val avance = puntoY.value.coerceIn(0f, 1f)
+                drawCircle(
+                    color = lerpColor(VerdePuntoKren, colorPuntoHoy, avance),
+                    radius = lerp(7f, 5f, avance).dp.toPx(),
+                    center = Offset(lerp(desde.x, hasta.x, puntoX.value), lerp(desde.y, hasta.y, puntoY.value)),
+                )
+            }
             // Bloquea toques accidentales hacia la pantalla inferior; esperando, un toque pide la huella.
             .pointerInput(esperando) { detectTapGestures { if (esperando) onPedirDesbloqueo() } }
             .clearAndSetSemantics {
@@ -237,14 +328,16 @@ fun SplashAnimadoKren(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             LogoKrenAnimado(
-                progresoBarras = { progresoBarras.value },
-                progresoPunto = { progresoPunto.value },
+                progresoBarraSup = { progresoBarraSup.value + salidaBarras.value * PASO_BARRA_FUERA },
+                progresoBarraInf = { progresoBarraInf.value + salidaBarras.value * PASO_BARRA_FUERA },
+                progresoPunto = { if (destinoPunto == null) progresoPunto.value else 0f },
                 progresoHalo = { progresoHalo.value },
+                progresoHaloExterior = { progresoHaloExterior.value },
                 // Durante el viaje toma los colores de la pantalla de destino (tinta y verde del
                 // tema): al aterrizar es idéntico al símbolo que queda debajo.
                 colorBarras = {
                     val destino = EstadoSplashKren.destinoLogo
-                    if (destino == null) Color.White else lerpColor(Color.White, destino.colorBarras, viaje.value.coerceIn(0f, 1f))
+                    if (destino == null) Color.White.copy(alpha = (1f - 1.6f * salidaBarras.value).coerceIn(0f, 1f)) else lerpColor(Color.White, destino.colorBarras, viaje.value.coerceIn(0f, 1f))
                 },
                 colorPunto = {
                     val destino = EstadoSplashKren.destinoLogo
@@ -304,9 +397,11 @@ fun SplashAnimadoKren(
  */
 @Composable
 internal fun LogoKrenAnimado(
-    progresoBarras: () -> Float,
+    progresoBarraSup: () -> Float,
+    progresoBarraInf: () -> Float,
     progresoPunto: () -> Float,
     progresoHalo: () -> Float = { 0f },
+    progresoHaloExterior: () -> Float = { 0f },
     colorBarras: () -> Color = { Color.White },
     colorPunto: () -> Color = { VerdePuntoKren },
     modifier: Modifier = Modifier,
@@ -316,29 +411,36 @@ internal fun LogoKrenAnimado(
             val u = size.minDimension / 66f
             val grosor = 8.5f * u
             val trazoHalo = Stroke(width = 1.6f * u)
+            val trazoHaloExterior = Stroke(width = 1.2f * u)
             val ySup = 17f * u
             val yInf = 49f * u
             val centro = Offset(33f * u, 33f * u)
             val radioPunto = 5.5f * u
             val recorridoX = 18f * u
+            val largoInicial = 4f * u
+            val largoFinal = 28f * u
 
             onDrawBehind {
-                val pBarras = progresoBarras()
-                val alphaBarras = pBarras.coerceIn(0f, 1f)
-                val offsetX = (1f - pBarras) * recorridoX
-
-                val colorBarra = colorBarras().copy(alpha = alphaBarras)
+                val color = colorBarras()
+                // Cada barra se traza: crece de 4u a 28u (más rápido que el deslizamiento) con la
+                // punta delantera por delante; la de arriba entra por la izquierda, la de abajo por la derecha.
+                val pSup = progresoBarraSup()
+                val offSup = (1f - pSup) * recorridoX
+                val largoSup = lerp(largoInicial, largoFinal, 1f - (1f - pSup.coerceIn(0f, 1f)).let { it * it })
                 drawLine(
-                    color = colorBarra,
-                    start = Offset(13f * u - offsetX, ySup),
-                    end = Offset(41f * u - offsetX, ySup),
+                    color = color.copy(alpha = color.alpha * (pSup * 3f).coerceIn(0f, 1f)),
+                    start = Offset(41f * u - offSup - largoSup, ySup),
+                    end = Offset(41f * u - offSup, ySup),
                     strokeWidth = grosor,
                     cap = StrokeCap.Round,
                 )
+                val pInf = progresoBarraInf()
+                val offInf = (1f - pInf) * recorridoX
+                val largoInf = lerp(largoInicial, largoFinal, 1f - (1f - pInf.coerceIn(0f, 1f)).let { it * it })
                 drawLine(
-                    color = colorBarra,
-                    start = Offset(25f * u + offsetX, yInf),
-                    end = Offset(53f * u + offsetX, yInf),
+                    color = color.copy(alpha = color.alpha * (pInf * 3f).coerceIn(0f, 1f)),
+                    start = Offset(25f * u + offInf, yInf),
+                    end = Offset(25f * u + offInf + largoInf, yInf),
                     strokeWidth = grosor,
                     cap = StrokeCap.Round,
                 )
@@ -355,6 +457,16 @@ internal fun LogoKrenAnimado(
                     )
                 }
 
+                val pExterior = progresoHaloExterior().coerceIn(0f, 1f)
+                if (pExterior > 0f && pExterior < 1f) {
+                    drawCircle(
+                        color = VerdePuntoKren.copy(alpha = (1f - pExterior) * 0.2f),
+                        radius = 6f * u + 24f * u * pExterior,
+                        center = centro,
+                        style = trazoHaloExterior,
+                    )
+                }
+
                 val pPunto = progresoPunto().coerceAtLeast(0f)
                 if (pPunto > 0.01f) {
                     drawCircle(
@@ -366,10 +478,4 @@ internal fun LogoKrenAnimado(
             }
         },
     )
-}
-
-private tailrec fun Context.encontrarActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.encontrarActivity()
-    else -> null
 }

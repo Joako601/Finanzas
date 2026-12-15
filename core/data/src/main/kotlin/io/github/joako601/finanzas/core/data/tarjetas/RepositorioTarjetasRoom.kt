@@ -19,7 +19,7 @@ internal class RepositorioTarjetasRoom(
     override fun observarTarjetas(): Flow<List<Tarjeta>> = dao.observarTarjetas().map { filas ->
         filas.map {
             Tarjeta(
-                cuenta = Cuenta(CuentaId(it.cuentaId), it.nombre, TipoCuenta.valueOf(it.tipo), it.archivada),
+                cuenta = Cuenta(CuentaId(it.cuentaId), it.nombre, TipoCuenta.valueOf(it.tipo), it.archivada, it.icono, it.clabe, it.terminacion),
                 lineaDeCredito = Dinero(it.lineaCentavos),
                 diaDeCorte = it.diaCorte,
                 diaLimite = it.diaLimite,
@@ -52,7 +52,6 @@ internal class RepositorioTarjetasRoom(
 
     override suspend fun actualizarTarjeta(cuenta: Cuenta, lineaDeCredito: Dinero, diaDeCorte: Int, diaLimite: Int): Tarjeta {
         val tarjeta = Tarjeta(cuenta, lineaDeCredito, diaDeCorte, diaLimite)
-        dao.actualizarNombreCuentaTarjeta(cuenta.id.valor, cuenta.nombre)
         dao.actualizarDatosTarjeta(cuenta.id.valor, lineaDeCredito.centavos, diaDeCorte, diaLimite)
         return tarjeta
     }

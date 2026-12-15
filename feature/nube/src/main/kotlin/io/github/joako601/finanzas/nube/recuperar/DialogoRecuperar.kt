@@ -1,5 +1,6 @@
 package io.github.joako601.finanzas.nube.recuperar
 
+import io.github.joako601.finanzas.nube.componentes.llegaDelDedo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.defaultMinSize
@@ -12,7 +13,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -26,7 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -37,6 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.joako601.finanzas.nube.R
 import io.github.joako601.finanzas.nube.componentes.AnimacionLottie
+import io.github.joako601.finanzas.nube.componentes.CargandoKren
 import io.github.joako601.finanzas.nube.sesion.RepositorioSesion
 
 /**
@@ -75,6 +75,7 @@ fun DialogoRecuperar(
 
     if (estado.enviado) {
         AlertDialog(
+            modifier = Modifier.llegaDelDedo(),
             onDismissRequest = cerrar,
             containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
             shape = MaterialTheme.shapes.large,
@@ -117,6 +118,7 @@ fun DialogoRecuperar(
         val descripcionEnviando = stringResource(R.string.nube_recuperar_enviando)
 
         AlertDialog(
+            modifier = Modifier.llegaDelDedo(),
             onDismissRequest = cerrar,
             properties = DialogProperties(
                 dismissOnBackPress = !estado.enviando,
@@ -187,13 +189,7 @@ fun DialogoRecuperar(
                     modifier = Modifier.defaultMinSize(minHeight = 48.dp),
                 ) {
                     if (estado.enviando) {
-                        CircularProgressIndicator(
-                            modifier = Modifier
-                                .size(18.dp)
-                                .semantics { contentDescription = descripcionEnviando },
-                            strokeWidth = 2.dp,
-                            color = LocalContentColor.current,
-                        )
+                        CargandoKren(tamano = 24.dp, color = LocalContentColor.current, descripcion = descripcionEnviando)
                     } else {
                         Text(stringResource(R.string.nube_recuperar_enviar))
                     }

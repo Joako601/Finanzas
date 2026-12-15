@@ -54,6 +54,10 @@ internal class RepositorioEnMemoria : RepositorioLibro {
     override suspend fun actualizarIcono(id: CuentaId, icono: String?) {
         cuentas.value = cuentas.value.map { if (it.id == id) it.copy(icono = icono) else it }
     }
+
+    override suspend fun actualizarDatosBanco(id: CuentaId, clabe: String?, terminacion: String?) {
+        cuentas.value = cuentas.value.map { if (it.id == id) it.copy(clabe = clabe, terminacion = terminacion) else it }
+    }
     override suspend fun cambiarArchivada(id: CuentaId, archivada: Boolean) {
         cuentas.value = cuentas.value.map { if (it.id == id) it.copy(archivada = archivada) else it }
     }

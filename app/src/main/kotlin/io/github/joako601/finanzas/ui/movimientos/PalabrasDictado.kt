@@ -1,5 +1,6 @@
 package io.github.joako601.finanzas.ui.movimientos
 
+import io.github.joako601.finanzas.ArchivosPreferencias
 import android.content.Context
 import androidx.core.content.edit
 import io.github.joako601.finanzas.core.domain.voz.PalabrasSugeridas
@@ -27,7 +28,7 @@ interface PalabrasDictado {
 
 /** En las preferencias privadas de la app, como la última cuenta usada. */
 class PreferenciaPalabrasDictado(context: Context) : PalabrasDictado {
-    private val preferencias = context.getSharedPreferences("dictado", Context.MODE_PRIVATE)
+    private val preferencias = context.getSharedPreferences(ArchivosPreferencias.DICTADO, Context.MODE_PRIVATE)
 
     override fun de(nombreCategoria: String): List<String> =
         preferencias.getStringSet(clave(nombreCategoria), null)?.sorted() ?: PalabrasSugeridas.para(nombreCategoria)

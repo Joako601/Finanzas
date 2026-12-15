@@ -1,5 +1,7 @@
 package io.github.joako601.finanzas.core.data
 
+import io.github.joako601.finanzas.core.data.avisos.AvisoPendienteEntity
+import io.github.joako601.finanzas.core.data.avisos.AvisosDao
 import android.content.Context
 import androidx.room.AutoMigration
 import androidx.room.Database
@@ -43,6 +45,9 @@ import io.github.joako601.finanzas.core.domain.libro.CatalogoInicial
  *   nula en todo lo anterior, que queda como compra de contado.
  * - 7: `tarjeta.tasa_anual`, `recurrente.cuenta_id`, `cuenta.icono` y la tabla `aporte_meta`
  *   (D-023). Automática: columnas nulas y tabla vacía; nada existente cambia.
+ * - 8: tabla `aviso_pendiente` (movimientos sugeridos por avisos bancarios). Automática.
+ * - 9: `cuenta.clabe` y `cuenta.terminacion` (datos opcionales del banco). Automática:
+ *   columnas nulas. Nunca se guarda el número completo de la tarjeta.
  *
  * Todavía sin cifrar. SQLCipher o no se decide con el modelo de amenazas, antes de la
  * primera versión que use alguien más.
@@ -59,8 +64,9 @@ import io.github.joako601.finanzas.core.domain.libro.CatalogoInicial
         TopeCategoriaEntity::class,
         MetaAhorroEntity::class,
         AporteMetaEntity::class,
+        AvisoPendienteEntity::class,
     ],
-    version = 7,
+    version = 9,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
@@ -69,6 +75,8 @@ import io.github.joako601.finanzas.core.domain.libro.CatalogoInicial
         AutoMigration(from = 4, to = 5),
         AutoMigration(from = 5, to = 6),
         AutoMigration(from = 6, to = 7),
+        AutoMigration(from = 7, to = 8),
+        AutoMigration(from = 8, to = 9),
     ],
 )
 internal abstract class FinanzasDatabase : RoomDatabase() {
@@ -82,6 +90,8 @@ internal abstract class FinanzasDatabase : RoomDatabase() {
     abstract fun recurrentesDao(): RecurrentesDao
 
     abstract fun metasDao(): MetasDao
+
+    abstract fun avisosDao(): AvisosDao
 
     companion object {
         const val NOMBRE_ARCHIVO = "finanzas.db"

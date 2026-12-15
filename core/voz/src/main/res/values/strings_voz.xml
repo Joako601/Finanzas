@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="voz_detener">Dejar de escuchar</string>
+    <string name="voz_otra_vez">Intentar otra vez</string>
+    <string name="voz_cancelar">Cancelar</string>
+    <string name="voz_entendido">Entendido</string>
     <string name="voz_escuchando">Te escucho, habla ahora.</string>
     <string name="voz_procesando">Procesando lo que dijiste…</string>
     <string name="voz_como_terminar">Al terminar, haz una pausa o toca el micrófono.</string>

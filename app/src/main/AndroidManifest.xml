@@ -1,8 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Permisos: solo los dos que necesitan los recordatorios (D-015). Ninguno da acceso a red
-  ni a datos de otras apps. La tarea verificarPermisos* de app/build.gradle.kts falla si
-  aparece cualquier otro en el manifiesto fusionado, en particular INTERNET.
+  Permisos: los dos de los recordatorios (D-015), INTERNET para Firebase, el backend y
+  Mercado (D-026), y los de biometría que agrega androidx.biometric para el bloqueo. La tarea
+  verificarPermisos* de app/build.gradle.kts falla si aparece cualquier otro en el manifiesto
+  fusionado.
+
+  Red: HTTPS en release; HTTP solo a 10.0.2.2 y localhost en debug (network_security_config).
+  FirebaseInitProvider va desactivado porque Firebase se inicializa a mano con FirebaseOptions
+  leídas de firebase.properties, sin google-services.json en el repositorio.
 
   Respaldo:
   - allowBackup="false" desactiva el respaldo en la nube de Google en todas las versiones.
@@ -19,6 +24,16 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Volver a programar los avisos después de reiniciar el teléfono. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Firebase, el backend y Mercado. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!--
+      com.google.android.recaptcha (transitiva de firebase-auth) agrega READ_GSERVICES para leer
+      propiedades heredadas de Google Services Framework. No hace falta para correo/contraseña.
+    -->
+    <uses-permission
+        android:name="com.google.android.providers.gsf.permission.READ_GSERVICES"
+        tools:node="remove" />
+    <!-- USE_BIOMETRIC y USE_FINGERPRINT llegan de androidx.biometric: el bloqueo de la app. -->
 
     <application
         android:name=".FinanzasApp"
@@ -27,8 +42,10 @@
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:supportsRtl="true"
         android:theme="@style/Theme.Finanzas"
+        android:enableOnBackInvokedCallback="true"
         tools:targetApi="36">
 
         <activity
@@ -42,6 +59,21 @@
         </activity>
 
         <!-- Alarma del siguiente aviso. Solo la invoca nuestra propia PendingIntent. -->
+        <!--
+          Lee los avisos de los bancos (Nu y los que el usuario active) para sugerir
+          movimientos. Solo el sistema puede conectarse a él, y solo si el usuario concede el
+          acceso a notificaciones en los ajustes de Android.
+        -->
+        <service
+            android:name=".lectura.ServicioLecturaBancos"
+            android:exported="false"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
         <receiver
             android:name=".recordatorios.ReceptorAlarma"
             android:exported="false" />
@@ -60,6 +92,13 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+
+        <!-- Solo lo quita del manifiesto; la clase llega de rebote por :feature:nube y lint no la ve. -->
+        <provider
+            android:name="com.google.firebase.provider.FirebaseInitProvider"
+            android:authorities="${applicationId}.firebaseinitprovider"
+            tools:ignore="MissingClass"
+            tools:node="remove" />
     </application>
 
 </manifest>

@@ -2,22 +2,24 @@ package io.github.joako601.finanzas.nube.componentes
 
 import android.provider.Settings
 import androidx.annotation.RawRes
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -29,11 +31,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -45,7 +44,9 @@ import com.airbnb.lottie.compose.LottieAnimation
 import com.airbnb.lottie.compose.LottieCompositionSpec
 import com.airbnb.lottie.compose.animateLottieCompositionAsState
 import com.airbnb.lottie.compose.rememberLottieComposition
-import kotlinx.coroutines.launch
+
+/** Lo que se muestra en lugar de un monto en modo discreto. Espacio duro: nunca se parte en dos renglones. */
+const val MONTO_OCULTO = "$\u00A0••••"
 
 /** Transformación compartida para ocultar contraseñas sin reasignar en cada recomposición. */
 internal val TransformacionContrasena = PasswordVisualTransformation()
@@ -121,7 +122,7 @@ internal fun BannerAvisoNube(
 
 /** Indica si el usuario desactivó las animaciones del sistema (`ANIMATOR_DURATION_SCALE == 0f`). */
 @Composable
-internal fun rememberAnimacionesDesactivadasNube(): Boolean {
+fun rememberAnimacionesDesactivadas(): Boolean {
     val context = LocalContext.current
     return remember(context) {
         try {
@@ -137,45 +138,67 @@ internal fun rememberAnimacionesDesactivadasNube(): Boolean {
 }
 
 /**
- * Retroalimentación táctil "Seda iOS" (`scale 0.97` con resorte amortiguado + háptica sutil).
- * Respeta la preferencia del sistema de reducir/quitar animaciones.
+ * Botón de la acción principal: tinta con texto blanco (blanco con texto negro en oscuro),
+ * ancho completo. Con [cargando] muestra el indicador de Kren antes de [texto].
  */
 @Composable
-internal fun Modifier.toqueTactil(interactionSource: MutableInteractionSource): Modifier {
-    val sinAnimaciones = rememberAnimacionesDesactivadasNube()
-    val escala = remember { Animatable(1f) }
-    val haptica = LocalHapticFeedback.current
-    LaunchedEffect(interactionSource, sinAnimaciones) {
-        if (sinAnimaciones) escala.snapTo(1f)
-        interactionSource.interactions.collect { interaccion ->
-            when (interaccion) {
-                is PressInteraction.Press -> {
-                    haptica.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    if (!sinAnimaciones) {
-                        launch {
-                            escala.animateTo(
-                                targetValue = 0.97f,
-                                animationSpec = spring(dampingRatio = 0.90f, stiffness = 500f),
-                            )
-                        }
-                    }
-                }
-                is PressInteraction.Release, is PressInteraction.Cancel -> {
-                    if (!sinAnimaciones) {
-                        launch {
-                            escala.animateTo(
-                                targetValue = 1f,
-                                animationSpec = spring(dampingRatio = 0.90f, stiffness = 500f),
-                            )
-                        }
-                    }
-                }
-            }
+fun BotonPrincipal(
+    texto: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    habilitado: Boolean = true,
+    cargando: Boolean = false,
+) {
+    val interaccion = remember { MutableInteractionSource() }
+    Button(
+        onClick = onClick,
+        enabled = habilitado,
+        interactionSource = interaccion,
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .toqueTactil(interaccion),
+        shape = MaterialTheme.shapes.small,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            // Gris claro con texto oscuro: se distingue del activo y se sigue leyendo (~13:1).
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+            disabledContentColor = MaterialTheme.colorScheme.onSurface,
+        ),
+    ) {
+        if (cargando) {
+            CargandoKren(tamano = 24.dp, color = LocalContentColor.current)
+            Spacer(Modifier.width(10.dp))
         }
+        Text(texto, style = MaterialTheme.typography.labelLarge)
     }
-    return graphicsLayer {
-        scaleX = escala.value
-        scaleY = escala.value
+}
+
+/**
+ * Botón de una acción secundaria: borde y texto del color del texto (negro en claro, blanco
+ * en oscuro), del mismo tamaño que [BotonPrincipal]. El estilo de Material 3 por omisión
+ * los pone grises y parecen deshabilitados; es el mismo trato que "Estado de cuenta".
+ */
+@Composable
+fun BotonSecundario(texto: String, onClick: () -> Unit, modifier: Modifier = Modifier, habilitado: Boolean = true) {
+    val interaccion = remember { MutableInteractionSource() }
+    OutlinedButton(
+        onClick = onClick,
+        enabled = habilitado,
+        interactionSource = interaccion,
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .toqueTactil(interaccion),
+        shape = MaterialTheme.shapes.small,
+        border = BorderStroke(
+            1.dp,
+            if (habilitado) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+        ),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+    ) {
+        Text(texto, style = MaterialTheme.typography.labelLarge)
     }
 }
 
@@ -187,13 +210,13 @@ internal fun Modifier.toqueTactil(interactionSource: MutableInteractionSource): 
  * Si [descripcionContenido] es `null`, se marca como decorativa para TalkBack.
  */
 @Composable
-internal fun AnimacionLottie(
+fun AnimacionLottie(
     @RawRes resId: Int,
     modifier: Modifier = Modifier,
     iteraciones: Int = 1,
     descripcionContenido: String? = null,
 ) {
-    val animacionesDesactivadas = rememberAnimacionesDesactivadasNube()
+    val animacionesDesactivadas = rememberAnimacionesDesactivadas()
     val composicion by rememberLottieComposition(LottieCompositionSpec.RawRes(resId))
     val progreso by animateLottieCompositionAsState(
         composition = composicion,

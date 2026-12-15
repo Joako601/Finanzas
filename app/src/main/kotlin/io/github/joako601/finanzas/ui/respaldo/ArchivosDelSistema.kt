@@ -1,5 +1,6 @@
 package io.github.joako601.finanzas.ui.respaldo
 
+import io.github.joako601.finanzas.ArchivosPreferencias
 import android.content.ContentResolver
 import android.content.Context
 import android.provider.DocumentsContract
@@ -60,13 +61,13 @@ private fun java.io.InputStream.readNBytesCompat(limite: Int): ByteArray {
 
 /** La fecha del último respaldo, en las preferencias privadas de la app (no es un dato financiero). */
 class PreferenciasRespaldo(context: Context) : UltimoRespaldo {
-    private val preferencias = context.getSharedPreferences("respaldo", Context.MODE_PRIVATE)
+    private val preferencias = context.getSharedPreferences(ArchivosPreferencias.RESPALDO, Context.MODE_PRIVATE)
 
     override fun leer(): LocalDate? =
         preferencias.getLong(CLAVE, Long.MIN_VALUE).takeIf { it != Long.MIN_VALUE }?.let { LocalDate.fromEpochDays(it.toInt()) }
 
     override fun guardar(fecha: LocalDate) {
-        preferencias.edit { putLong(CLAVE, fecha.toEpochDays().toLong()) }
+        preferencias.edit { putLong(CLAVE, fecha.toEpochDays()) }
     }
 
     private companion object {

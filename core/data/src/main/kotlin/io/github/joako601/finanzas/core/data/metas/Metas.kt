@@ -108,7 +108,6 @@ internal abstract class MetasDao {
         UPDATE meta_ahorro
         SET nombre = :nombre,
             objetivo_centavos = :objetivoCentavos,
-            apartado_centavos = :apartadoCentavos,
             fecha_limite = :fechaLimite,
             reservar_de_disponible = :reservarDeDisponible,
             archivada = :archivada
@@ -119,7 +118,6 @@ internal abstract class MetasDao {
         id: Long,
         nombre: String,
         objetivoCentavos: Long,
-        apartadoCentavos: Long,
         fechaLimite: Long?,
         reservarDeDisponible: Boolean,
         archivada: Boolean,
@@ -133,10 +131,16 @@ internal abstract class MetasDao {
     @Query("SELECT * FROM aporte_meta WHERE meta_id = :metaId ORDER BY fecha DESC, id DESC")
     abstract fun observarAportes(metaId: Long): Flow<List<AporteMetaEntity>>
 
-    /** El apartado y su anotación en el historial se guardan juntos o no se guarda ninguno. */
+    @Query("UPDATE meta_ahorro SET apartado_centavos = apartado_centavos + :centavos, archivada = :archivada WHERE id = :id")
+    abstract suspend fun sumarApartado(id: Long, centavos: Long, archivada: Boolean)
+
+    /**
+     * El apartado y su anotación en el historial se guardan juntos o no se guarda ninguno. Se
+     * suma en SQL en vez de escribir el total, para que un dato viejo no borre otro movimiento.
+     */
     @Transaction
-    open suspend fun moverApartado(meta: MetaAhorroEntity, aporte: AporteMetaEntity) {
-        actualizarMeta(meta.id, meta.nombre, meta.objetivoCentavos, meta.apartadoCentavos, meta.fechaLimite, meta.reservarDeDisponible, meta.archivada)
+    open suspend fun moverApartado(archivada: Boolean, aporte: AporteMetaEntity) {
+        sumarApartado(aporte.metaId, aporte.centavos, archivada)
         insertarAporte(aporte)
     }
 }
@@ -166,7 +170,6 @@ internal class RepositorioMetasRoom(private val dao: MetasDao) : RepositorioMeta
             id = id,
             nombre = meta.nombre,
             objetivoCentavos = meta.objetivo.centavos,
-            apartadoCentavos = meta.apartado.centavos,
             fechaLimite = meta.fechaLimite?.toEpochDays(),
             reservarDeDisponible = meta.reservarDeDisponible,
             archivada = meta.archivada,
@@ -182,7 +185,7 @@ internal class RepositorioMetasRoom(private val dao: MetasDao) : RepositorioMeta
 
     override suspend fun moverApartado(meta: MetaAhorro, fecha: LocalDate, monto: Dinero) {
         val id = requireNotNull(meta.id) { "Se requiere id para mover el apartado" }.valor
-        dao.moverApartado(meta.aEntidad().copy(id = id), AporteMetaEntity(metaId = id, fecha = fecha.toEpochDays(), centavos = monto.centavos))
+        dao.moverApartado(meta.archivada, AporteMetaEntity(metaId = id, fecha = fecha.toEpochDays(), centavos = monto.centavos))
     }
 }
 

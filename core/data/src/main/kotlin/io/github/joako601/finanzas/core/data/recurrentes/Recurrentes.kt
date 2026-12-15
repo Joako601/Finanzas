@@ -8,6 +8,7 @@ import androidx.room.Index
 import androidx.room.Insert
 import androidx.room.PrimaryKey
 import androidx.room.Query
+import androidx.room.Update
 import io.github.joako601.finanzas.core.data.libro.CuentaEntity
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
 import io.github.joako601.finanzas.core.domain.libro.ClaseRegistro
@@ -61,37 +62,8 @@ internal interface RecurrentesDao {
     @Insert
     suspend fun insertar(recurrente: RecurrenteEntity): Long
 
-    @Query(
-        """
-        UPDATE recurrente
-        SET nombre = :nombre,
-            clase = :clase,
-            monto_centavos = :montoCentavos,
-            categoria_id = :categoriaId,
-            periodo = :periodo,
-            cada = :cada,
-            primer_dia = :primerDia,
-            segundo_dia = :segundoDia,
-            inicio = :inicio,
-            proxima = :proxima,
-            cuenta_id = :cuentaId
-        WHERE id = :id
-        """,
-    )
-    suspend fun actualizar(
-        id: Long,
-        nombre: String,
-        clase: String,
-        montoCentavos: Long,
-        categoriaId: Long,
-        periodo: String,
-        cada: Int?,
-        primerDia: Int?,
-        segundoDia: Int?,
-        inicio: Long,
-        proxima: Long,
-        cuentaId: Long?,
-    )
+    @Update
+    suspend fun actualizar(recurrente: RecurrenteEntity)
 
     @Query("UPDATE recurrente SET proxima = :proxima WHERE id = :id")
     suspend fun cambiarProxima(id: Long, proxima: Long)
@@ -108,21 +80,7 @@ internal class RepositorioRecurrentesRoom(private val dao: RecurrentesDao) : Rep
 
     override suspend fun actualizar(recurrente: Recurrente) {
         val id = requireNotNull(recurrente.id) { "Se requiere id para actualizar" }.valor
-        val entidad = recurrente.aEntidad()
-        dao.actualizar(
-            id = id,
-            nombre = entidad.nombre,
-            clase = entidad.clase,
-            montoCentavos = entidad.montoCentavos,
-            categoriaId = entidad.categoriaId,
-            periodo = entidad.periodo,
-            cada = entidad.cada,
-            primerDia = entidad.primerDia,
-            segundoDia = entidad.segundoDia,
-            inicio = entidad.inicio,
-            proxima = entidad.proxima,
-            cuentaId = entidad.cuentaId,
-        )
+        dao.actualizar(recurrente.aEntidad().copy(id = id))
     }
 
     override suspend fun cambiarProxima(id: RecurrenteId, proxima: LocalDate) {

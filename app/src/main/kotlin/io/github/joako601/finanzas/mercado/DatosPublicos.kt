@@ -1,5 +1,6 @@
 package io.github.joako601.finanzas.mercado
 
+import io.github.joako601.finanzas.ArchivosPreferencias
 import android.content.Context
 import androidx.core.content.edit
 import io.github.joako601.finanzas.core.domain.libro.CuentaId
@@ -12,9 +13,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.datetime.LocalDate
 
 /**
- * Datos públicos de mercado que usa el libro (D-020): tipos simples que llegan desde la
- * distribución nube por `fuenteDatosPublicos`. Solo entran al teléfono; nada personal sale.
- * En la privada, o sin datos guardados, todo queda en `null` y las pantallas se ven como antes.
+ * Datos públicos de mercado que usa el libro: tipos simples que llegan desde `:feature:nube`
+ * por `fuenteDatosPublicos`. Solo entran al teléfono; nada personal sale.
+ * Sin datos guardados todo queda en `null` y las pantallas se ven como antes.
  */
 data class DatosPublicos(
     /** Días inhábiles bancarios publicados; `null` = sin datos (no se marcan ni los fines de semana). */
@@ -35,7 +36,7 @@ data class DatosPublicos(
  * Va en el archivo de avisos para que "Borrar datos" la limpie con lo demás.
  */
 class AjustesInhabiles(context: Context) {
-    private val prefs = context.getSharedPreferences("finanzas_avisos", Context.MODE_PRIVATE)
+    private val prefs = context.getSharedPreferences(ArchivosPreferencias.AVISOS, Context.MODE_PRIVATE)
     private val estado = MutableStateFlow(leer())
     val ajustes: StateFlow<Map<CuentaId, AjusteInhabil>> = estado.asStateFlow()
 

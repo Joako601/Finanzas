@@ -49,3 +49,7 @@ public object CatalogoInicial {
             categoriasDeGasto.map { Semilla(it, TipoCuenta.GASTO) } +
             categoriasDeIngreso.map { Semilla(it, TipoCuenta.INGRESO) }
 }
+
+/** La cuenta de efectivo del catálogo: solo cambia su saldo, porque el dictado la busca por su nombre. */
+public val Cuenta.esEfectivo: Boolean
+    get() = tipo == TipoCuenta.ACTIVO && nombre == CatalogoInicial.CUENTA_EFECTIVO.nombre

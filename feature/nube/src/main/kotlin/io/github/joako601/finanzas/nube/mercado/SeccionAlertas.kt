@@ -1,5 +1,7 @@
 package io.github.joako601.finanzas.nube.mercado
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,18 +12,14 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
+import io.github.joako601.finanzas.nube.componentes.SelectorSegmentadoSeda
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -35,6 +33,7 @@ import io.github.joako601.finanzas.core.domain.mercado.CondicionAlerta
 import io.github.joako601.finanzas.core.domain.mercado.EvaluacionAlertas
 import io.github.joako601.finanzas.nube.R
 import io.github.joako601.finanzas.nube.componentes.ColoresSemanticosNube
+import io.github.joako601.finanzas.nube.componentes.BotonSecundario
 import io.github.joako601.finanzas.nube.divisas.TipoCambio
 import io.github.joako601.finanzas.nube.divisas.formatearTasaDivisa
 import kotlinx.coroutines.Dispatchers
@@ -84,7 +83,7 @@ internal fun SeccionAlertas(
         )
         if (!avisosActivos) {
             TextoSecundario(stringResource(R.string.mercado_alertas_sin_permiso))
-            BotonContorno(stringResource(R.string.mercado_alertas_activar), enabled = true, onClick = onActivarAvisos)
+            BotonSecundario(stringResource(R.string.mercado_alertas_activar), onClick = onActivarAvisos)
         }
         if (lista.isEmpty()) {
             TextoSecundario(stringResource(R.string.mercado_alertas_vacio))
@@ -95,17 +94,12 @@ internal fun SeccionAlertas(
         }
 
         SelectorMoneda(stringResource(R.string.mercado_alertas_moneda), moneda, MONEDAS_ALERTA) { moneda = it }
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            CondicionAlerta.entries.forEach { opcion ->
-                SegmentedButton(
-                    selected = opcion == condicion,
-                    onClick = { condicion = opcion },
-                    shape = SegmentedButtonDefaults.itemShape(opcion.ordinal, CondicionAlerta.entries.size),
-                    icon = {},
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) { Text(stringResource(opcion.etiqueta())) }
-            }
-        }
+        SelectorSegmentadoSeda(
+            opciones = CondicionAlerta.entries,
+            seleccionada = condicion,
+            etiqueta = { stringResource(it.etiqueta()) },
+            onSeleccionar = { condicion = it },
+        )
         OutlinedTextField(
             value = umbralTexto,
             onValueChange = { nuevo -> if (nuevo.length <= 12 && nuevo.all { it.isDigit() || it == '.' || it == ',' }) umbralTexto = nuevo },
@@ -117,13 +111,13 @@ internal fun SeccionAlertas(
             shape = MaterialTheme.shapes.small,
             modifier = Modifier.fillMaxWidth(),
         )
-        BotonContorno(stringResource(R.string.mercado_alertas_crear), enabled = umbral != null) {
-            val valor = umbral ?: return@BotonContorno
+        BotonSecundario(stringResource(R.string.mercado_alertas_crear), habilitado = umbral != null, onClick = {
+            val valor = umbral ?: return@BotonSecundario
             val elegida = moneda
             val tipo = condicion
             enDisco { alertas.agregar(elegida, tipo, valor, tasas[elegida]) }
             umbralTexto = ""
-        }
+        })
         if (error) {
             Text(
                 stringResource(R.string.mercado_alertas_error),

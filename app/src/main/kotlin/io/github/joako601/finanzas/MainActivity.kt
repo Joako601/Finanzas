@@ -1,9 +1,12 @@
 package io.github.joako601.finanzas
 
+import io.github.joako601.finanzas.nube.componentes.UltimoToque
+import androidx.compose.ui.geometry.Offset
+import android.view.MotionEvent
 import android.app.KeyguardManager
+import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import io.github.joako601.finanzas.ui.perfil.PreferenciasApp
 import io.github.joako601.finanzas.ui.perfil.ModoTema
@@ -13,6 +16,10 @@ import android.graphics.Color
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.biometric.BiometricManager.Authenticators
+import androidx.biometric.BiometricPrompt
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.LaunchedEffect
@@ -24,9 +31,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.dp
 import io.github.joako601.finanzas.ui.componentes.EstadoSplashKren
 import io.github.joako601.finanzas.ui.componentes.SplashAnimadoKren
-import io.github.joako601.finanzas.ui.componentes.rememberAnimacionesDesactivadas
+import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadas
 import io.github.joako601.finanzas.ui.perfil.PreferenciasPrivacidad
 import io.github.joako601.finanzas.ui.perfil.aplicarPantallaSegura
 import io.github.joako601.finanzas.ui.perfil.dispositivoSeguro
@@ -37,23 +46,43 @@ import io.github.joako601.finanzas.ui.tema.TemaFinanzas
  * esta solo pone el contenido en la ventana, coordina el splash animado de apertura y
  * aplica "Privacidad y seguridad": pantalla segura y bloqueo con la credencial del teléfono,
  * que se pide con el logo del splash detenido (no en una pantalla aparte).
+ *
+ * Es [FragmentActivity] porque [BiometricPrompt] muestra su hoja con un fragmento: así la hoja
+ * de huella o PIN queda encima del splash en lugar de abrir otra Activity que lo tape.
  */
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
 
     private val privacidad by lazy { PreferenciasPrivacidad(this) }
     private val bloqueada = mutableStateOf(false)
     private var autenticando = false
+    private lateinit var promptDesbloqueo: BiometricPrompt
 
+    // Android 8: la hoja de huella de androidx.biometric pide un tema AppCompat y la app no lo usa.
     private val pedirCredencial = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         autenticando = false
-        if (it.resultCode == RESULT_OK) {
-            desbloqueada = true
-            bloqueada.value = false
-        }
+        if (it.resultCode == RESULT_OK) desbloquear()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Se crea en onCreate: si la Activity se recrea con la hoja abierta, la hoja vuelve a este callback.
+        promptDesbloqueo = BiometricPrompt(
+            this,
+            ContextCompat.getMainExecutor(this),
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    autenticando = false
+                    desbloquear()
+                }
+
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    autenticando = false
+                    // Si el teléfono ya no tiene PIN, no se puede confirmar nada: no se deja al usuario fuera.
+                    // Cancelar o fallar deja el logo esperando; tocarlo vuelve a pedirla.
+                    if (errorCode == BiometricPrompt.ERROR_NO_DEVICE_CREDENTIAL) bloqueada.value = false
+                }
+            },
+        )
         // Dibuja detrás de las barras del sistema; Scaffold aplica los márgenes necesarios.
         enableEdgeToEdge()
         // Con bloqueo pero sin PIN en el teléfono no hay nada que proteger: no se fuerza la pantalla segura.
@@ -102,7 +131,19 @@ class MainActivity : ComponentActivity() {
                 Box(modifier = Modifier.fillMaxSize()) {
                     // Bloqueada no se compone la app: ni sus diálogos ni sus hojas (ventanas aparte)
                     // quedan encima del splash, y TalkBack no tiene nada que leer debajo.
-                    if (!estaBloqueada) guardadorApp.SaveableStateProvider("app") { ContenidoApp() }
+                    if (!estaBloqueada) {
+                        // Mientras el splash se va, la app sube 12 dp y crece del 98.5 % a su tamaño.
+                        Box(
+                            Modifier.fillMaxSize().graphicsLayer {
+                                val p = EstadoSplashKren.entradaApp
+                                translationY = (1f - p) * 12.dp.toPx()
+                                scaleX = 0.985f + 0.015f * p
+                                scaleY = scaleX
+                            },
+                        ) {
+                            guardadorApp.SaveableStateProvider("app") { ContenidoApp() }
+                        }
+                    }
                     if (splashVisible) {
                         key(vueltaSplash) {
                             SplashAnimadoKren(
@@ -115,6 +156,12 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /** Los diálogos y la tinta del modo discreto nacen del último toque en esta ventana (las hojas son otra). */
+    override fun dispatchTouchEvent(evento: MotionEvent): Boolean {
+        UltimoToque.enPantalla = Offset(evento.rawX, evento.rawY)
+        return super.dispatchTouchEvent(evento)
     }
 
     override fun onStart() {
@@ -133,18 +180,34 @@ class MainActivity : ComponentActivity() {
     // Si el teléfono ya no tiene PIN, no se puede confirmar nada: no se deja al usuario fuera.
     private fun debeBloquear(): Boolean = privacidad.bloqueo && !desbloqueada && dispositivoSeguro(this)
 
+    private fun desbloquear() {
+        desbloqueada = true
+        bloqueada.value = false
+    }
+
     private fun pedirDesbloqueo() {
-        if (autenticando) return
-        // Sin dependencias nuevas (D-020): la pantalla de credencial del propio sistema.
-        @Suppress("DEPRECATION")
-        val intento = getSystemService(KeyguardManager::class.java)
-            .createConfirmDeviceCredentialIntent(getString(R.string.app_name), getString(R.string.bloqueo_motivo))
-        if (intento == null) {
-            bloqueada.value = false
+        // Con la Activity ya guardada (se fue al fondo) BiometricPrompt ignora la llamada sin avisar:
+        // no se marca `autenticando` para que tocar el logo al volver la pida otra vez.
+        if (autenticando || supportFragmentManager.isStateSaved) return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+            @Suppress("DEPRECATION")
+            val intento = getSystemService(KeyguardManager::class.java)
+                .createConfirmDeviceCredentialIntent(getString(R.string.app_name), getString(R.string.bloqueo_motivo))
+            if (intento == null) {
+                bloqueada.value = false
+            } else {
+                autenticando = true
+                pedirCredencial.launch(intento)
+            }
             return
         }
         autenticando = true
-        pedirCredencial.launch(intento)
+        val info = BiometricPrompt.PromptInfo.Builder()
+            .setTitle(getString(R.string.app_name))
+            .setSubtitle(getString(R.string.bloqueo_motivo))
+            .setAllowedAuthenticators(autenticadoresDesbloqueo(Build.VERSION.SDK_INT))
+            .build()
+        promptDesbloqueo.authenticate(info)
     }
 
     companion object {
@@ -157,5 +220,16 @@ class MainActivity : ComponentActivity() {
 
         /** Elegir un archivo de respaldo o abrir ajustes no debe volver a pedir el PIN. */
         private const val GRACIA_MS = 30_000L
+
+        /**
+         * Huella fuerte o PIN del teléfono. En Android 9 y 10 el sistema no acepta esa combinación
+         * (BiometricPrompt lanza una excepción): ahí va la biometría débil, también con PIN.
+         */
+        internal fun autenticadoresDesbloqueo(sdk: Int): Int =
+            if (sdk >= Build.VERSION_CODES.R) {
+                Authenticators.BIOMETRIC_STRONG or Authenticators.DEVICE_CREDENTIAL
+            } else {
+                Authenticators.BIOMETRIC_WEAK or Authenticators.DEVICE_CREDENTIAL
+            }
     }
 }

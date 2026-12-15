@@ -100,7 +100,7 @@ class AnalizadorTopesTest {
         val topes = listOf(TopeCategoria(comida.id, Dinero.pesos(2_000)))
 
         val resumen = AnalizadorTopes.analizar(topes, cuentas, movimientos, hoy)
-        assertEquals(Dinero.pesos(1_600), resumen.topes.single().gastadoMesAnterior)
+        assertEquals(Dinero.pesos(1_600), resumen.topes.single().historial.first().gastado)
 
         val sugerencias = AnalizadorTopes.sugerenciasPorCategoria(cuentas, movimientos, hoy)
         val sug = sugerencias[comida.id]
@@ -130,7 +130,7 @@ class AnalizadorTopesTest {
         val topes = listOf(TopeCategoria(comida.id, Dinero.pesos(2_000)))
 
         val resumen = AnalizadorTopes.analizar(topes, cuentas, movimientos, hoy)
-        assertEquals(Dinero.pesos(1_850), resumen.topes.single().gastadoMesAnterior)
+        assertEquals(Dinero.pesos(1_850), resumen.topes.single().historial.first().gastado)
         assertEquals(Dinero.CERO, resumen.topes.single().gastadoMesActual)
 
         val sugerencias = AnalizadorTopes.sugerenciasPorCategoria(cuentas, movimientos, hoy)
@@ -197,7 +197,7 @@ class AnalizadorTopesTest {
         assertEquals(listOf(LocalDate(2026, 10, 1), LocalDate(2026, 9, 1), LocalDate(2026, 8, 1)), historial.map { it.mes })
         assertEquals(listOf(Dinero.pesos(2_500), Dinero.pesos(1_200), Dinero.CERO), historial.map { it.gastado })
         assertEquals(listOf(false, true, true), historial.map { it.cumplido })
-        assertEquals(Dinero.pesos(2_500), resumen.topes.single().gastadoMesAnterior)
+        assertEquals(Dinero.pesos(2_500), resumen.topes.single().historial.first().gastado)
         assertEquals(Dinero.pesos(800), resumen.gastadoSinTope)
     }
 
@@ -207,14 +207,17 @@ class AnalizadorTopesTest {
         // $2,997 de $3,000 = 99.9 %: quedan $3, así que no puede decir 100 %.
         val hoy = LocalDate(2026, 11, 28)
         val topes = listOf(TopeCategoria(comida.id, Dinero.pesos(3_000)))
-        val casi = AnalizadorTopes.analizar(
+        val resumenCasi = AnalizadorTopes.analizar(
             topes, cuentas, listOf(Registro.gasto(LocalDate(2026, 11, 4), Dinero.pesos(2_997), debito, comida)), hoy,
-        ).topes.single()
-        assertEquals(99, casi.porcentajeEntero)
+        )
+        assertEquals(99, resumenCasi.topes.single().porcentajeEntero)
+        // La barra de todos los topes sigue la misma regla.
+        assertEquals(99, resumenCasi.porcentajeGlobal)
 
-        val justo = AnalizadorTopes.analizar(
+        val resumenJusto = AnalizadorTopes.analizar(
             topes, cuentas, listOf(Registro.gasto(LocalDate(2026, 11, 4), Dinero.pesos(3_000), debito, comida)), hoy,
-        ).topes.single()
-        assertEquals(100, justo.porcentajeEntero)
+        )
+        assertEquals(100, resumenJusto.topes.single().porcentajeEntero)
+        assertEquals(100, resumenJusto.porcentajeGlobal)
     }
 }

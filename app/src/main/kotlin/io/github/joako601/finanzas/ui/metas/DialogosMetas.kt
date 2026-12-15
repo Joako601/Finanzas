@@ -1,5 +1,8 @@
 package io.github.joako601.finanzas.ui.metas
 
+import io.github.joako601.finanzas.nube.componentes.llegaDelDedo
+import io.github.joako601.finanzas.ui.componentes.TextoDiscreto
+import io.github.joako601.finanzas.ui.componentes.enPantalla
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -47,7 +50,7 @@ import io.github.joako601.finanzas.core.domain.metas.ErrorTope
 import io.github.joako601.finanzas.core.domain.metas.EstadoRitmoTope
 import io.github.joako601.finanzas.core.domain.metas.ResumenTopesMes
 import io.github.joako601.finanzas.core.domain.metas.SugerenciaTope
-import io.github.joako601.finanzas.ui.componentes.BotonPrincipal
+import io.github.joako601.finanzas.nube.componentes.BotonPrincipal
 import io.github.joako601.finanzas.ui.componentes.ErrorAlGuardar
 import io.github.joako601.finanzas.ui.componentes.IconoEnCirculo
 import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas
@@ -57,6 +60,7 @@ import io.github.joako601.finanzas.ui.formatoMes
 import io.github.joako601.finanzas.ui.formatoMesEnFrase
 import io.github.joako601.finanzas.ui.tema.TemaFinanzas
 import kotlinx.coroutines.launch
+import io.github.joako601.finanzas.ui.componentes.DialogoConfirmarEliminar
 
 /** Diálogo para crear o editar un tope mensual de categoría con sugerencia transparente de historial. */
 @Composable
@@ -71,6 +75,7 @@ fun DialogoTope(
     onCerrar: () -> Unit,
 ) {
     AlertDialog(
+        modifier = Modifier.llegaDelDedo(),
         onDismissRequest = { if (!editor.guardando) onCerrar() },
         title = {
             Text(
@@ -276,8 +281,8 @@ fun HojaDetalleTope(
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                         itemVerticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(
-                            text = analisis.gastadoMesActual.formatear(),
+                        TextoDiscreto(
+                            text = analisis.gastadoMesActual.enPantalla(),
                             style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
                             color = if (analisis.ritmo == EstadoRitmoTope.EXCEDIDO) {
                                 MaterialTheme.colorScheme.error
@@ -285,8 +290,8 @@ fun HojaDetalleTope(
                                 MaterialTheme.colorScheme.onSurface
                             },
                         )
-                        Text(
-                            text = stringResource(R.string.metas_topes_de_limite, analisis.tope.limiteMensual.formatear()),
+                        TextoDiscreto(
+                            text = stringResource(R.string.metas_topes_de_limite, analisis.tope.limiteMensual.enPantalla()),
                             style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -301,7 +306,7 @@ fun HojaDetalleTope(
                         diasDelMes = resumen.diasDelMes,
                     )
 
-                    Text(
+                    TextoDiscreto(
                         text = textoEstadoTope(analisis),
                         style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                         color = if (analisis.ritmo == EstadoRitmoTope.EXCEDIDO) {
@@ -324,10 +329,10 @@ fun HojaDetalleTope(
                                 style = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier.weight(1f),
                             )
-                            Text(
+                            TextoDiscreto(
                                 text = stringResource(
                                     if (mes.cumplido) R.string.metas_historial_cumplido else R.string.metas_historial_excedido,
-                                    mes.gastado.formatear(),
+                                    mes.gastado.enPantalla(),
                                 ),
                                 style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                                 color = if (mes.cumplido) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
@@ -397,8 +402,8 @@ fun HojaDetalleTope(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
-                            Text(
-                                text = "−" + mov.monto.formatear(),
+                            TextoDiscreto(
+                                text = "−" + mov.monto.enPantalla(),
                                 style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                                 color = TemaFinanzas.colores.gasto,
                             )
@@ -436,31 +441,12 @@ fun DialogoConfirmarEliminarTope(
     onConfirmar: () -> Unit,
     onCancelar: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = { if (!eliminacion.eliminando) onCancelar() },
-        title = { Text(stringResource(R.string.metas_eliminar_tope_pregunta)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = stringResource(R.string.metas_eliminar_tope_texto, eliminacion.analisis.categoria.nombre),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                ErrorAlGuardar(eliminacion.errorAlEliminar)
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = onConfirmar,
-                enabled = !eliminacion.eliminando,
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-            ) {
-                Text(stringResource(R.string.eliminar))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onCancelar, enabled = !eliminacion.eliminando) {
-                Text(stringResource(R.string.cancelar))
-            }
-        },
+    DialogoConfirmarEliminar(
+        titulo = stringResource(R.string.metas_eliminar_tope_pregunta),
+        texto = stringResource(R.string.metas_eliminar_tope_texto, eliminacion.analisis.categoria.nombre),
+        onConfirmar = onConfirmar,
+        onCancelar = onCancelar,
+        trabajando = eliminacion.eliminando,
+        errorAlGuardar = eliminacion.errorAlEliminar,
     )
 }

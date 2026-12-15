@@ -1,5 +1,6 @@
 package io.github.joako601.finanzas.nube.catalogo
 
+import kotlinx.serialization.Serializable
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -22,6 +23,7 @@ import java.util.Locale
  * @property fuenteReferencia De dónde salen las cifras; mientras el catálogo sea de ejemplo, lo dice (ej. "Ejemplo sin verificar · BBVA").
  * @property imageUrl URL opcional de imagen del producto, reservada para Hito 2.
  */
+@Serializable
 data class ProductoFinanciero(
     val id: Long,
     val nombre: String,

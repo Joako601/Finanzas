@@ -1,10 +1,9 @@
 package io.github.joako601.finanzas.ui.metas
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.spring
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
+import io.github.joako601.finanzas.ui.componentes.tarjetaCompartida
+import androidx.compose.runtime.key
+import io.github.joako601.finanzas.ui.componentes.TextoDiscreto
+import io.github.joako601.finanzas.ui.componentes.enPantalla
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,10 +13,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -28,13 +25,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -44,12 +37,12 @@ import io.github.joako601.finanzas.core.domain.metas.AnalisisMetaAhorro
 import io.github.joako601.finanzas.core.domain.metas.EstadoMetaAhorro
 import io.github.joako601.finanzas.core.domain.metas.MetaAhorroId
 import io.github.joako601.finanzas.core.domain.metas.ResumenMetasAhorro
-import io.github.joako601.finanzas.ui.componentes.BotonPrincipal
-import io.github.joako601.finanzas.ui.componentes.BotonSecundario
+import io.github.joako601.finanzas.nube.componentes.BotonPrincipal
+import io.github.joako601.finanzas.nube.componentes.BotonSecundario
 import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas
 import io.github.joako601.finanzas.ui.componentes.TextoMontoAnimado
-import io.github.joako601.finanzas.ui.componentes.rememberAnimacionesDesactivadas
 import io.github.joako601.finanzas.ui.tema.TemaFinanzas
+import io.github.joako601.finanzas.ui.componentes.Insignia
 
 /**
  * Contenido completo de la sub-pestaña `Ahorro` ("Apartados / Cajitas") dentro de [PantallaMetas].
@@ -75,12 +68,15 @@ internal fun ContenidoAhorro(
     )
 
     resumen.metasActivas.forEach { analisis ->
-        TarjetaMetaAhorro(
-            analisis = analisis,
-            onClick = { analisis.meta.id?.let(onVerDetalle) },
-            onAportar = { onAportar(analisis) },
-            onRetirar = { onRetirar(analisis) },
-        )
+        // Con llave: al completarse cambia de lugar en la lista y su sello se arma en su propia tarjeta.
+        key(analisis.meta.id) {
+            TarjetaMetaAhorro(
+                analisis = analisis,
+                onClick = { analisis.meta.id?.let(onVerDetalle) },
+                onAportar = { onAportar(analisis) },
+                onRetirar = { onRetirar(analisis) },
+            )
+        }
     }
 
     if (resumen.metasArchivadas.isNotEmpty()) {
@@ -117,7 +113,7 @@ private fun EstadoVacioAhorro(
     val plantillaAnuales = stringResource(R.string.metas_plantilla_anuales)
     val plantillaViaje = stringResource(R.string.metas_plantilla_viaje)
 
-    TarjetaFinanzas(Modifier.fillMaxWidth()) {
+    TarjetaFinanzas(Modifier.fillMaxWidth().tarjetaCompartida()) {
         Column(
             modifier = Modifier.padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -175,7 +171,7 @@ private fun TarjetaResumenAhorro(
     onNuevaMeta: () -> Unit,
 ) {
     val sinActivas = resumen.metasActivas.isEmpty()
-    TarjetaFinanzas(Modifier.fillMaxWidth()) {
+    TarjetaFinanzas(Modifier.fillMaxWidth().tarjetaCompartida()) {
         Column(
             modifier = Modifier.padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -226,10 +222,10 @@ private fun TarjetaResumenAhorro(
             }
 
             if (resumen.totalReservadoDeDisponible.esPositivo) {
-                Text(
+                TextoDiscreto(
                     text = stringResource(
                         R.string.metas_ahorro_reservado_disponible,
-                        resumen.totalReservadoDeDisponible.formatear(),
+                        resumen.totalReservadoDeDisponible.enPantalla(),
                     ),
                     style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                     color = MaterialTheme.colorScheme.onSurface,
@@ -237,8 +233,8 @@ private fun TarjetaResumenAhorro(
             }
 
             if (resumen.sobreReserva.esPositivo) {
-                Text(
-                    text = stringResource(R.string.metas_ahorro_sobre_reserva, resumen.sobreReserva.formatear()),
+                TextoDiscreto(
+                    text = stringResource(R.string.metas_ahorro_sobre_reserva, resumen.sobreReserva.enPantalla()),
                     style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                     color = TemaFinanzas.colores.aviso,
                 )
@@ -309,19 +305,19 @@ private fun TarjetaMetaAhorro(
                 verticalArrangement = Arrangement.spacedBy(2.dp),
                 itemVerticalAlignment = Alignment.Bottom,
             ) {
-                Text(
-                    text = meta.apartado.formatear(),
-                    style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
+                TextoMontoAnimado(
+                    monto = meta.apartado,
+                    style = MaterialTheme.typography.titleLarge,
                     color = if (!meta.archivada && analisis.estado == EstadoMetaAhorro.COMPLETADA) {
                         TemaFinanzas.colores.ingreso
                     } else {
                         MaterialTheme.colorScheme.onSurface
                     },
                 )
-                Text(
+                TextoDiscreto(
                     text = stringResource(
                         R.string.metas_ahorro_de_objetivo_pct,
-                        meta.objetivo.formatear(),
+                        meta.objetivo.enPantalla(),
                         analisis.porcentajeEntero,
                     ),
                     style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
@@ -335,7 +331,7 @@ private fun TarjetaMetaAhorro(
                 porcentajeEntero = analisis.porcentajeEntero,
             )
 
-            Text(
+            TextoDiscreto(
                 text = textoSubtituloMeta(analisis),
                 style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                 color = if (!meta.archivada && analisis.estado == EstadoMetaAhorro.FECHA_ALCANZADA) {
@@ -371,55 +367,6 @@ private fun TarjetaMetaAhorro(
     }
 }
 
-/** Barra de progreso 1D monocromática / semántica para una meta de ahorro. */
-@Composable
-internal fun BarraProgresoMeta(
-    fraccion: Float,
-    estado: EstadoMetaAhorro,
-    porcentajeEntero: Int,
-    modifier: Modifier = Modifier,
-) {
-    val sinAnimaciones = rememberAnimacionesDesactivadas()
-    val avance by animateFloatAsState(
-        targetValue = fraccion.coerceIn(0f, 1f),
-        animationSpec = if (sinAnimaciones) snap() else spring(dampingRatio = 0.90f, stiffness = 420f),
-        label = "barraProgresoMeta",
-    )
-    val colorPista = MaterialTheme.colorScheme.secondaryContainer
-    val colorRelleno = when (estado) {
-        EstadoMetaAhorro.COMPLETADA -> TemaFinanzas.colores.ingreso
-        EstadoMetaAhorro.FECHA_ALCANZADA -> TemaFinanzas.colores.aviso
-        EstadoMetaAhorro.EN_CURSO -> MaterialTheme.colorScheme.onSurface
-    }
-    val descripcion = stringResource(R.string.metas_ahorro_barra_cd, porcentajeEntero)
-
-    Canvas(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(8.dp)
-            .semantics { contentDescription = descripcion },
-    ) {
-        if (size.width <= 0f) return@Canvas
-        val radio = size.height / 2f
-        val esquina = CornerRadius(radio, radio)
-        drawRoundRect(
-            color = colorPista,
-            topLeft = Offset.Zero,
-            size = size,
-            cornerRadius = esquina,
-        )
-        if (avance > 0f) {
-            val ancho = (size.width * avance).coerceAtLeast(size.height).coerceAtMost(size.width)
-            drawRoundRect(
-                color = colorRelleno,
-                topLeft = Offset.Zero,
-                size = Size(ancho, size.height),
-                cornerRadius = esquina,
-            )
-        }
-    }
-}
-
 /** Insignia de estado sobre `surfaceContainerLowest` + borde 1 dp (WCAG AA >= 4.5:1). */
 @Composable
 internal fun InsigniaEstadoMeta(
@@ -435,43 +382,32 @@ internal fun InsigniaEstadoMeta(
             EstadoMetaAhorro.EN_CURSO -> R.string.metas_ahorro_estado_en_curso to MaterialTheme.colorScheme.onSurfaceVariant
         }
     }
-    Surface(
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLowest,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-    ) {
-        Text(
-            text = stringResource(textoRes),
-            style = MaterialTheme.typography.labelSmall,
-            color = colorTexto,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-        )
-    }
+    Insignia(stringResource(textoRes), colorTexto)
 }
 
 @Composable
 internal fun textoSubtituloMeta(analisis: AnalisisMetaAhorro): String = when (analisis.estado) {
     EstadoMetaAhorro.COMPLETADA -> if (analisis.excedente.esPositivo) {
-        stringResource(R.string.metas_ahorro_meta_alcanzada_extra, analisis.excedente.formatear())
+        stringResource(R.string.metas_ahorro_meta_alcanzada_extra, analisis.excedente.enPantalla())
     } else {
         stringResource(R.string.metas_ahorro_meta_alcanzada)
     }
     EstadoMetaAhorro.FECHA_ALCANZADA -> stringResource(
         R.string.metas_ahorro_fecha_alcanzada_falta,
-        analisis.faltante.formatear(),
+        analisis.faltante.enPantalla(),
     )
     EstadoMetaAhorro.EN_CURSO -> when {
         analisis.cuotaQuincenal != null -> stringResource(
             R.string.metas_ahorro_falta_y_quincena,
-            analisis.faltante.formatear(),
-            analisis.cuotaQuincenal!!.formatear(),
+            analisis.faltante.enPantalla(),
+            analisis.cuotaQuincenal!!.enPantalla(),
         )
         analisis.diasRestantes != null && analisis.diasRestantes!! > 0 -> pluralStringResource(
             R.plurals.metas_ahorro_falta_dias,
             analisis.diasRestantes!!,
-            analisis.faltante.formatear(),
+            analisis.faltante.enPantalla(),
             analisis.diasRestantes!!,
         )
-        else -> stringResource(R.string.metas_ahorro_solo_falta, analisis.faltante.formatear())
+        else -> stringResource(R.string.metas_ahorro_solo_falta, analisis.faltante.enPantalla())
     }
 }

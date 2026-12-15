@@ -1,12 +1,14 @@
 package io.github.joako601.finanzas.core.data
 
 import android.content.Context
+import io.github.joako601.finanzas.core.data.avisos.RepositorioAvisosRoom
 import io.github.joako601.finanzas.core.data.libro.RepositorioLibroRoom
 import io.github.joako601.finanzas.core.data.metas.RepositorioMetasRoom
 import io.github.joako601.finanzas.core.data.recordatorios.RepositorioRecordatoriosRoom
 import io.github.joako601.finanzas.core.data.recurrentes.RepositorioRecurrentesRoom
 import io.github.joako601.finanzas.core.data.respaldo.Respaldo
 import io.github.joako601.finanzas.core.data.tarjetas.RepositorioTarjetasRoom
+import io.github.joako601.finanzas.core.domain.aviso.RepositorioAvisos
 import io.github.joako601.finanzas.core.domain.libro.RepositorioLibro
 import io.github.joako601.finanzas.core.domain.metas.RepositorioMetas
 import io.github.joako601.finanzas.core.domain.recordatorios.RepositorioRecordatorios
@@ -31,6 +33,9 @@ public class Datos private constructor(context: Context, baseDeDatos: FinanzasDa
     public val repositorioRecurrentes: RepositorioRecurrentes = RepositorioRecurrentesRoom(baseDeDatos.recurrentesDao())
 
     public val repositorioMetas: RepositorioMetas = RepositorioMetasRoom(baseDeDatos.metasDao())
+
+    /** Movimientos sugeridos por avisos bancarios, pendientes de confirmar. */
+    public val repositorioAvisos: RepositorioAvisos = RepositorioAvisosRoom(baseDeDatos.avisosDao())
 
     /** Respaldo cifrado de toda la base y su restauración (D-018). */
     public val respaldo: Respaldo = Respaldo(context, baseDeDatos)

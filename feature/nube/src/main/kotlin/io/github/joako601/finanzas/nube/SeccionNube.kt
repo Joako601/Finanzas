@@ -1,15 +1,8 @@
 package io.github.joako601.finanzas.nube
 
+import io.github.joako601.finanzas.nube.componentes.cambioVertical
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,12 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -34,7 +23,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -47,18 +35,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.github.joako601.finanzas.nube.catalogo.RepositorioCatalogo
-import io.github.joako601.finanzas.nube.catalogo.RepositorioCatalogoFalso
-import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadasNube
-import io.github.joako601.finanzas.nube.componentes.toqueTactil
-import io.github.joako601.finanzas.nube.divisas.RepositorioDivisas
-import io.github.joako601.finanzas.nube.divisas.RepositorioDivisasFalso
+import io.github.joako601.finanzas.nube.componentes.BotonPrincipal
+import io.github.joako601.finanzas.nube.componentes.BotonSecundario
+import io.github.joako601.finanzas.nube.componentes.CargandoKren
 import io.github.joako601.finanzas.nube.login.PantallaLogin
 import io.github.joako601.finanzas.nube.navegacion.RutaNube
 import io.github.joako601.finanzas.nube.recuperar.DialogoRecuperar
@@ -167,7 +151,8 @@ fun SeccionNube(
         }
     }
 
-    BackHandler {
+    // En la entrada de la app, salir es cerrarla: eso lo hace el sistema, con su Atrás predictivo.
+    BackHandler(enabled = entrada == null || mostrarRecuperar || rutaEfectiva == RutaNube.REGISTRO) {
         when {
             mostrarRecuperar -> mostrarRecuperar = false
             rutaEfectiva == RutaNube.REGISTRO -> rutaActual = RutaNube.LOGIN
@@ -176,7 +161,6 @@ fun SeccionNube(
         }
     }
 
-    val sinAnimaciones = rememberAnimacionesDesactivadasNube()
     val desplazamientoPx = with(LocalDensity.current) { 24.dp.roundToPx() }
     val destinoActual: DestinoNube = when (rutaEfectiva) {
         null -> DestinoNube.Cargando
@@ -191,22 +175,7 @@ fun SeccionNube(
     AnimatedContent(
         targetState = destinoActual,
         contentKey = { it::class },
-        transitionSpec = {
-            if (sinAnimaciones) {
-                fadeIn(tween(durationMillis = 120)) togetherWith fadeOut(tween(durationMillis = 120))
-            } else {
-                val esRetroceso = targetState is DestinoNube.Login &&
-                    (initialState is DestinoNube.Registro || initialState is DestinoNube.Catalogo)
-                val direccion = if (esRetroceso) -1 else 1
-                (
-                    slideInHorizontally(tween(durationMillis = 300)) { direccion * desplazamientoPx } +
-                        fadeIn(tween(durationMillis = 300))
-                    ).togetherWith(
-                    slideOutHorizontally(tween(durationMillis = 220)) { -direccion * desplazamientoPx } +
-                        fadeOut(tween(durationMillis = 220)),
-                )
-            }
-        },
+        transitionSpec = { cambioVertical(adelante = targetState !is DestinoNube.Login || initialState is DestinoNube.Cargando, desplazamientoPx) },
         label = "transicionRutaNube",
     ) { destino ->
         when (destino) {
@@ -265,11 +234,7 @@ private fun PantallaCargaSesion() {
                 },
             contentAlignment = Alignment.Center,
         ) {
-            CircularProgressIndicator(
-                modifier = Modifier.semantics {
-                    contentDescription = descripcionCarga
-                },
-            )
+            CargandoKren(descripcion = descripcionCarga)
         }
     }
 }
@@ -345,45 +310,9 @@ private fun PantallaSinConfigurar(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (onExplorarDemo != null) {
-                    val interaccionDemo = remember { MutableInteractionSource() }
-                    Button(
-                        onClick = onExplorarDemo,
-                        interactionSource = interaccionDemo,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 52.dp)
-                            .toqueTactil(interaccionDemo),
-                        shape = MaterialTheme.shapes.small,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        ),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.nube_explorar_demo),
-                            style = MaterialTheme.typography.labelLarge,
-                        )
-                    }
+                    BotonPrincipal(texto = stringResource(R.string.nube_explorar_demo), onClick = onExplorarDemo)
                 }
-                val interaccionVolver = remember { MutableInteractionSource() }
-                OutlinedButton(
-                    onClick = onSalir,
-                    interactionSource = interaccionVolver,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 52.dp)
-                        .toqueTactil(interaccionVolver),
-                    shape = MaterialTheme.shapes.small,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = MaterialTheme.colorScheme.onSurface,
-                    ),
-                ) {
-                    Text(
-                        text = stringResource(R.string.nube_volver),
-                        style = MaterialTheme.typography.labelLarge,
-                    )
-                }
+                BotonSecundario(texto = stringResource(R.string.nube_volver), onClick = onSalir)
             }
         }
     }

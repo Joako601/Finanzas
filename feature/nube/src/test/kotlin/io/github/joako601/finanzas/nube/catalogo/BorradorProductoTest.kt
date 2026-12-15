@@ -72,4 +72,16 @@ class BorradorProductoTest {
         val producto = completo.aProducto(id = 7)
         assertEquals(producto, BorradorProducto.desde(producto).aProducto(id = 7))
     }
+
+    @Test
+    fun json_para_el_backend_lleva_la_tasa_como_numero_exacto_y_escapa_textos() {
+        val json = completo.copy(nombre = "  \"Azul\" \\ BBVA ", imageUrl = " ").aJson()
+        assertEquals(
+            "{\"nombre\":\"\\\"Azul\\\" \\\\ BBVA\",\"categoria\":\"Tarjeta de crédito\",\"entidad\":\"BBVA\"," +
+                "\"costoReferenciaPesos\":1250,\"periodicidad\":\"Anual\",\"tasaAnualReferencia\":45.5," +
+                "\"detalleReferencia\":\"Anualidad de referencia\",\"fuenteReferencia\":\"BBVA · 2026\"," +
+                "\"imageUrl\":null,\"verificado\":true}",
+            json,
+        )
+    }
 }

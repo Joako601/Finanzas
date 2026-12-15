@@ -1,17 +1,30 @@
 package io.github.joako601.finanzas.ui.movimientos
 
+import io.github.joako601.finanzas.core.domain.aviso.AvisoBancario
+import io.github.joako601.finanzas.core.domain.aviso.AvisoPendiente
+import io.github.joako601.finanzas.core.domain.aviso.LectorAvisos
+import io.github.joako601.finanzas.core.domain.aviso.RepositorioAvisos
+import io.github.joako601.finanzas.lectura.CuentasPorBanco
+import kotlinx.datetime.LocalDateTime
+import kotlinx.coroutines.flow.update
+import io.github.joako601.finanzas.ui.perfil.CategoriasViewModel
+import io.github.joako601.finanzas.ui.movimientos.DePrueba.comida
+import io.github.joako601.finanzas.ui.movimientos.DePrueba.debito
+import io.github.joako601.finanzas.ui.movimientos.DePrueba.efectivo
+import io.github.joako601.finanzas.ui.movimientos.DePrueba.gimnasio
+import io.github.joako601.finanzas.ui.movimientos.DePrueba.hoy
+import io.github.joako601.finanzas.ui.movimientos.DePrueba.nu
+import io.github.joako601.finanzas.ui.movimientos.DePrueba.super_
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
+import io.github.joako601.finanzas.core.domain.escaneo.Fragmento
 import io.github.joako601.finanzas.core.domain.libro.ClaseMovimiento
 import io.github.joako601.finanzas.core.domain.libro.ClaseRegistro
-import io.github.joako601.finanzas.core.domain.libro.Cuenta
 import io.github.joako601.finanzas.core.domain.libro.CuentaId
 import io.github.joako601.finanzas.core.domain.libro.ErrorRegistro
 import io.github.joako601.finanzas.core.domain.libro.Movimiento
 import io.github.joako601.finanzas.core.domain.libro.MovimientoId
 import io.github.joako601.finanzas.core.domain.libro.Registro
-import io.github.joako601.finanzas.core.domain.libro.RepositorioLibro
 import io.github.joako601.finanzas.core.domain.libro.ServicioLibro
-import io.github.joako601.finanzas.core.domain.libro.TipoCuenta
 import io.github.joako601.finanzas.core.domain.libro.saldosPorCuenta
 import io.github.joako601.finanzas.core.domain.metas.TopeCategoria
 import kotlinx.coroutines.Dispatchers
@@ -19,7 +32,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -37,15 +50,8 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class MovimientosViewModelTest {
 
-    private val hoy = LocalDate(2026, 11, 19)
-    private val efectivo = Cuenta(CuentaId(1), "Efectivo", TipoCuenta.ACTIVO)
-    private val debito = Cuenta(CuentaId(2), "Nu débito", TipoCuenta.ACTIVO)
-    private val super_ = Cuenta(CuentaId(3), "Súper y despensa", TipoCuenta.GASTO)
-    private val comida = Cuenta(CuentaId(4), "Comida fuera", TipoCuenta.GASTO)
-    private val gimnasio = Cuenta(CuentaId(5), "Gimnasio", TipoCuenta.GASTO, archivada = true)
-    private val nu = Cuenta(CuentaId(6), "Nu", TipoCuenta.PASIVO)
-
-    private val libro = LibroEnMemoria(listOf(efectivo, debito, super_, comida, gimnasio, nu))
+    private val libro = DePrueba.libro()
+    private val palabras = PalabrasDictado.EnMemoria()
 
     @Before
     fun antes() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -54,8 +60,8 @@ class MovimientosViewModelTest {
     fun despues() = Dispatchers.resetMain()
 
     /** Suscribe el estado como lo haría la pantalla y espera a que cargue. */
-    private suspend fun kotlinx.coroutines.test.TestScope.viewModel(): MovimientosViewModel {
-        val vm = MovimientosViewModel(libro, ServicioLibro(libro), fechaDeHoy = { hoy })
+    private suspend fun kotlinx.coroutines.test.TestScope.viewModel(lineas: Map<CuentaId, Dinero> = emptyMap()): MovimientosViewModel {
+        val vm = MovimientosViewModel(libro, fechaDeHoy = { hoy }, palabrasDictado = palabras, lineasDeCredito = flowOf(lineas))
         backgroundScope.launch { vm.estado.collect {} }
         vm.estado.first { !it.cargando }
         return vm
@@ -96,6 +102,80 @@ class MovimientosViewModelTest {
         val unico = libro.movimientos.value.single()
         assertEquals(id, unico.id)
         assertEquals(Dinero(8_550), saldosPorCuenta(listOf(unico))[comida.id])
+    }
+
+    @Test
+    fun gastar_mas_que_el_saldo_marca_el_monto_y_no_guarda() = runTest {
+        val vm = viewModel()
+        vm.abrirCaptura()
+        vm.elegirCuenta(efectivo.id)
+        vm.elegirCategoria(super_.id)
+
+        vm.cambiarMonto("10000.01")
+        vm.guardarCaptura()
+
+        assertEquals(setOf(ErrorRegistro.SIN_FONDOS), vm.captura.value!!.errores)
+        assertEquals(Dinero.pesos(10_000), vm.captura.value!!.disponible)
+        assertTrue(libro.movimientos.value.isEmpty())
+
+        vm.cambiarMonto("10000")
+        assertTrue("el error se quita al corregir", vm.captura.value!!.errores.isEmpty())
+        vm.guardarCaptura()
+        assertNull(vm.captura.value)
+    }
+
+    @Test
+    fun editar_un_gasto_a_otra_cuenta_valida_contra_la_nueva() = runTest {
+        // Efectivo quedó en $2,000 por este gasto de $8,000; débito quedó en $9,000.
+        val id = libro.registrar(Registro.gasto(hoy, Dinero.pesos(8_000), efectivo, super_))
+        libro.registrar(Registro.gasto(hoy, Dinero.pesos(1_000), debito, super_))
+        val vm = viewModel()
+        vm.abrirEdicion(resumenDe(vm, id))
+
+        // En efectivo cabría (2,000 + los 8,000 que ya había sacado), en débito no.
+        vm.cambiarMonto("9500")
+        vm.elegirCuenta(debito.id)
+        vm.guardarCaptura()
+        assertEquals(setOf(ErrorRegistro.SIN_FONDOS), vm.captura.value!!.errores)
+        assertEquals(Dinero.pesos(9_000), vm.captura.value!!.disponible)
+
+        vm.elegirCuenta(efectivo.id)
+        vm.guardarCaptura()
+        assertNull(vm.captura.value)
+    }
+
+    @Test
+    fun gastar_con_tarjeta_sobre_su_linea_no_guarda() = runTest {
+        libro.registrar(Registro.gasto(hoy, Dinero.pesos(4_800), nu, super_))
+        val vm = viewModel(lineas = mapOf(nu.id to Dinero.pesos(5_000)))
+        vm.abrirCaptura()
+        vm.elegirCuenta(nu.id)
+        vm.elegirCategoria(super_.id)
+
+        vm.cambiarMonto("300")
+        vm.elegirMeses(3)
+        vm.guardarCaptura()
+
+        assertEquals(setOf(ErrorRegistro.SIN_FONDOS), vm.captura.value!!.errores)
+        assertEquals(Dinero.pesos(200), vm.captura.value!!.disponible)
+        assertEquals(1, libro.movimientos.value.size)
+    }
+
+    @Test
+    fun un_gasto_con_tarjeta_no_se_anuncia_como_dinero_que_sale_del_saldo() = runTest {
+        val vm = viewModel(lineas = mapOf(nu.id to Dinero.pesos(5_000)))
+        fun gastarCon(cuenta: CuentaId) {
+            vm.abrirCaptura()
+            vm.elegirCuenta(cuenta)
+            vm.elegirCategoria(super_.id)
+            vm.cambiarMonto("300")
+            vm.guardarCaptura()
+        }
+
+        gastarCon(nu.id)
+        assertEquals(false, vm.registrados.first().mueveSaldo)
+        gastarCon(efectivo.id)
+        assertEquals(true, vm.registrados.first().mueveSaldo)
     }
 
     @Test
@@ -182,6 +262,48 @@ class MovimientosViewModelTest {
     }
 
     @Test
+    fun un_aviso_del_banco_llena_la_hoja_y_al_guardarlo_se_quita_y_recuerda_la_cuenta() = runTest {
+        val compra = AvisoPendiente(
+            id = 7,
+            paquete = LectorAvisos.PAQUETE_NU,
+            aviso = AvisoBancario(
+                ClaseRegistro.GASTO,
+                Dinero.pesos(114),
+                detalle = "TACOS EL GUERO",
+                fecha = LocalDateTime(2026, 11, 17, 14, 17),
+                verificado = true,
+            ),
+            recibidoMillis = 0,
+        )
+        val avisos = AvisosEnMemoria(listOf(compra))
+        val cuentasPorBanco = CuentasPorBanco.EnMemoria()
+        val vm = MovimientosViewModel(
+            libro, fechaDeHoy = { hoy }, palabrasDictado = palabras,
+            avisosBancarios = avisos, cuentasPorBanco = cuentasPorBanco,
+        )
+        backgroundScope.launch { vm.estado.collect {} }
+        vm.estado.first { !it.cargando }
+
+        vm.revisarAviso(compra)
+        val c = vm.captura.value!!
+        assertEquals("114", c.montoTexto)
+        assertEquals(comida.id, c.categoriaId)
+        assertEquals(LocalDate(2026, 11, 17), c.fecha)
+        assertEquals("TACOS EL GUERO", c.nota)
+        assertTrue(libro.observarMovimientos().first().isEmpty())
+
+        vm.elegirCuenta(debito.id)
+        vm.guardarCaptura()
+        assertEquals(1, libro.observarMovimientos().first().size)
+        assertTrue(avisos.observarPendientes().first().isEmpty())
+        assertEquals(debito.id, cuentasPorBanco.de(LectorAvisos.PAQUETE_NU))
+
+        // La siguiente sugerencia de Nu ya llega con esa cuenta.
+        vm.revisarAviso(compra.copy(id = 8))
+        assertEquals(debito.id, vm.captura.value!!.cuentaId)
+    }
+
+    @Test
     fun dictar_llena_la_hoja_sin_guardar_y_marca_lo_que_falta() = runTest {
         val vm = viewModel()
         vm.abrirCaptura()
@@ -202,16 +324,125 @@ class MovimientosViewModelTest {
     }
 
     @Test
+    fun escanear_llena_gasto_monto_fecha_y_comercio_sin_guardar() = runTest {
+        val vm = viewModel()
+        vm.abrirCaptura()
+        vm.cambiarClase(ClaseRegistro.INGRESO)
+        val ticket = listOf(
+            Fragmento("Soriana", 0, 100, 500),
+            Fragmento("15/11/2026 19:01", 120, 160, 50),
+            Fragmento("TOTAL", 200, 240, 400),
+            Fragmento("109.90", 210, 250, 1000),
+        )
+        assertTrue(vm.aplicarEscaneo(ticket, qr = null))
+        val c = vm.captura.value!!
+        assertEquals(ClaseRegistro.GASTO, c.clase)
+        assertEquals("109.90", c.montoTexto)
+        assertEquals(LocalDate(2026, 11, 15), c.fecha)
+        assertEquals("Soriana", c.nota)
+        assertEquals(super_.id, c.categoriaId)
+        assertTrue(c.errores.isEmpty())
+        assertTrue(libro.observarMovimientos().first().isEmpty())
+
+        assertFalse(vm.aplicarEscaneo(listOf(Fragmento("GRACIAS", 0, 40, 0)), qr = null))
+    }
+
+    @Test
+    fun dictar_conserva_la_nota_ayer_y_el_plazo() = runTest {
+        val vm = viewModel()
+        vm.abrirCaptura()
+        vm.cambiarNota("se queda si no se dicta otra")
+        assertTrue(vm.aplicarDictado("ayer gasté 6000 en tacos el califa con la tarjeta a 6 meses"))
+        val c = vm.captura.value!!
+        assertEquals("6000", c.montoTexto)
+        assertEquals(comida.id, c.categoriaId)
+        assertEquals(nu.id, c.cuentaId)
+        assertEquals(6, c.meses)
+        assertEquals(LocalDate(2026, 11, 18), c.fecha)
+        assertEquals("Tacos el califa", c.nota)
+
+        vm.abrirCaptura()
+        vm.cambiarNota("despensa")
+        vm.aplicarDictado("gasté 150 en comida")
+        assertEquals("despensa", vm.captura.value!!.nota)
+        assertEquals(hoy, vm.captura.value!!.fecha)
+    }
+
+    @Test
+    fun una_cuenta_en_el_monto_guarda_su_resultado() = runTest {
+        val vm = viewModel()
+        vm.abrirCaptura()
+        vm.cambiarMonto("940 ÷ 4")
+        assertEquals("940÷4", vm.captura.value!!.montoTexto)
+        vm.elegirCategoria(comida.id)
+        vm.guardarCaptura()
+        assertEquals(Dinero.pesos(235), saldosPorCuenta(libro.movimientos.value)[comida.id])
+
+        vm.abrirCaptura()
+        vm.cambiarMonto("100−200")
+        vm.elegirCategoria(comida.id)
+        vm.guardarCaptura()
+        assertEquals(setOf(ErrorRegistro.MONTO_INVALIDO), vm.captura.value!!.errores)
+    }
+
+    @Test
+    fun repetir_hoy_abre_una_captura_nueva_igual() = runTest {
+        val id = libro.registrar(Registro.gasto(LocalDate(2026, 11, 2), Dinero.pesos(6000), nu, super_, "tele").copy(meses = 6))
+        val vm = viewModel()
+        vm.abrirEdicion(resumenDe(vm, id))
+
+        vm.repetirHoy()
+        vm.guardarCaptura()
+
+        val nuevo = libro.movimientos.value.single { it.id != id }
+        assertEquals(hoy, nuevo.fecha)
+        assertEquals("tele", nuevo.descripcion)
+        assertEquals(6, nuevo.meses)
+        assertEquals(Dinero.pesos(6000), saldosPorCuenta(listOf(nuevo))[super_.id])
+        assertEquals(LocalDate(2026, 11, 2), libro.movimientos.value.single { it.id == id }.fecha)
+    }
+
+    @Test
+    fun repetir_hoy_una_transferencia() = runTest {
+        val id = libro.registrar(Registro.transferencia(LocalDate(2026, 11, 2), Dinero.pesos(500), debito, efectivo, "cajero"))
+        val vm = viewModel()
+        vm.abrirEdicion(resumenDe(vm, id))
+
+        vm.repetirTransferenciaHoy()
+        vm.guardarTransferencia()
+
+        assertEquals(2, libro.movimientos.value.size)
+        assertEquals(hoy, libro.movimientos.value.single { it.id != id }.fecha)
+    }
+
+    @Test
+    fun eliminar_avisa_y_deshacer_lo_restaura_completo() = runTest {
+        val id = libro.registrar(Registro.gasto(hoy, Dinero.pesos(6000), nu, super_, "tele").copy(meses = 6))
+        val original = libro.movimientos.value.single()
+        val vm = viewModel()
+
+        vm.eliminar(original)
+        val eliminado = vm.eliminados.first()
+        assertTrue(libro.movimientos.value.isEmpty())
+
+        assertTrue(vm.restaurar(eliminado).await())
+        val restaurado = libro.movimientos.value.single()
+        assertEquals(original.copy(id = restaurado.id), restaurado)
+        assertTrue(restaurado.id != id)
+    }
+
+    @Test
     fun las_palabras_propias_de_una_categoria_sirven_al_dictar() = runTest {
         val vm = viewModel()
-        vm.abrirEditarCategoria(super_)
-        assertTrue("walmart" in vm.editorCategoria.value!!.palabras)
-        vm.agregarPalabra("  La Comer ")
-        vm.agregarPalabra("la comer")
-        vm.quitarPalabra("walmart")
-        assertEquals(1, vm.editorCategoria.value!!.palabras.count { it == "la comer" })
-        vm.guardarCategoria()
-        vm.editorCategoria.first { it == null }
+        val categorias = CategoriasViewModel(libro, ServicioLibro(libro), palabras)
+        categorias.abrirEditar(super_)
+        assertTrue("walmart" in categorias.editor.value!!.palabras)
+        categorias.agregarPalabra("  La Comer ")
+        categorias.agregarPalabra("la comer")
+        categorias.quitarPalabra("walmart")
+        assertEquals(1, categorias.editor.value!!.palabras.count { it == "la comer" })
+        categorias.guardar()
+        categorias.editor.first { it == null }
 
         vm.abrirCaptura()
         vm.aplicarDictado("300 en la comer")
@@ -284,11 +515,14 @@ class MovimientosViewModelTest {
     @Test
     fun ver_movimientos_de_una_cuenta_cierra_la_edicion_y_filtra_por_ella() = runTest {
         val vm = viewModel()
-        vm.abrirEditarCuenta(vm.estado.value.cuentasDeDinero.first { it.cuenta.id == debito.id })
+        val cuentas = CuentasViewModel(libro, ServicioLibro(libro), { hoy })
+        cuentas.abrirEditarCuenta(vm.estado.value.cuentasDeDinero.first { it.cuenta.id == debito.id })
 
+        // Lo que hace "Ver movimientos" del diálogo de cuenta en Inicio.
+        cuentas.cerrarNuevaCuenta()
         vm.verMovimientosDe(debito.id)
 
-        assertNull(vm.nuevaCuenta.value)
+        assertNull(cuentas.nuevaCuenta.value)
         assertEquals(Filtro(cuentaId = debito.id), vm.filtro.value)
     }
 
@@ -327,18 +561,15 @@ class MovimientosViewModelTest {
     }
 
     @Test
-    fun no_se_archiva_la_ultima_cuenta_de_dinero_y_reactivar_la_devuelve() = runTest {
-        val vm = viewModel()
-        vm.cambiarArchivada(efectivo, archivada = true)
-        vm.estado.first { e -> e.cuentasDeDinero.map { it.cuenta } == listOf(debito) }
-        // Débito es la única activa: no se archiva.
-        assertEquals(false, vm.puedeArchivar(debito))
-        vm.cambiarArchivada(debito, archivada = true)
-        assertEquals(listOf(debito), vm.estado.value.cuentasDeDinero.map { it.cuenta })
-        assertEquals(listOf(efectivo.id), vm.estado.value.archivadas.map { it.cuenta.id })
+    fun categorias_por_nombre_y_archivar_la_mueve_a_archivadas() = runTest {
+        val categorias = CategoriasViewModel(libro, ServicioLibro(libro), palabras)
+        backgroundScope.launch { categorias.estado.collect {} }
+        assertEquals(listOf(comida, super_), categorias.estado.first { it.deGasto.isNotEmpty() }.deGasto)
+        assertEquals(listOf(gimnasio), categorias.estado.value.archivadas)
 
-        vm.cambiarArchivada(efectivo.copy(archivada = true), archivada = false)
-        vm.estado.first { e -> e.cuentasDeDinero.size == 2 && e.archivadas.isEmpty() }
+        categorias.cambiarArchivada(comida, archivada = true)
+        categorias.estado.first { it.deGasto == listOf(super_) }
+        assertEquals(listOf("Comida fuera", "Gimnasio"), categorias.estado.value.archivadas.map { it.nombre })
     }
 
     @Test
@@ -394,53 +625,16 @@ class MovimientosViewModelTest {
         libro.fallarAlEliminar = true
         val vm = viewModel()
 
-        vm.eliminar(id)
+        vm.eliminar(libro.observarMovimientos().first().single { it.id == id })
 
         assertEquals(true, vm.errorAlEliminar.value)
         assertEquals(1, libro.observarMovimientos().first().size)
     }
 
     @Test
-    fun editar_cuenta_con_saldo_negativo_conserva_el_signo_y_permite_ajustarlo() = runTest {
-        libro.registrar(Registro.gasto(hoy, Dinero.pesos(50), efectivo, super_))
-        val vm = viewModel()
-        vm.abrirEditarCuenta(SaldoCuenta(efectivo, -Dinero.pesos(50)))
-
-        assertEquals("-50", vm.nuevaCuenta.value?.saldoTexto)
-
-        vm.cambiarSaldoCuenta("-20.50")
-        assertEquals("-20.50", vm.nuevaCuenta.value?.saldoTexto)
-        vm.guardarNuevaCuenta()
-
-        assertNull(vm.nuevaCuenta.value)
-        // Queda exactamente lo escrito: un ajuste de +29.50 sobre los -50.00 del libro.
-        assertEquals(Dinero(-2_050), saldosPorCuenta(libro.movimientos.value)[efectivo.id])
-    }
-
-    @Test
-    fun archivar_cuenta_pide_confirmacion_y_la_saca_de_las_cuentas_sin_borrar_movimientos() = runTest {
-        libro.registrar(Registro.gasto(hoy, Dinero.pesos(50), debito, super_))
-        val vm = viewModel()
-        vm.abrirEditarCuenta(SaldoCuenta(debito, -Dinero.pesos(50)))
-
-        // Sin confirmar no pasa nada.
-        vm.archivarCuenta()
-        assertEquals(false, libro.observarCuentas().first().single { it.id == debito.id }.archivada)
-
-        vm.pedirArchivarCuenta()
-        assertTrue(vm.nuevaCuenta.value!!.confirmandoArchivar)
-        vm.archivarCuenta()
-
-        assertNull(vm.nuevaCuenta.value)
-        assertTrue(libro.observarCuentas().first().single { it.id == debito.id }.archivada)
-        vm.estado.first { e -> e.cuentasDeDinero.none { it.cuenta.id == debito.id } }
-        assertEquals(1, libro.observarMovimientos().first().size)
-    }
-
-    @Test
     fun la_ultima_cuenta_guardada_se_preselecciona_al_abrir_la_app() = runTest {
         val guardada = UltimaCuentaUsada.EnMemoria(debito.id)
-        val vm = MovimientosViewModel(libro, ServicioLibro(libro), { hoy }, guardada)
+        val vm = MovimientosViewModel(libro, { hoy }, guardada)
         backgroundScope.launch { vm.estado.collect {} }
         vm.estado.first { !it.cargando }
 
@@ -451,78 +645,14 @@ class MovimientosViewModelTest {
         vm.elegirCategoria(super_.id)
         vm.elegirCuenta(efectivo.id)
         vm.guardarCaptura()
-        assertEquals(efectivo.id, guardada.leer())
+        assertEquals(efectivo.id, guardada.actual.value)
     }
 
-    @Test
-    fun cancelar_archivar_vuelve_a_la_edicion() = runTest {
-        val vm = viewModel()
-        vm.abrirEditarCuenta(SaldoCuenta(efectivo, Dinero.CERO))
-        vm.pedirArchivarCuenta()
-        vm.cancelarArchivarCuenta()
-
-        assertEquals(false, vm.nuevaCuenta.value!!.confirmandoArchivar)
-        assertEquals(false, libro.observarCuentas().first().single { it.id == efectivo.id }.archivada)
-    }
-
-    @Test
-    fun crear_cuenta_invoca_callback_con_el_id_creado() = runTest {
-        val vm = viewModel()
-        var creadaId: CuentaId? = null
-        vm.abrirNuevaCuenta()
-        vm.cambiarNombreCuenta("BBVA")
-        vm.cambiarSaldoCuenta("1000")
-        vm.guardarNuevaCuenta { creadaId = it }
-
-        assertNull(vm.nuevaCuenta.value)
-        assertTrue(creadaId != null)
-        assertEquals("BBVA", libro.cuentasActuales().last().nombre)
-    }
 }
 
-/** Libro en memoria con registrar, actualizar y eliminar reales, para probar el ViewModel. */
-private class LibroEnMemoria(cuentas: List<Cuenta>) : RepositorioLibro {
-    private val cuentas = MutableStateFlow(cuentas)
-    private val capital = Cuenta(CuentaId(99), "Saldos iniciales", TipoCuenta.CAPITAL)
-    val movimientos = MutableStateFlow(emptyList<Movimiento>())
-    private var siguiente = 1L
-    private var siguienteCuenta = 100L
-    var fallarAlActualizar = false
-    var fallarAlEliminar = false
-
-    fun cuentasActuales(): List<Cuenta> = cuentas.value
-
-    override fun observarCuentas(): Flow<List<Cuenta>> = cuentas
-    override fun observarSaldos(): Flow<Map<CuentaId, Dinero>> = movimientos.map { saldosPorCuenta(it) }
-    override fun observarMovimientos(): Flow<List<Movimiento>> = movimientos
-    override suspend fun registrar(movimiento: Movimiento): MovimientoId {
-        val id = MovimientoId(siguiente++)
-        movimientos.value = listOf(movimiento.copy(id = id)) + movimientos.value
-        return id
-    }
-    override suspend fun actualizar(movimiento: Movimiento) {
-        if (fallarAlActualizar) throw IllegalStateException("base no disponible")
-        check(movimientos.value.any { it.id == movimiento.id })
-        movimientos.value = movimientos.value.map { if (it.id == movimiento.id) movimiento else it }
-    }
-    override suspend fun eliminar(id: MovimientoId) {
-        if (fallarAlEliminar) throw IllegalStateException("base no disponible")
-        movimientos.value = movimientos.value.filterNot { it.id == id }
-    }
-    override suspend fun crearCuenta(nombre: String, tipo: TipoCuenta): Cuenta {
-        val nueva = Cuenta(CuentaId(siguienteCuenta++), nombre, tipo)
-        cuentas.value = cuentas.value + nueva
-        return nueva
-    }
-    override suspend fun actualizarNombreCuenta(id: CuentaId, nombre: String) {
-        cuentas.value = cuentas.value.map { if (it.id == id) it.copy(nombre = nombre) else it }
-    }
-    override suspend fun actualizarIcono(id: CuentaId, icono: String?) {
-        cuentas.value = cuentas.value.map { if (it.id == id) it.copy(icono = icono) else it }
-    }
-    override suspend fun cambiarArchivada(id: CuentaId, archivada: Boolean) {
-        cuentas.value = cuentas.value.map { if (it.id == id) it.copy(archivada = archivada) else it }
-    }
-    override suspend fun cuentaDeSaldosIniciales(): Cuenta = capital
-    override suspend fun <T> enTransaccion(bloque: suspend () -> T): T = bloque()
+private class AvisosEnMemoria(iniciales: List<AvisoPendiente>) : RepositorioAvisos {
+    private val lista = MutableStateFlow(iniciales)
+    override fun observarPendientes(): Flow<List<AvisoPendiente>> = lista
+    override suspend fun agregar(clave: String, paquete: String, aviso: AvisoBancario, recibidoMillis: Long) = Unit
+    override suspend fun quitar(id: Long) = lista.update { l -> l.filterNot { it.id == id } }
 }

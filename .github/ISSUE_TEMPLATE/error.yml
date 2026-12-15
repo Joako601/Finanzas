@@ -34,15 +34,6 @@ body:
       placeholder: 1.0.0
     validations:
       required: true
-  - type: dropdown
-    id: distribucion
-    attributes:
-      label: Distribución
-      options:
-        - privada
-        - nube
-    validations:
-      required: true
   - type: input
     id: telefono
     attributes:

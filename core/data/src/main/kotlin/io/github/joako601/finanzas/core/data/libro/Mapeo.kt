@@ -21,6 +21,8 @@ internal fun CuentaEntity.aDominio(): Cuenta = Cuenta(
     tipo = TipoCuenta.valueOf(tipo),
     archivada = archivada,
     icono = icono,
+    clabe = clabe,
+    terminacion = terminacion,
 )
 
 internal fun MovimientoConAsientos.aDominio(): Movimiento = Movimiento(

@@ -36,6 +36,9 @@ internal abstract class LibroDao {
     @Query("UPDATE cuenta SET icono = :icono WHERE id = :id")
     abstract suspend fun actualizarIcono(id: Long, icono: String?)
 
+    @Query("UPDATE cuenta SET clabe = :clabe, terminacion = :terminacion WHERE id = :id")
+    abstract suspend fun actualizarDatosBanco(id: Long, clabe: String?, terminacion: String?)
+
     @Query("UPDATE cuenta SET archivada = :archivada WHERE id = :id")
     abstract suspend fun cambiarArchivada(id: Long, archivada: Boolean)
 

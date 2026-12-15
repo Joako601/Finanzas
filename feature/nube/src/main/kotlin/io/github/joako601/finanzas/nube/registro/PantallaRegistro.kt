@@ -1,15 +1,14 @@
 package io.github.joako601.finanzas.nube.registro
 
+import io.github.joako601.finanzas.nube.componentes.llegaDelDedo
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
@@ -28,10 +26,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -67,9 +63,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.joako601.finanzas.nube.R
 import io.github.joako601.finanzas.nube.componentes.AnimacionLottie
 import io.github.joako601.finanzas.nube.componentes.BannerAvisoNube
+import io.github.joako601.finanzas.nube.componentes.BotonPrincipal
 import io.github.joako601.finanzas.nube.componentes.IconoVisibilidad
 import io.github.joako601.finanzas.nube.componentes.TransformacionContrasena
-import io.github.joako601.finanzas.nube.componentes.toqueTactil
 import io.github.joako601.finanzas.nube.sesion.RepositorioSesion
 import io.github.joako601.finanzas.nube.sesion.RepositorioSesionFalso
 
@@ -194,44 +190,17 @@ private fun ContenidoRegistro(
                     onEnviar = onEnviar,
                 )
 
-                val interaccionCrear = remember { MutableInteractionSource() }
-                Button(
+                BotonPrincipal(
+                    texto = stringResource(
+                        if (estado.cargando) R.string.registro_boton_creando else R.string.registro_boton_crear,
+                    ),
                     onClick = {
                         focusManager.clearFocus()
                         onEnviar()
                     },
-                    enabled = !estado.cargando,
-                    interactionSource = interaccionCrear,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 52.dp)
-                        .toqueTactil(interaccionCrear),
-                    shape = MaterialTheme.shapes.small,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                        disabledContentColor = MaterialTheme.colorScheme.onSurface,
-                    ),
-                ) {
-                    if (estado.cargando) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            strokeWidth = 2.dp,
-                            color = LocalContentColor.current,
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            text = stringResource(R.string.registro_boton_creando),
-                            style = MaterialTheme.typography.labelLarge,
-                        )
-                    } else {
-                        Text(
-                            text = stringResource(R.string.registro_boton_crear),
-                            style = MaterialTheme.typography.labelLarge,
-                        )
-                    }
-                }
+                    habilitado = !estado.cargando,
+                    cargando = estado.cargando,
+                )
 
                 TextButton(
                     onClick = onIrALogin,
@@ -309,41 +278,17 @@ private fun TarjetaFormularioRegistro(
                 ),
             )
 
-            OutlinedTextField(
-                value = estado.contrasena,
-                onValueChange = onCambiarContrasena,
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !estado.cargando,
-                singleLine = true,
-                label = { Text(stringResource(R.string.registro_contrasena_etiqueta)) },
-                visualTransformation = if (estado.mostrarContrasena) {
-                    VisualTransformation.None
-                } else {
-                    TransformacionContrasena
-                },
-                trailingIcon = {
-                    BotonVisibilidadContrasena(
-                        visible = estado.mostrarContrasena,
-                        habilitado = !estado.cargando,
-                        descripcionMostrar = stringResource(R.string.registro_mostrar_contrasena_desc),
-                        descripcionOcultar = stringResource(R.string.registro_ocultar_contrasena_desc),
-                        onAlternar = onAlternarMostrarContrasena,
-                    )
-                },
-                isError = textoErrorContrasena != null,
-                supportingText = textoErrorContrasena?.let { mensaje ->
-                    {
-                        Text(
-                            text = mensaje,
-                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                        )
-                    }
-                },
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Password,
-                    imeAction = ImeAction.Next,
-                    autoCorrectEnabled = false,
-                ),
+            CampoContrasena(
+                valor = estado.contrasena,
+                onCambiar = onCambiarContrasena,
+                etiqueta = stringResource(R.string.registro_contrasena_etiqueta),
+                visible = estado.mostrarContrasena,
+                descripcionMostrar = stringResource(R.string.registro_mostrar_contrasena_desc),
+                descripcionOcultar = stringResource(R.string.registro_ocultar_contrasena_desc),
+                onAlternarVisible = onAlternarMostrarContrasena,
+                error = textoErrorContrasena,
+                habilitado = !estado.cargando,
+                imeAction = ImeAction.Next,
                 keyboardActions = KeyboardActions(
                     onNext = { focusManager.moveFocus(FocusDirection.Down) },
                 ),
@@ -354,41 +299,17 @@ private fun TarjetaFormularioRegistro(
                 resaltarFaltantes = estado.errorContrasena != null,
             )
 
-            OutlinedTextField(
-                value = estado.confirmarContrasena,
-                onValueChange = onCambiarConfirmarContrasena,
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !estado.cargando,
-                singleLine = true,
-                label = { Text(stringResource(R.string.registro_confirmar_etiqueta)) },
-                visualTransformation = if (estado.mostrarConfirmarContrasena) {
-                    VisualTransformation.None
-                } else {
-                    TransformacionContrasena
-                },
-                trailingIcon = {
-                    BotonVisibilidadContrasena(
-                        visible = estado.mostrarConfirmarContrasena,
-                        habilitado = !estado.cargando,
-                        descripcionMostrar = stringResource(R.string.registro_mostrar_confirmar_desc),
-                        descripcionOcultar = stringResource(R.string.registro_ocultar_confirmar_desc),
-                        onAlternar = onAlternarMostrarConfirmarContrasena,
-                    )
-                },
-                isError = textoErrorConfirmacion != null,
-                supportingText = textoErrorConfirmacion?.let { mensaje ->
-                    {
-                        Text(
-                            text = mensaje,
-                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                        )
-                    }
-                },
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Password,
-                    imeAction = ImeAction.Done,
-                    autoCorrectEnabled = false,
-                ),
+            CampoContrasena(
+                valor = estado.confirmarContrasena,
+                onCambiar = onCambiarConfirmarContrasena,
+                etiqueta = stringResource(R.string.registro_confirmar_etiqueta),
+                visible = estado.mostrarConfirmarContrasena,
+                descripcionMostrar = stringResource(R.string.registro_mostrar_confirmar_desc),
+                descripcionOcultar = stringResource(R.string.registro_ocultar_confirmar_desc),
+                onAlternarVisible = onAlternarMostrarConfirmarContrasena,
+                error = textoErrorConfirmacion,
+                habilitado = !estado.cargando,
+                imeAction = ImeAction.Done,
                 keyboardActions = KeyboardActions(
                     onDone = {
                         focusManager.clearFocus()
@@ -398,6 +319,56 @@ private fun TarjetaFormularioRegistro(
             )
         }
     }
+}
+
+/** Campo de contraseña con el ojo para mostrarla y el error, si hay, anunciado por TalkBack. */
+@Composable
+private fun CampoContrasena(
+    valor: String,
+    onCambiar: (String) -> Unit,
+    etiqueta: String,
+    visible: Boolean,
+    descripcionMostrar: String,
+    descripcionOcultar: String,
+    onAlternarVisible: () -> Unit,
+    error: String?,
+    habilitado: Boolean,
+    imeAction: ImeAction,
+    keyboardActions: KeyboardActions,
+) {
+    OutlinedTextField(
+        value = valor,
+        onValueChange = onCambiar,
+        modifier = Modifier.fillMaxWidth(),
+        enabled = habilitado,
+        singleLine = true,
+        label = { Text(etiqueta) },
+        visualTransformation = if (visible) VisualTransformation.None else TransformacionContrasena,
+        trailingIcon = {
+            BotonVisibilidadContrasena(
+                visible = visible,
+                habilitado = habilitado,
+                descripcionMostrar = descripcionMostrar,
+                descripcionOcultar = descripcionOcultar,
+                onAlternar = onAlternarVisible,
+            )
+        },
+        isError = error != null,
+        supportingText = error?.let { mensaje ->
+            {
+                Text(
+                    text = mensaje,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+        },
+        keyboardOptions = KeyboardOptions(
+            keyboardType = KeyboardType.Password,
+            imeAction = imeAction,
+            autoCorrectEnabled = false,
+        ),
+        keyboardActions = keyboardActions,
+    )
 }
 
 @Composable
@@ -516,6 +487,7 @@ private fun FilaRequisitoContrasena(
 @Composable
 private fun DialogoRegistroExitoso(onConfirmar: () -> Unit) {
     AlertDialog(
+        modifier = Modifier.llegaDelDedo(),
         onDismissRequest = onConfirmar,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
         shape = MaterialTheme.shapes.large,

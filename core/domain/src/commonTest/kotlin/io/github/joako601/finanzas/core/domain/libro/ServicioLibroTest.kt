@@ -116,11 +116,11 @@ class ServicioLibroTest {
         val repositorio = RepositorioEnMemoria()
         val servicio = ServicioLibro(repositorio)
         assertFailsWith<IllegalArgumentException> { servicio.crearCuentaDeDinero("x".repeat(61), Dinero.CERO, fecha) }
-        val cuenta = servicio.crearCuentaDeDinero("Efectivo", Dinero.CERO, fecha)
+        val cuenta = servicio.crearCuentaDeDinero("Nu débito", Dinero.CERO, fecha)
         assertFailsWith<IllegalArgumentException> {
             servicio.editarCuentaDeDinero(cuenta, "x".repeat(61), Dinero.CERO, Dinero.CERO, fecha)
         }
-        assertEquals("Efectivo", repositorio.observarCuentas().first().single { it.id == cuenta.id }.nombre)
+        assertEquals("Nu débito", repositorio.observarCuentas().first().single { it.id == cuenta.id }.nombre)
     }
 
     @Test

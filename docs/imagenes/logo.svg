@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="256" height="256" role="img" aria-labelledby="t">
+  <title id="t">Logo de Kren</title>
+  <!-- Mismo trazo que app/src/main/res/drawable/ic_launcher_frente.xml: dos barras con simetría
+       rotacional de 180° (entradas y salidas) y el punto del disponible real. -->
+  <rect width="108" height="108" rx="24" fill="#111111"/>
+  <g stroke="#FFFFFF" stroke-width="8.5" stroke-linecap="round">
+    <path d="M34 38H62"/>
+    <path d="M46 70H74"/>
+  </g>
+  <circle cx="54" cy="54" r="5.5" fill="#30D158"/>
+</svg>

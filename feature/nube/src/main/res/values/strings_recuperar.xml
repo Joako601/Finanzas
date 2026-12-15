@@ -16,8 +16,8 @@
     <string name="nube_recuperar_error_inesperado">No pudimos enviar el enlace en este momento. Inténtalo de nuevo más tarde.</string>
 
     <!-- Diálogo de confirmación de cierre de sesión -->
-    <string name="nube_cerrar_sesion_confirmar_titulo">¿Cerrar sesión?</string>
-    <string name="nube_cerrar_sesion_confirmar_mensaje">Tendrás que iniciar sesión de nuevo para acceder a tu cuenta y al catálogo.</string>
+    <string name="nube_cerrar_sesion_confirmar_titulo">¿Ya te vas?</string>
+    <string name="nube_cerrar_sesion_confirmar_mensaje">Kren te va a extrañar. Para volver a ver tu cuenta y el catálogo, tendrás que iniciar sesión de nuevo.</string>
     <string name="nube_cerrar_sesion_cancelar">Cancelar</string>
     <string name="nube_cerrar_sesion_confirmar">Cerrar sesión</string>
     <string name="nube_cerrar_sesion_en_curso">Cerrando sesión</string>

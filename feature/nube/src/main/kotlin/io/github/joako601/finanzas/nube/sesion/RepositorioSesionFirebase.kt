@@ -36,66 +36,48 @@ internal class RepositorioSesionFirebase(
         auth.addAuthStateListener(escucha)
     }
 
-    override suspend fun iniciarSesion(correo: String, contrasena: String): ResultadoLogin = try {
-        auth.signInWithEmailAndPassword(correo.trim(), contrasena).esperar()
-        ResultadoLogin.Exito
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        mapearErrorLogin(
-            codigoError = (e as? FirebaseAuthException)?.errorCode,
-            esRed = e is FirebaseNetworkException,
-            demasiadosIntentos = e is FirebaseTooManyRequestsException,
-        )
-    }
+    override suspend fun iniciarSesion(correo: String, contrasena: String): ResultadoLogin =
+        traducirErrores(::mapearErrorLogin) {
+            auth.signInWithEmailAndPassword(correo.trim(), contrasena).esperar()
+            ResultadoLogin.Exito
+        }
 
-    override suspend fun iniciarSesionConGoogle(idToken: String): ResultadoLogin = try {
-        auth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).esperar()
-        ResultadoLogin.Exito
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        mapearErrorLogin(
-            codigoError = (e as? FirebaseAuthException)?.errorCode,
-            esRed = e is FirebaseNetworkException,
-            demasiadosIntentos = e is FirebaseTooManyRequestsException,
-        )
-    }
+    override suspend fun iniciarSesionConGoogle(idToken: String): ResultadoLogin =
+        traducirErrores(::mapearErrorLogin) {
+            auth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).esperar()
+            ResultadoLogin.Exito
+        }
+
+    override suspend fun iniciarSesionConGitHub(actividad: android.app.Activity): ResultadoLogin =
+        traducirErrores(::mapearErrorLogin) {
+            val proveedor = com.google.firebase.auth.OAuthProvider.newBuilder("github.com").build()
+            auth.startActivityForSignInWithProvider(actividad, proveedor).esperar()
+            ResultadoLogin.Exito
+        }
 
     override suspend fun registrar(correo: String, contrasena: String): ResultadoRegistro {
         val tarea = auth.createUserWithEmailAndPassword(correo.trim(), contrasena)
-        return try {
-            tarea.esperar()
+        return traducirErrores(::mapearErrorRegistro) {
+            try {
+                tarea.esperar()
+            } catch (e: CancellationException) {
+                // Cancelar la espera no cancela la tarea: si la cuenta se crea después, igual se cierra su sesión.
+                // Solo si tuvo éxito: si falló, la sesión abierta (si hay) es de otra cuenta y no se toca.
+                tarea.addOnSuccessListener { auth.signOut() }
+                throw e
+            }
             // Firebase inicia sesión automáticamente al crear la cuenta; cerramos sesión para
             // que el flujo vuelva al Login sin dejar una sesión abierta de forma silenciosa.
             auth.signOut()
             ResultadoRegistro.Exito
-        } catch (e: CancellationException) {
-            // Cancelar la espera no cancela la tarea: si la cuenta se crea después, igual se cierra su sesión.
-            // Solo si tuvo éxito: si falló, la sesión abierta (si hay) es de otra cuenta y no se toca.
-            tarea.addOnSuccessListener { auth.signOut() }
-            throw e
-        } catch (e: Exception) {
-            mapearErrorRegistro(
-                codigoError = (e as? FirebaseAuthException)?.errorCode,
-                esRed = e is FirebaseNetworkException,
-                demasiadosIntentos = e is FirebaseTooManyRequestsException,
-            )
         }
     }
 
-    override suspend fun enviarRecuperacion(correo: String): ResultadoRecuperacion = try {
-        auth.sendPasswordResetEmail(correo.trim()).esperar()
-        ResultadoRecuperacion.Enviado
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        mapearErrorRecuperacion(
-            codigoError = (e as? FirebaseAuthException)?.errorCode,
-            esRed = e is FirebaseNetworkException,
-            demasiadosIntentos = e is FirebaseTooManyRequestsException,
-        )
-    }
+    override suspend fun enviarRecuperacion(correo: String): ResultadoRecuperacion =
+        traducirErrores(::mapearErrorRecuperacion) {
+            auth.sendPasswordResetEmail(correo.trim()).esperar()
+            ResultadoRecuperacion.Enviado
+        }
 
     override suspend fun cerrarSesion() {
         auth.signOut()
@@ -142,6 +124,35 @@ private suspend fun <T> Task<T>.esperar(): T = suspendCancellableCoroutine { con
     }
 }
 
+/** Corre [accion] y traduce cualquier excepción de Firebase con [mapear]; la cancelación se propaga. */
+private inline fun <R> traducirErrores(
+    mapear: (codigoError: String?, esRed: Boolean, demasiadosIntentos: Boolean) -> R,
+    accion: () -> R,
+): R = try {
+    accion()
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Exception) {
+    mapear(
+        (e as? FirebaseAuthException)?.errorCode,
+        e is FirebaseNetworkException,
+        e is FirebaseTooManyRequestsException,
+    )
+}
+
+/** Red y demasiados intentos se tratan igual en todos los flujos; null si el error es de otro tipo. */
+private fun <R> errorComun(
+    codigoError: String?,
+    esRed: Boolean,
+    demasiadosIntentos: Boolean,
+    sinConexion: R,
+    demasiados: R,
+): R? = when {
+    esRed -> sinConexion
+    demasiadosIntentos || codigoError == "ERROR_TOO_MANY_REQUESTS" -> demasiados
+    else -> null
+}
+
 /**
  * Mapeo puro de errores de login (extraído para pruebas en la JVM sin Firebase).
  * Todos los errores de usuario/contraseña convergen en [ResultadoLogin.CredencialesInvalidas].
@@ -150,25 +161,25 @@ internal fun mapearErrorLogin(
     codigoError: String?,
     esRed: Boolean,
     demasiadosIntentos: Boolean,
-): ResultadoLogin = when {
-    esRed -> ResultadoLogin.SinConexion
-    demasiadosIntentos || codigoError == "ERROR_TOO_MANY_REQUESTS" -> ResultadoLogin.DemasiadosIntentos
-    codigoError in CODIGOS_CREDENCIALES_INVALIDAS -> ResultadoLogin.CredencialesInvalidas
-    else -> ResultadoLogin.ErrorInesperado
-}
+): ResultadoLogin =
+    errorComun(codigoError, esRed, demasiadosIntentos, ResultadoLogin.SinConexion, ResultadoLogin.DemasiadosIntentos)
+        ?: when (codigoError) {
+            in CODIGOS_CREDENCIALES_INVALIDAS -> ResultadoLogin.CredencialesInvalidas
+            else -> ResultadoLogin.ErrorInesperado
+        }
 
 internal fun mapearErrorRegistro(
     codigoError: String?,
     esRed: Boolean,
     demasiadosIntentos: Boolean = false,
-): ResultadoRegistro = when {
-    esRed -> ResultadoRegistro.SinConexion
-    demasiadosIntentos || codigoError == "ERROR_TOO_MANY_REQUESTS" -> ResultadoRegistro.DemasiadosIntentos
-    codigoError == "ERROR_EMAIL_ALREADY_IN_USE" -> ResultadoRegistro.CorreoEnUso
-    codigoError == "ERROR_WEAK_PASSWORD" -> ResultadoRegistro.ContrasenaDebil
-    codigoError == "ERROR_INVALID_EMAIL" -> ResultadoRegistro.CorreoInvalido
-    else -> ResultadoRegistro.ErrorInesperado
-}
+): ResultadoRegistro =
+    errorComun(codigoError, esRed, demasiadosIntentos, ResultadoRegistro.SinConexion, ResultadoRegistro.DemasiadosIntentos)
+        ?: when (codigoError) {
+            "ERROR_EMAIL_ALREADY_IN_USE" -> ResultadoRegistro.CorreoEnUso
+            "ERROR_WEAK_PASSWORD" -> ResultadoRegistro.ContrasenaDebil
+            "ERROR_INVALID_EMAIL" -> ResultadoRegistro.CorreoInvalido
+            else -> ResultadoRegistro.ErrorInesperado
+        }
 
 /**
  * Mapeo puro de errores de recuperación. `ERROR_USER_NOT_FOUND` se reporta como
@@ -178,13 +189,15 @@ internal fun mapearErrorRecuperacion(
     codigoError: String?,
     esRed: Boolean,
     demasiadosIntentos: Boolean,
-): ResultadoRecuperacion = when {
-    esRed -> ResultadoRecuperacion.SinConexion
-    demasiadosIntentos || codigoError == "ERROR_TOO_MANY_REQUESTS" -> ResultadoRecuperacion.DemasiadosIntentos
-    codigoError == "ERROR_USER_NOT_FOUND" -> ResultadoRecuperacion.Enviado
-    codigoError == "ERROR_INVALID_EMAIL" -> ResultadoRecuperacion.CorreoInvalido
-    else -> ResultadoRecuperacion.ErrorInesperado
-}
+): ResultadoRecuperacion =
+    errorComun(
+        codigoError, esRed, demasiadosIntentos,
+        ResultadoRecuperacion.SinConexion, ResultadoRecuperacion.DemasiadosIntentos,
+    ) ?: when (codigoError) {
+        "ERROR_USER_NOT_FOUND" -> ResultadoRecuperacion.Enviado
+        "ERROR_INVALID_EMAIL" -> ResultadoRecuperacion.CorreoInvalido
+        else -> ResultadoRecuperacion.ErrorInesperado
+    }
 
 private val CODIGOS_CREDENCIALES_INVALIDAS = setOf(
     "ERROR_INVALID_CREDENTIAL",

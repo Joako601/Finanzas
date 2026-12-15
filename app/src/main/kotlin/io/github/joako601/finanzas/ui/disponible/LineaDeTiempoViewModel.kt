@@ -10,11 +10,13 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.joako601.finanzas.FinanzasApp
 import io.github.joako601.finanzas.core.domain.disponible.LineaDeTiempo
 import io.github.joako601.finanzas.core.domain.libro.Cuenta
+import io.github.joako601.finanzas.core.domain.dinero.Dinero
 import io.github.joako601.finanzas.core.domain.libro.CuentaId
 import io.github.joako601.finanzas.core.domain.libro.Movimiento
 import io.github.joako601.finanzas.core.domain.libro.RepositorioLibro
 import io.github.joako601.finanzas.core.domain.metas.AnalizadorMetas
 import io.github.joako601.finanzas.core.domain.metas.DesgloseDisponibleMetas
+import io.github.joako601.finanzas.core.domain.metas.MetaAhorro
 import io.github.joako601.finanzas.core.domain.metas.RepositorioMetas
 import io.github.joako601.finanzas.core.domain.recurrentes.RecurrenteId
 import io.github.joako601.finanzas.core.domain.recurrentes.RepositorioRecurrentes
@@ -47,6 +49,9 @@ internal class CalculoLinea(
     val linea: LineaDeTiempo,
     val cuentas: List<Cuenta>,
     val movimientos: List<Movimiento>,
+    val saldos: Map<CuentaId, Dinero>,
+    val metas: List<MetaAhorro>,
+    val hoy: LocalDate,
 )
 
 /** Se recalcula sola cuando cambia cualquier dato que afecta la línea de tiempo. */
@@ -80,7 +85,7 @@ internal fun calcularLinea(
         desgloseMetas = AnalizadorMetas.calcularDesgloseDisponible(linea.disponible, listaMetas),
         proximasRecurrentes = listaRecurrentes.mapNotNull { r -> r.id?.let { it to r.proxima } }.toMap(),
     )
-    CalculoLinea(estado, linea, cuentas, movimientos)
+    CalculoLinea(estado, linea, cuentas, movimientos, saldos, listaMetas, hoy)
 }
 
 /**

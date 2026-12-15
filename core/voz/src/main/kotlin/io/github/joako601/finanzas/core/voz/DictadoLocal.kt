@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -46,6 +47,10 @@ class DictadoLocal internal constructor(private val contexto: Context) {
 
     /** Volumen de la voz de 0 a 1, para que se vea que el micrófono te oye. */
     var nivel by mutableFloatStateOf(0f)
+        private set
+
+    /** Cuántas veces el dictado llenó algo: sube solo cuando se entendió, no al cancelar. */
+    var aciertos by mutableIntStateOf(0)
         private set
 
     /** En Android 11 o menos, o sin reconocedor en el teléfono, el micrófono ni se muestra. */
@@ -96,7 +101,8 @@ class DictadoLocal internal constructor(private val contexto: Context) {
         descargar(obtenerReconocedor())
     }
 
-    internal fun cancelar() {
+    /** Deja de escuchar sin procesar lo dicho y quita el aviso. */
+    fun cancelar() {
         reconocedor?.cancel()
         parcial = ""
         nivel = 0f
@@ -198,7 +204,9 @@ class DictadoLocal internal constructor(private val contexto: Context) {
             if (texto.isNullOrEmpty()) {
                 estado = EstadoDictado.NO_TE_ENTENDI
             } else {
-                estado = if (onTexto(texto)) EstadoDictado.INACTIVO else EstadoDictado.NO_TE_ENTENDI
+                val entendido = onTexto(texto)
+                if (entendido) aciertos++
+                estado = if (entendido) EstadoDictado.INACTIVO else EstadoDictado.NO_TE_ENTENDI
             }
         }
 

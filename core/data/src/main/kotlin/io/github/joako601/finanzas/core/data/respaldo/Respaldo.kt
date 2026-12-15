@@ -9,6 +9,7 @@ import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
 import io.github.joako601.finanzas.core.data.FinanzasDatabase
 import io.github.joako601.finanzas.core.data.SembrarCatalogo
+import io.github.joako601.finanzas.core.data.avisos.RepositorioAvisosRoom
 import io.github.joako601.finanzas.core.data.libro.RepositorioLibroRoom
 import io.github.joako601.finanzas.core.data.metas.RepositorioMetasRoom
 import io.github.joako601.finanzas.core.data.recurrentes.RepositorioRecurrentesRoom
@@ -155,7 +156,12 @@ public class Respaldo internal constructor(
             }
             RepositorioTarjetasRoom(copia.tarjetasDao()).run { observarTarjetas().first(); observarEstadosDeCuenta().first() }
             RepositorioRecurrentesRoom(copia.recurrentesDao()).observarRecurrentes().first()
-            RepositorioMetasRoom(copia.metasDao()).run { observarTopes().first(); observarMetas().first() }
+            RepositorioMetasRoom(copia.metasDao()).run {
+                observarTopes().first()
+                observarMetas().first().forEach { meta -> observarAportes(requireNotNull(meta.id)).first() }
+            }
+            // Un aviso con clase o fecha alterada tronaría al abrir Inicio.
+            RepositorioAvisosRoom(copia.avisosDao()).observarPendientes().first()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

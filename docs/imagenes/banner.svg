@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 400" width="1280" height="400" role="img" aria-labelledby="t d">
+  <title id="t">Kren</title>
+  <desc id="d">Finanzas personales para México que funcionan sin internet. A la derecha, el saldo proyectado de los próximos días baja hasta su punto más bajo, el disponible real, y sube con la quincena.</desc>
+  <style>
+    .marca { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", Helvetica, Arial, sans-serif; }
+  </style>
+  <rect width="1280" height="400" rx="32" fill="#111111"/>
+
+  <!-- Logo (ic_launcher_frente.xml a escala 3) -->
+  <g transform="translate(40 38) scale(3)">
+    <g stroke="#FFFFFF" stroke-width="8.5" stroke-linecap="round">
+      <path d="M34 38H62"/>
+      <path d="M46 70H74"/>
+    </g>
+    <circle cx="54" cy="54" r="5.5" fill="#30D158"/>
+  </g>
+
+  <text class="marca" x="372" y="200" font-size="132" font-weight="700" letter-spacing="-4" fill="#F5F5F7">Kren</text>
+  <text class="marca" x="378" y="260" font-size="30" fill="#8E8E93">Finanzas personales para México</text>
+  <text class="marca" x="378" y="298" font-size="30" fill="#8E8E93">que funcionan sin internet.</text>
+
+  <!-- Saldo proyectado: baja con pagos y tarjeta, toca el mínimo y sube con la quincena -->
+  <line x1="940" y1="250" x2="1232" y2="250" stroke="#30D158" stroke-width="1.5" stroke-dasharray="4 6" opacity="0.6"/>
+  <polyline points="940,140 985,140 985,168 1030,168 1030,204 1075,204 1075,250 1130,250 1130,120 1180,120 1180,146 1232,146"
+            fill="none" stroke="#48484A" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+  <circle cx="1102" cy="250" r="10" fill="#30D158"/>
+  <text class="marca" x="1102" y="292" font-size="18" text-anchor="middle" fill="#8E8E93">disponible real</text>
+</svg>

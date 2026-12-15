@@ -1,15 +1,16 @@
 package io.github.joako601.finanzas.ui.respaldo
 
+import io.github.joako601.finanzas.nube.componentes.llegaDelDedo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -25,7 +26,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import io.github.joako601.finanzas.R
 import io.github.joako601.finanzas.core.data.respaldo.ErrorRespaldo
-import io.github.joako601.finanzas.ui.componentes.AnimacionLottie
+import io.github.joako601.finanzas.nube.componentes.CargandoKren
+import io.github.joako601.finanzas.nube.componentes.AnimacionLottie
 import io.github.joako601.finanzas.ui.componentes.Campo
 import io.github.joako601.finanzas.ui.componentes.TECLADO_CONTRASENA
 
@@ -51,7 +53,7 @@ internal fun Progreso(estado: EstadoRespaldo) {
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                LinearProgressIndicator(Modifier.fillMaxWidth())
+                CargandoKren(Modifier.fillMaxWidth().wrapContentWidth(), tamano = 40.dp)
             }
             aviso != null -> {
                 val esError = aviso in setOf(Aviso.NO_SE_PUDO_ESCRIBIR, Aviso.NO_SE_PUDO_LEER, Aviso.NO_ES_RESPALDO, Aviso.RESPALDO_INTERRUMPIDO)
@@ -103,6 +105,7 @@ internal fun DialogoNuevoRespaldo(
     onCerrar: () -> Unit,
 ) {
     AlertDialog(
+        modifier = Modifier.llegaDelDedo(),
         onDismissRequest = onCerrar,
         title = { Text(stringResource(R.string.contrasena_respaldo_titulo)) },
         text = {
@@ -139,6 +142,7 @@ internal fun DialogoRestaurar(
     onCerrar: () -> Unit,
 ) {
     AlertDialog(
+        modifier = Modifier.llegaDelDedo(),
         onDismissRequest = onCerrar,
         title = { Text(stringResource(R.string.restaurar_titulo)) },
         text = {
@@ -167,7 +171,7 @@ internal fun DialogoRestaurar(
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
-                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                    CargandoKren(Modifier.fillMaxWidth().wrapContentWidth(), tamano = 40.dp)
                 }
             }
         },

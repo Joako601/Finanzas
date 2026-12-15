@@ -1,5 +1,7 @@
 package io.github.joako601.finanzas.nube.divisas
 
+import io.github.joako601.finanzas.nube.red.DecimalJson
+import kotlinx.serialization.Serializable
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.DecimalFormat
@@ -7,41 +9,14 @@ import java.text.DecimalFormatSymbols
 import java.util.Locale
 
 /** Cotización vigente de una divisa frente a otra devuelta por el backend. */
+@Serializable
 data class TipoCambio(
     val monedaBase: String,
     val monedaDestino: String,
     val fecha: String,
-    val tasa: BigDecimal,
+    val tasa: @Serializable(with = DecimalJson::class) BigDecimal,
     val fuente: String,
-    val desdeCache: Boolean,
-)
-
-/** Resultado de convertir un monto entre dos divisas en el backend. */
-data class ConversionDivisa(
-    val montoOrigen: BigDecimal,
-    val monedaOrigen: String,
-    val montoDestino: BigDecimal,
-    val monedaDestino: String,
-    val tasa: BigDecimal,
-    val fechaTasa: String,
-    val fuente: String,
-    val desdeCache: Boolean,
-)
-
-/** Par rápido disponible en el conversor de divisas. */
-data class ParDivisas(
-    val origen: String,
-    val destino: String,
-) {
-    val etiqueta: String get() = "$origen → $destino"
-    val descripcionAccesible: String get() = "$origen a $destino"
-}
-
-val PARES_CONVERSOR_DISPONIBLES: List<ParDivisas> = listOf(
-    ParDivisas("USD", "MXN"),
-    ParDivisas("MXN", "USD"),
-    ParDivisas("EUR", "MXN"),
-    ParDivisas("CAD", "MXN"),
+    val desdeCache: Boolean = false,
 )
 
 private val simbolosMx = DecimalFormatSymbols(Locale.US)
