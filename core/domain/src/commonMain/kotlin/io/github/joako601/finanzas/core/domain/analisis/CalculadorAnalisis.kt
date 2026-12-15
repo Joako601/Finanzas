@@ -78,6 +78,12 @@ public data class FlujoPeriodo(
     public val tasaAhorro: Int? get() = if (entradas.esPositivo) ((neto.centavos * 100.0) / entradas.centavos).roundToInt() else null
 }
 
+/** Entradas y salidas de un día, para el reloj de la tarjeta de flujo. */
+public data class FlujoDia(val fecha: LocalDate, val entradas: Dinero, val salidas: Dinero)
+
+/** Patrimonio neto al cierre de un mes; el último es el de hoy. */
+public data class CierrePatrimonio(val fecha: LocalDate, val neto: Dinero)
+
 /** Lo que tienes menos lo que debes en tarjetas, hoy. No depende del periodo. */
 public data class Patrimonio(val enCuentas: Dinero, val deudaTarjetas: Dinero) {
     public val neto: Dinero get() = enCuentas - deudaTarjetas
@@ -124,6 +130,12 @@ public data class CortePeriodoAnalisis(
     /** Los gastos de la ventana, para ver los de una categoría al tocarla. */
     val gastos: List<MovimientoResumido> = emptyList(),
     val patrimonio: Patrimonio = Patrimonio(Dinero.CERO, Dinero.CERO),
+    /** Cada día del reloj: la semana que termina hoy en HOY, el mes completo en MES. */
+    val flujoDiario: List<FlujoDia> = emptyList(),
+    /** Fecha del primer movimiento; antes no hay datos, así que no son días sin gastar. */
+    val primerRegistro: LocalDate? = null,
+    /** Hasta seis cierres de mes (desde el primer registro) y hoy al final. */
+    val patrimonioMensual: List<CierrePatrimonio> = emptyList(),
 )
 
 /**
@@ -133,6 +145,7 @@ public data class CortePeriodoAnalisis(
 public object CalculadorAnalisis {
 
     private const val MAX_CATEGORIAS_INDIVIDUALES = 5
+    private const val CIERRES_DE_PATRIMONIO = 5
 
     /** Ventana [desde, hasta] del periodo; [mesDesplazamiento] (≤ 0) solo aplica a [PeriodoAnalisis.MES]. */
     public fun ventana(periodo: PeriodoAnalisis, hoy: LocalDate, mesDesplazamiento: Int = 0): Pair<LocalDate, LocalDate> = when (periodo) {
@@ -354,6 +367,8 @@ public object CalculadorAnalisis {
             .map { saldos[it.id] ?: Dinero.CERO }
             .sumar()
 
+        val patrimonio = Patrimonio(linea.enCuentas, deudaTarjetas)
+
         return CortePeriodoAnalisis(
             periodo = periodo,
             diasHistoricos = nDias,
@@ -371,8 +386,62 @@ public object CalculadorAnalisis {
             dineroQueTenias = dineroQueTenias,
             todasLasCategorias = construirRankingCategorias(gastos, dineroQueTenias, maximoIndividuales = Int.MAX_VALUE),
             gastos = gastos,
-            patrimonio = Patrimonio(linea.enCuentas, deudaTarjetas),
+            patrimonio = patrimonio,
+            flujoDiario = flujoDiario(periodo, hoy, desde, hasta, resumidosPorDia(movimientos, cuentasPorId, hoy)),
+            primerRegistro = movimientos.minOfOrNull { it.fecha },
+            patrimonioMensual = cierresDePatrimonio(hoy, patrimonio.neto, cuentasPorId, movimientos),
         )
+    }
+
+    private fun resumidosPorDia(movimientos: List<Movimiento>, cuentasPorId: Map<CuentaId, Cuenta>, hoy: LocalDate) =
+        movimientos.filter { it.fecha <= hoy }.groupBy({ it.fecha }, { it.resumir(cuentasPorId) })
+
+    private fun flujoDiario(
+        periodo: PeriodoAnalisis,
+        hoy: LocalDate,
+        desde: LocalDate,
+        hasta: LocalDate,
+        porDia: Map<LocalDate, List<MovimientoResumido>>,
+    ): List<FlujoDia> {
+        val inicio = if (periodo == PeriodoAnalisis.HOY) hoy.minus(6, DateTimeUnit.DAY) else desde
+        val fin = if (periodo == PeriodoAnalisis.MES) desde.plus(1, DateTimeUnit.MONTH).minus(1, DateTimeUnit.DAY) else hasta
+        return (0..inicio.daysUntil(fin)).map { i ->
+            val fecha = inicio.plus(i, DateTimeUnit.DAY)
+            val del = porDia[fecha].orEmpty()
+            FlujoDia(
+                fecha = fecha,
+                entradas = del.filter { it.clase == ClaseMovimiento.INGRESO }.map { it.monto }.sumar(),
+                salidas = del.filter { it.clase == ClaseMovimiento.GASTO }.map { it.monto }.sumar(),
+            )
+        }
+    }
+
+    /**
+     * El patrimonio de hoy, deshecho hacia atrás mes por mes. Un saldo inicial (contra capital)
+     * no se deshace: lo tenías antes de darlo de alta, así que dar de alta una cuenta no sube
+     * un escalón.
+     */
+    private fun cierresDePatrimonio(
+        hoy: LocalDate,
+        netoHoy: Dinero,
+        cuentasPorId: Map<CuentaId, Cuenta>,
+        movimientos: List<Movimiento>,
+    ): List<CierrePatrimonio> {
+        val primero = movimientos.minOfOrNull { it.fecha } ?: return listOf(CierrePatrimonio(hoy, netoHoy))
+        val delNeto = cuentasPorId.values
+            .filter { (it.tipo == TipoCuenta.ACTIVO || it.tipo == TipoCuenta.PASIVO) && !it.archivada }
+            .map { it.id }
+            .toSet()
+        val capital = cuentasPorId.values.filter { it.tipo == TipoCuenta.CAPITAL }.map { it.id }.toSet()
+        val cambios = movimientos
+            .filter { m -> m.asientos.none { it.cuenta in capital } }
+            .map { m -> m.fecha to m.asientos.filter { it.cuenta in delNeto }.map { it.monto }.sumar() }
+        val inicioMes = LocalDate(hoy.year, hoy.month, 1)
+        val cierres = (CIERRES_DE_PATRIMONIO downTo 1)
+            .map { inicioMes.minus(it - 1, DateTimeUnit.MONTH).minus(1, DateTimeUnit.DAY) }
+            .filter { it >= primero }
+            .map { cierre -> CierrePatrimonio(cierre, netoHoy - cambios.filter { it.first > cierre }.map { it.second }.sumar()) }
+        return cierres + CierrePatrimonio(hoy, netoHoy)
     }
 
     private fun construirRankingCategorias(

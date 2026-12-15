@@ -423,6 +423,33 @@
     <string name="analisis_otras_categorias">Otras categorías (%1$d)</string>
     <string name="analisis_porcentaje">%1$d%%</string>
     <string name="analisis_ver_tope">Ver tope en Metas</string>
+    <string name="analisis_reloj_cd">Entradas y salidas de cada día del periodo, en círculo. Gira el dedo sobre el aro para ver un día.</string>
+    <plurals name="analisis_dias_sin_gastar">
+        <item quantity="one">día sin gastar</item>
+        <item quantity="other">días sin gastar</item>
+    </plurals>
+    <string name="analisis_sin_movimientos">Sin movimientos</string>
+    <string name="analisis_aun_no_llega">Aún no llega</string>
+    <string name="analisis_puntos_cd" formatted="false">Cien puntos: cada uno es el 1% del dinero que tenías en el periodo. La lista de abajo tiene los montos.</string>
+    <string name="analisis_punto_vale">Cada punto equivale a %1$s.</string>
+    <plurals name="analisis_puntos_libres">
+        <item quantity="one">Te queda 1.</item>
+        <item quantity="other">Te quedan %1$d.</item>
+    </plurals>
+    <plurals name="analisis_puntos_de_cien">
+        <item quantity="one">%2$s: 1 punto de 100</item>
+        <item quantity="other">%2$s: %1$d puntos de 100</item>
+    </plurals>
+    <string name="analisis_te_quedan">Te quedan %1$s</string>
+    <string name="analisis_escalera_cd">Patrimonio al cierre de los últimos meses. Pasa el dedo por los escalones para ver cada mes.</string>
+    <string name="analisis_primer_mes">Tu primer mes. El siguiente escalón aparece en %1$s.</string>
+    <string name="analisis_al_cierre">Al cierre de %1$s</string>
+    <string name="analisis_igual_que">Igual que en %1$s</string>
+    <string name="analisis_vas_arriba">Vas %1$s arriba de %2$s</string>
+    <string name="analisis_vas_abajo">Vas %1$s abajo de %2$s</string>
+    <string name="analisis_mes_igual">%1$s: quedaste igual</string>
+    <string name="analisis_mes_subiste">%1$s: subiste %2$s</string>
+    <string name="analisis_mes_bajaste">%1$s: bajaste %2$s</string>
 
     <!-- Perfil (pestaña 4) -->
     <string name="perfil_ajustes">Ajustes</string>

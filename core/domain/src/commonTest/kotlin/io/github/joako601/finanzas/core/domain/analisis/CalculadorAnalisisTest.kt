@@ -324,4 +324,58 @@ class CalculadorAnalisisTest {
         assertEquals(6, corte.categorias.single().porcentajeRedondeado)
     }
 
+    @Test
+    fun `el reloj trae cada dia del mes completo con sus entradas y salidas`() {
+        val linea = LineaDeTiempo(hoy = hoy, enCuentas = Dinero.pesos(5_000), fin = hoy.plus(30, DateTimeUnit.DAY), eventos = emptyList())
+        val sueldo = Movimiento(
+            id = MovimientoId(9),
+            fecha = LocalDate(2026, 11, 10),
+            descripcion = "",
+            asientos = listOf(Asiento(cuentaDebito.id, Dinero.pesos(7_000)), Asiento(catSueldo.id, -Dinero.pesos(7_000))),
+        )
+        val movimientos = listOf(gasto(1, LocalDate(2026, 11, 5), 1_200), gasto(2, LocalDate(2026, 11, 5), 300), sueldo)
+
+        val mes = CalculadorAnalisis.calcularCorte(PeriodoAnalisis.MES, cuentasPorId, movimientos, linea)
+        // Noviembre completo: los días que faltan también están, vacíos.
+        assertEquals(30, mes.flujoDiario.size)
+        assertEquals(LocalDate(2026, 11, 30), mes.flujoDiario.last().fecha)
+        assertEquals(Dinero.pesos(1_500), mes.flujoDiario[4].salidas)
+        assertEquals(Dinero.pesos(7_000), mes.flujoDiario[9].entradas)
+        assertEquals(LocalDate(2026, 11, 5), mes.primerRegistro)
+
+        // "Hoy" muestra la semana que termina hoy.
+        val semana = CalculadorAnalisis.calcularCorte(PeriodoAnalisis.HOY, cuentasPorId, movimientos, linea)
+        assertEquals(7, semana.flujoDiario.size)
+        assertEquals(hoy, semana.flujoDiario.last().fecha)
+    }
+
+    @Test
+    fun `el patrimonio de cada cierre cuenta el saldo inicial hacia atras`() {
+        val capital = Cuenta(id = CuentaId(30), nombre = "Capital", tipo = TipoCuenta.CAPITAL)
+        val cuentas = cuentasPorId + (capital.id to capital)
+        val alta = Movimiento(
+            id = MovimientoId(1),
+            fecha = LocalDate(2026, 11, 10),
+            descripcion = "",
+            asientos = listOf(Asiento(cuentaDebito.id, Dinero.pesos(10_000)), Asiento(capital.id, -Dinero.pesos(10_000))),
+        )
+        val conTarjeta = Movimiento(
+            id = MovimientoId(4),
+            fecha = LocalDate(2026, 11, 15),
+            descripcion = "",
+            asientos = listOf(Asiento(catSuper.id, Dinero.pesos(500)), Asiento(tarjetaCredito.id, -Dinero.pesos(500))),
+        )
+        val movimientos = listOf(alta, gasto(2, LocalDate(2026, 10, 10), 1_000), gasto(3, LocalDate(2026, 11, 5), 1_200), conTarjeta)
+        val linea = LineaDeTiempo(hoy = hoy, enCuentas = Dinero.pesos(7_800), fin = hoy.plus(30, DateTimeUnit.DAY), eventos = emptyList())
+
+        val corte = CalculadorAnalisis.calcularCorte(PeriodoAnalisis.MES, cuentas, movimientos, linea)
+
+        // Septiembre queda fuera: el primer registro es del 10 de octubre.
+        assertEquals(listOf(LocalDate(2026, 10, 31), hoy), corte.patrimonioMensual.map { it.fecha })
+        // Al 31 de octubre: los $10,000 de la cuenta dada de alta después, menos el gasto de octubre.
+        assertEquals(Dinero.pesos(9_000), corte.patrimonioMensual.first().neto)
+        assertEquals(corte.patrimonio.neto, corte.patrimonioMensual.last().neto)
+        assertEquals(Dinero.pesos(7_300), corte.patrimonioMensual.last().neto)
+    }
+
 }
