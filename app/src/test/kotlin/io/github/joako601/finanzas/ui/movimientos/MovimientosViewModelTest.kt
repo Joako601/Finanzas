@@ -16,6 +16,7 @@ import io.github.joako601.finanzas.ui.movimientos.DePrueba.hoy
 import io.github.joako601.finanzas.ui.movimientos.DePrueba.nu
 import io.github.joako601.finanzas.ui.movimientos.DePrueba.super_
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
+import io.github.joako601.finanzas.core.domain.escaneo.Fragmento
 import io.github.joako601.finanzas.core.domain.libro.ClaseMovimiento
 import io.github.joako601.finanzas.core.domain.libro.ClaseRegistro
 import io.github.joako601.finanzas.core.domain.libro.CuentaId
@@ -320,6 +321,30 @@ class MovimientosViewModelTest {
         assertEquals(setOf(ErrorRegistro.MONTO_VACIO), vm.captura.value!!.errores)
 
         assertFalse(vm.aplicarDictado("hola"))
+    }
+
+    @Test
+    fun escanear_llena_gasto_monto_fecha_y_comercio_sin_guardar() = runTest {
+        val vm = viewModel()
+        vm.abrirCaptura()
+        vm.cambiarClase(ClaseRegistro.INGRESO)
+        val ticket = listOf(
+            Fragmento("Soriana", 0, 100, 500),
+            Fragmento("15/11/2026 19:01", 120, 160, 50),
+            Fragmento("TOTAL", 200, 240, 400),
+            Fragmento("109.90", 210, 250, 1000),
+        )
+        assertTrue(vm.aplicarEscaneo(ticket, qr = null))
+        val c = vm.captura.value!!
+        assertEquals(ClaseRegistro.GASTO, c.clase)
+        assertEquals("109.90", c.montoTexto)
+        assertEquals(LocalDate(2026, 11, 15), c.fecha)
+        assertEquals("Soriana", c.nota)
+        assertEquals(super_.id, c.categoriaId)
+        assertTrue(c.errores.isEmpty())
+        assertTrue(libro.observarMovimientos().first().isEmpty())
+
+        assertFalse(vm.aplicarEscaneo(listOf(Fragmento("GRACIAS", 0, 40, 0)), qr = null))
     }
 
     @Test

@@ -133,8 +133,8 @@ class AccionesCaptura(
     val dictar: ((String) -> Boolean)? = null,
     /** Solo al editar: abre una captura nueva igual, fechada hoy. */
     val repetirHoy: (() -> Unit)? = null,
-    /** Llena la hoja con lo leído de un ticket o comprobante. Sin él no hay cámara. */
-    val escanear: ((Lectura) -> Unit)? = null,
+    /** Llena la hoja con lo leído de un ticket; `false` si no reconoció nada. Sin él no hay cámara. */
+    val escanear: ((Lectura) -> Boolean)? = null,
 )
 
 /**
@@ -187,7 +187,7 @@ fun HojaCaptura(
     val dictado = rememberDictadoLocal { acciones.dictar?.invoke(it) ?: false }
     var falloEscaneo by remember { mutableStateOf(false) }
     val escaner = rememberEscaner(
-        onLeido = { falloEscaneo = false; acciones.escanear?.invoke(it) },
+        onLeido = { falloEscaneo = acciones.escanear?.invoke(it) == false },
         onFallo = { falloEscaneo = true },
     )
 

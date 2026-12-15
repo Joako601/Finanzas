@@ -36,6 +36,9 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import io.github.joako601.finanzas.core.domain.metas.TopeCategoria
+import io.github.joako601.finanzas.core.domain.escaneo.Comprobante
+import io.github.joako601.finanzas.core.domain.escaneo.Fragmento
+import io.github.joako601.finanzas.core.domain.escaneo.leerComprobante
 import io.github.joako601.finanzas.core.domain.voz.MovimientoDictado
 import io.github.joako601.finanzas.core.domain.voz.interpretarMovimiento
 import kotlinx.coroutines.flow.SharingStarted
@@ -196,35 +199,34 @@ class MovimientosViewModel(
 
     // ---- Captura de gasto o ingreso ----
 
-    /**
-     * Llena la hoja con lo que se entendió al dictar; nunca guarda. Lo que falta (monto o
-     * categoría) queda marcado. Devuelve `false` si no se reconoció nada.
-     */
+    /** Llena la hoja con lo que se entendió al dictar. `false` si no se reconoció nada. */
     fun aplicarDictado(frase: String): Boolean {
-        if (_captura.value == null) return false
         val e = estado.value
-        val categorias = e.categoriasDeGasto + e.categoriasDeIngreso
-        val r = interpretarMovimiento(
-            frase = frase,
-            categorias = categorias,
-            cuentas = e.cuentasDeDinero.map { it.cuenta } + e.tarjetas,
-            palabras = categorias.associate { it.id to palabrasDictado.de(it.nombre) },
-        )
-        if (r == MovimientoDictado()) return false
+        val r = palabrasDictado.entender(frase, e.categoriasDeGasto + e.categoriasDeIngreso, e.cuentasDeDinero.map { it.cuenta } + e.tarjetas)
+        return llenar(r, fechaDeHoy().minus(1, DateTimeUnit.DAY).takeIf { r.ayer })
+    }
+
+    /** Llena la hoja con un ticket: gasto, monto, fecha y comercio (nota y categoría). `false` si no se leyó nada. */
+    fun aplicarEscaneo(fragmentos: List<Fragmento>, qr: String?): Boolean {
+        val t = leerComprobante(fragmentos, qr, fechaDeHoy())
+        if (t == Comprobante(null, null, null)) return false
+        val categoria = t.comercio?.let { palabrasDictado.entender(it, estado.value.categoriasDeGasto, emptyList()).categoriaId }
+        return llenar(MovimientoDictado(ClaseRegistro.GASTO, t.monto, categoria, nota = t.comercio.orEmpty()), t.fecha)
+    }
+
+    /** Llena la hoja sin guardar y marca lo que falta (monto o categoría). `false` si no hay nada. */
+    private fun llenar(r: MovimientoDictado, fecha: LocalDate?): Boolean {
+        if (_captura.value == null || r == MovimientoDictado()) return false
         r.clase?.let(::cambiarClase)
         r.monto?.let { cambiarMonto(it.textoEditable()) }
         r.categoriaId?.let(::elegirCategoria)
         r.cuentaId?.let(::elegirCuenta)
         r.meses?.let(::elegirMeses)
         if (r.nota.isNotEmpty()) cambiarNota(r.nota)
-        if (r.ayer) cambiarFecha(fechaDeHoy().minus(1, DateTimeUnit.DAY))
+        fecha?.let(::cambiarFecha)
         _captura.update { c ->
-            c?.copy(
-                errores = buildSet {
-                    if (c.montoTexto.isBlank()) add(ErrorRegistro.MONTO_VACIO)
-                    if (c.categoriaId == null) add(ErrorRegistro.SIN_CATEGORIA)
-                },
-            )
+            val faltan = listOf(ErrorRegistro.MONTO_VACIO to c?.montoTexto.isNullOrBlank(), ErrorRegistro.SIN_CATEGORIA to (c?.categoriaId == null))
+            c?.copy(errores = faltan.filter { it.second }.map { it.first }.toSet())
         }
         return true
     }
@@ -565,3 +567,7 @@ internal fun Dinero.textoEditable(): String {
 /** Día local de un instante en milisegundos (la hora de un aviso). */
 private fun fechaLocal(millis: Long): LocalDate =
     java.time.Instant.ofEpochMilli(millis).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toKotlinLocalDate()
+
+/** Interpreta una frase con las palabras de cada categoría (sugeridas o propias). */
+private fun PalabrasDictado.entender(frase: String, categorias: List<Cuenta>, cuentas: List<Cuenta>) =
+    interpretarMovimiento(frase, categorias, cuentas, categorias.associate { it.id to de(it.nombre) })

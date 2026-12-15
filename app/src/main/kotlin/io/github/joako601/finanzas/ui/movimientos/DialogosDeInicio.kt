@@ -201,8 +201,7 @@ internal fun DialogosDeInicio(
                 agregarCuenta = cuentasViewModel::abrirNuevaCuenta,
                 eliminar = actual.editando?.let { id -> { pedirEliminar(id, estado, viewModel::cerrarCaptura, onPorEliminar) } },
                 repetirHoy = viewModel::repetirHoy.takeIf { actual.editando != null },
-                // Paso 1 del escaneo: solo junta textos reales en el log de depuración.
-                escanear = {},
+                escanear = { viewModel.aplicarEscaneo(it.fragmentos, it.qr) },
             ),
         )
     }

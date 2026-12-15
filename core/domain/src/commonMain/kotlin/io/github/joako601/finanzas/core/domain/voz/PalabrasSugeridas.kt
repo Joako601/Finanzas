@@ -17,6 +17,7 @@ public object PalabrasSugeridas {
             "mandado",
             "walmart",
             "soriana",
+            "maxicarne",
             "chedraui",
             "costco",
             "oxxo",
