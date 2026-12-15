@@ -1,5 +1,6 @@
 package io.github.joako601.finanzas.ui.perfil
 
+import io.github.joako601.finanzas.nube.componentes.cambioVertical
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.activity.compose.BackHandler
@@ -7,12 +8,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -70,7 +65,6 @@ import io.github.joako601.finanzas.nube.componentes.BotonPrincipal
 import io.github.joako601.finanzas.nube.componentes.BotonSecundario
 import io.github.joako601.finanzas.ui.componentes.IconoEnCirculo
 import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas
-import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadas
 import io.github.joako601.finanzas.nube.componentes.toqueTactil
 import io.github.joako601.finanzas.ui.formatoDiaCorto
 import io.github.joako601.finanzas.ui.hoy
@@ -143,20 +137,11 @@ fun PantallaPerfil(
     }
     BackHandler(enabled = subpantalla != SubpantallaPerfil.NINGUNA, onBack = volver)
 
-    val sinAnimaciones = rememberAnimacionesDesactivadas()
     val desplazamientoPx = with(LocalDensity.current) { 24.dp.roundToPx() }
 
     AnimatedContent(
         targetState = subpantalla,
-        transitionSpec = {
-            if (sinAnimaciones) {
-                fadeIn(tween(120)) togetherWith fadeOut(tween(120))
-            } else {
-                val direccion = if (targetState.ordinal >= initialState.ordinal) 1 else -1
-                (slideInHorizontally(tween(300)) { direccion * desplazamientoPx } + fadeIn(tween(300))) togetherWith
-                    (slideOutHorizontally(tween(220)) { -direccion * desplazamientoPx } + fadeOut(tween(220)))
-            }
-        },
+        transitionSpec = { cambioVertical(adelante = targetState.ordinal >= initialState.ordinal, desplazamientoPx) },
         label = "subpantallaPerfil",
     ) { actual ->
         when (actual) {

@@ -83,8 +83,12 @@ Piezas compartidas que ya existen (úsalas en vez de copiarlas):
 | Necesitas | Usa | Dónde |
 |---|---|---|
 | Botón principal o secundario | `BotonPrincipal`, `BotonSecundario` | `nube/componentes/ComponentesNube.kt` |
-| Animación Lottie, toque con resorte, "sin animaciones" | `AnimacionLottie`, `toqueTactil`, `rememberAnimacionesDesactivadas` | `nube/componentes/ComponentesNube.kt` |
-| Monto oculto en modo discreto | `MONTO_OCULTO` | `nube/componentes` |
+| Animación Lottie, "sin animaciones" | `AnimacionLottie`, `rememberAnimacionesDesactivadas` | `nube/componentes/ComponentesNube.kt` |
+| Toque con resorte, selección que se estira, paso o subpantalla, entrada de un diálogo, vibrar según el monto | `toqueTactil`, `rememberTinta`, `cambioVertical`, `llegaDelDedo`, `segunPeso` | `nube/componentes/Movimiento.kt` |
+| Un monto solo (rueda al cambiar) o dentro de un texto; los dos se tapan en modo discreto | `TextoMontoAnimado`, `TextoDiscreto` | `ui/componentes/Cifras.kt` |
+| Filas que entran y salen empujando a las demás | `FilasVivas` | `ui/componentes/FilasVivas.kt` |
+| Tarjeta o cifra que viaja al cambiar de pestaña | `tarjetaCompartida`, `disponibleCompartido` | `ui/componentes/CambioDePestana.kt` |
+| Monto oculto donde no cabe la tinta (botones) | `MONTO_OCULTO` | `nube/componentes` |
 | "¿Eliminar…?" | `DialogoConfirmarEliminar` | `ui/componentes` |
 | Insignia de estado | `Insignia` | `ui/componentes` |
 | "No se pudo guardar" | `ErrorAlGuardar` | `ui/componentes/Campos.kt` |

@@ -1,12 +1,10 @@
 package io.github.joako601.finanzas.ui.metas
 
-import io.github.joako601.finanzas.ui.componentes.fundidoAlOcultar
+import androidx.compose.runtime.key
+import io.github.joako601.finanzas.ui.componentes.tarjetaCompartida
+import io.github.joako601.finanzas.ui.componentes.TextoDiscreto
 import io.github.joako601.finanzas.ui.componentes.enPantalla
 import io.github.joako601.finanzas.ui.componentes.BotonModoDiscreto
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.spring
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,10 +38,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -70,7 +64,6 @@ import io.github.joako601.finanzas.nube.componentes.SelectorSegmentadoSeda
 import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas
 import io.github.joako601.finanzas.ui.componentes.TextoMontoAnimado
 import io.github.joako601.finanzas.ui.componentes.iconoDeCategoria
-import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadas
 import io.github.joako601.finanzas.ui.formatoMes
 import io.github.joako601.finanzas.ui.tema.TemaFinanzas
 import io.github.joako601.finanzas.ui.componentes.Insignia
@@ -159,9 +152,7 @@ fun PantallaMetas(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = margenes.calculateTopPadding())
-                .consumeWindowInsets(margenes)
-                // Con el ojo, los montos de toda la pantalla cambian con un solo fundido.
-                .fundidoAlOcultar(),
+                .consumeWindowInsets(margenes),
             contentAlignment = Alignment.TopCenter,
         ) {
             Column(
@@ -209,11 +200,14 @@ fun PantallaMetas(
                             )
 
                             resumen.topes.forEach { analisis ->
-                                TarjetaTopeCategoria(
-                                    analisis = analisis,
-                                    resumen = resumen,
-                                    onClick = { topes.abrirDetalleTope(analisis.categoria.id) },
-                                )
+                                // Con llave: si el gasto cambia el orden, cada barra sigue siendo la de su categoría.
+                                key(analisis.categoria.id) {
+                                    TarjetaTopeCategoria(
+                                        analisis = analisis,
+                                        resumen = resumen,
+                                        onClick = { topes.abrirDetalleTope(analisis.categoria.id) },
+                                    )
+                                }
                             }
                         }
                     }
@@ -332,7 +326,7 @@ private fun EstadoVacioTopes(
     onElegirCategoria: (CuentaId) -> Unit,
     onAgregarTope: () -> Unit,
 ) {
-    TarjetaFinanzas(Modifier.fillMaxWidth()) {
+    TarjetaFinanzas(Modifier.fillMaxWidth().tarjetaCompartida()) {
         Column(
             modifier = Modifier.padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -395,7 +389,7 @@ private fun TarjetaResumenTopes(
     puedeAgregarMas: Boolean,
     onAgregarTope: () -> Unit,
 ) {
-    TarjetaFinanzas(Modifier.fillMaxWidth()) {
+    TarjetaFinanzas(Modifier.fillMaxWidth().tarjetaCompartida()) {
         Column(
             modifier = Modifier.padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -439,7 +433,7 @@ private fun TarjetaResumenTopes(
                             MaterialTheme.colorScheme.onSurface
                         },
                     )
-                    Text(
+                    TextoDiscreto(
                         text = stringResource(R.string.metas_topes_de_limite, resumen.totalLimite.enPantalla()),
                         style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -474,7 +468,7 @@ private fun TarjetaResumenTopes(
                     resumen.diasRestantes,
                 )
             }
-            Text(
+            TextoDiscreto(
                 text = textoResumen,
                 style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                 color = if (resumen.totalExcedente.esPositivo) {
@@ -506,7 +500,7 @@ private fun TarjetaResumenTopes(
             }
             // Lo que ningún tope vigila: ayuda a decidir si falta uno.
             if (resumen.gastadoSinTope.esPositivo) {
-                Text(
+                TextoDiscreto(
                     text = stringResource(R.string.metas_fuera_de_topes, resumen.gastadoSinTope.enPantalla()),
                     style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -571,16 +565,16 @@ private fun TarjetaTopeCategoria(
                 verticalArrangement = Arrangement.spacedBy(2.dp),
                 itemVerticalAlignment = Alignment.Bottom,
             ) {
-                Text(
-                    text = analisis.gastadoMesActual.enPantalla(),
-                    style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
+                TextoMontoAnimado(
+                    monto = analisis.gastadoMesActual,
+                    style = MaterialTheme.typography.titleLarge,
                     color = if (analisis.ritmo == EstadoRitmoTope.EXCEDIDO) {
                         MaterialTheme.colorScheme.error
                     } else {
                         MaterialTheme.colorScheme.onSurface
                     },
                 )
-                Text(
+                TextoDiscreto(
                     text = stringResource(R.string.metas_topes_de_limite, analisis.tope.limiteMensual.enPantalla()),
                     style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -596,7 +590,7 @@ private fun TarjetaTopeCategoria(
                 diasDelMes = resumen.diasDelMes,
             )
 
-            Text(
+            TextoDiscreto(
                 text = textoEstadoTope(analisis),
                 style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                 color = if (analisis.ritmo == EstadoRitmoTope.EXCEDIDO) {
@@ -606,91 +600,6 @@ private fun TarjetaTopeCategoria(
                 },
             )
         }
-    }
-}
-
-/**
- * Barra horizontal 1D monocromática con marca vertical del día del mes ("pacing marker").
- * Muestra en menos de 1 segundo si el gasto real va detrás o delante del ritmo esperado.
- */
-@Composable
-internal fun BarraTopeConRitmo(
-    fraccionConsumida: Float,
-    fraccionMes: Float,
-    ritmo: EstadoRitmoTope,
-    porcentajeEntero: Int,
-    diaDelMes: Int,
-    diasDelMes: Int,
-    modifier: Modifier = Modifier,
-) {
-    val sinAnimaciones = rememberAnimacionesDesactivadas()
-    val objetivo = fraccionConsumida.coerceIn(0f, 1f)
-    val avance by animateFloatAsState(
-        targetValue = objetivo,
-        animationSpec = if (sinAnimaciones) snap() else spring(dampingRatio = 0.90f, stiffness = 420f),
-        label = "barraTopeRitmo",
-    )
-
-    val colorPista = MaterialTheme.colorScheme.secondaryContainer
-    val colorRelleno = when (ritmo) {
-        EstadoRitmoTope.EN_RITMO -> MaterialTheme.colorScheme.onSurface
-        EstadoRitmoTope.RITMO_ALTO -> TemaFinanzas.colores.aviso
-        EstadoRitmoTope.EXCEDIDO -> MaterialTheme.colorScheme.error
-    }
-    val colorMarca = MaterialTheme.colorScheme.onSurface
-    val colorHalo = MaterialTheme.colorScheme.surfaceContainerLowest
-    val descripcion = stringResource(R.string.metas_barra_cd, porcentajeEntero, diaDelMes, diasDelMes)
-
-    Canvas(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(16.dp)
-            .semantics { contentDescription = descripcion },
-    ) {
-        if (size.width <= 0f) return@Canvas
-        val altoBarra = 8.dp.toPx()
-        val yBarra = (size.height - altoBarra) / 2f
-        val radio = altoBarra / 2f
-        val esquina = CornerRadius(radio, radio)
-
-        // Pista
-        drawRoundRect(
-            color = colorPista,
-            topLeft = Offset(0f, yBarra),
-            size = Size(size.width, altoBarra),
-            cornerRadius = esquina,
-        )
-
-        // Relleno de progreso
-        if (avance > 0f) {
-            val anchoRelleno = (size.width * avance).coerceAtLeast(altoBarra)
-            drawRoundRect(
-                color = colorRelleno,
-                topLeft = Offset(0f, yBarra),
-                size = Size(anchoRelleno.coerceAtMost(size.width), altoBarra),
-                cornerRadius = esquina,
-            )
-        }
-
-        // Marca vertical del ritmo del día actual del mes (con halo de superficie para legibilidad total)
-        val margen = 3.dp.toPx()
-        val maxX = (size.width - margen).coerceAtLeast(margen)
-        val xMarca = (size.width * fraccionMes.coerceIn(0.02f, 0.98f))
-            .coerceIn(margen.coerceAtMost(maxX), maxX)
-        drawLine(
-            color = colorHalo,
-            start = Offset(xMarca, 1.dp.toPx()),
-            end = Offset(xMarca, size.height - 1.dp.toPx()),
-            strokeWidth = 4.dp.toPx(),
-            cap = StrokeCap.Round,
-        )
-        drawLine(
-            color = colorMarca,
-            start = Offset(xMarca, 1.dp.toPx()),
-            end = Offset(xMarca, size.height - 1.dp.toPx()),
-            strokeWidth = 2.dp.toPx(),
-            cap = StrokeCap.Round,
-        )
     }
 }
 

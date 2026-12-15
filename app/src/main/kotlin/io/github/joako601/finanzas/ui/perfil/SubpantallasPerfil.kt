@@ -1,5 +1,7 @@
 package io.github.joako601.finanzas.ui.perfil
 
+import io.github.joako601.finanzas.nube.componentes.llegaDelDedo
+import io.github.joako601.finanzas.ui.componentes.TextoDiscreto
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import android.content.ClipData
@@ -166,6 +168,7 @@ internal fun ContenidoPrivacidad(onLecturaBancos: () -> Unit = {}) {
 
     if (confirmarBorrado) {
         AlertDialog(
+            modifier = Modifier.llegaDelDedo(),
             onDismissRequest = { confirmarBorrado = false },
             title = { Text(stringResource(R.string.privacidad_borrar_pregunta)) },
             text = { Text(stringResource(R.string.privacidad_borrar_ayuda)) },
@@ -264,6 +267,7 @@ internal fun ContenidoCuentas(viewModel: CuentasViewModel = viewModel(factory = 
     porArchivar?.let { cuenta ->
         val monto = montoDe(cuenta)
         AlertDialog(
+            modifier = Modifier.llegaDelDedo(),
             onDismissRequest = { porArchivar = null },
             title = { Text(stringResource(R.string.archivar_pregunta, cuenta.nombre)) },
             text = {
@@ -271,7 +275,7 @@ internal fun ContenidoCuentas(viewModel: CuentasViewModel = viewModel(factory = 
                     Text(stringResource(if (cuenta.tipo == TipoCuenta.PASIVO) R.string.archivar_tarjeta_ayuda else R.string.archivar_cuenta_ayuda))
                     // Un saldo o una deuda que deja de contar cambia el disponible: se dice con su monto.
                     if (!monto.esCero) {
-                        Text(
+                        TextoDiscreto(
                             stringResource(
                                 if (cuenta.tipo == TipoCuenta.PASIVO) R.string.cuentas_aviso_deuda else R.string.cuentas_aviso_saldo,
                                 monto.enPantalla(),
@@ -777,7 +781,7 @@ private fun FilaCuenta(
             if (seleccionada != null) RadioButton(selected = seleccionada, onClick = null)
             Column(Modifier.padding(start = if (seleccionada != null) 8.dp else 0.dp)) {
                 Text(cuenta.nombre, style = MaterialTheme.typography.bodyLarge)
-                Text(
+                TextoDiscreto(
                     monto.enPantalla(),
                     style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

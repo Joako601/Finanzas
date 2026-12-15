@@ -1,5 +1,7 @@
 package io.github.joako601.finanzas.ui.metas
 
+import io.github.joako601.finanzas.nube.componentes.llegaDelDedo
+import io.github.joako601.finanzas.ui.componentes.TextoDiscreto
 import io.github.joako601.finanzas.ui.componentes.enPantalla
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -68,6 +70,7 @@ fun DialogoMeta(
 ) {
     val esEdicion = editor.editando != null
     AlertDialog(
+        modifier = Modifier.llegaDelDedo(),
         onDismissRequest = { if (!editor.guardando) onCerrar() },
         title = {
             Text(stringResource(if (esEdicion) R.string.metas_ahorro_editar else R.string.metas_ahorro_nueva))
@@ -254,6 +257,7 @@ fun DialogoMovimientoMeta(
     val meta = analisisVivo.meta
 
     AlertDialog(
+        modifier = Modifier.llegaDelDedo(),
         onDismissRequest = { if (!dialogo.guardando) onCerrar() },
         title = {
             Text(
@@ -432,7 +436,7 @@ private fun HistorialAportes(aportes: List<AporteMeta>) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(aporte.fecha.formatoCorto(), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                Text(
+                TextoDiscreto(
                     text = if (aporte.monto.esNegativo) "−" + (-aporte.monto).enPantalla() else "+" + aporte.monto.enPantalla(),
                     style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
                     color = if (aporte.monto.esNegativo) MaterialTheme.colorScheme.onSurfaceVariant else TemaFinanzas.colores.ingreso,
@@ -588,7 +592,7 @@ private fun TarjetaAvanceMeta(analisis: AnalisisMetaAhorro) {
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 itemVerticalAlignment = Alignment.Bottom,
             ) {
-                Text(
+                TextoDiscreto(
                     text = meta.apartado.enPantalla(),
                     style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
                     color = if (!meta.archivada && analisis.estado == EstadoMetaAhorro.COMPLETADA) {
@@ -597,7 +601,7 @@ private fun TarjetaAvanceMeta(analisis: AnalisisMetaAhorro) {
                         MaterialTheme.colorScheme.onSurface
                     },
                 )
-                Text(
+                TextoDiscreto(
                     text = stringResource(
                         R.string.metas_ahorro_de_objetivo_pct,
                         meta.objetivo.enPantalla(),
@@ -614,7 +618,7 @@ private fun TarjetaAvanceMeta(analisis: AnalisisMetaAhorro) {
                 porcentajeEntero = analisis.porcentajeEntero,
             )
 
-            Text(
+            TextoDiscreto(
                 text = textoSubtituloMeta(analisis),
                 style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                 color = if (!meta.archivada && analisis.estado == EstadoMetaAhorro.FECHA_ALCANZADA) {
@@ -625,7 +629,7 @@ private fun TarjetaAvanceMeta(analisis: AnalisisMetaAhorro) {
             )
 
             analisis.cuotaMensual?.let { mensual ->
-                Text(
+                TextoDiscreto(
                     text = stringResource(R.string.metas_ahorro_falta_y_mes, mensual.enPantalla()),
                     style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

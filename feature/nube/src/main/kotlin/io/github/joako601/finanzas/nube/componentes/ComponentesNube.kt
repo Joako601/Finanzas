@@ -2,11 +2,8 @@ package io.github.joako601.finanzas.nube.componentes
 
 import android.provider.Settings
 import androidx.annotation.RawRes
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,7 +20,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -35,11 +31,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -51,10 +44,9 @@ import com.airbnb.lottie.compose.LottieAnimation
 import com.airbnb.lottie.compose.LottieCompositionSpec
 import com.airbnb.lottie.compose.animateLottieCompositionAsState
 import com.airbnb.lottie.compose.rememberLottieComposition
-import kotlinx.coroutines.launch
 
-/** Lo que se muestra en lugar de un monto en modo discreto. */
-const val MONTO_OCULTO = "$ ••••"
+/** Lo que se muestra en lugar de un monto en modo discreto. Espacio duro: nunca se parte en dos renglones. */
+const val MONTO_OCULTO = "$\u00A0••••"
 
 /** Transformación compartida para ocultar contraseñas sin reasignar en cada recomposición. */
 internal val TransformacionContrasena = PasswordVisualTransformation()
@@ -142,49 +134,6 @@ fun rememberAnimacionesDesactivadas(): Boolean {
         } catch (_: Throwable) {
             false
         }
-    }
-}
-
-/**
- * Retroalimentación táctil "Seda iOS" (`scale 0.97` con resorte amortiguado + háptica sutil).
- * Respeta la preferencia del sistema de reducir/quitar animaciones.
- */
-@Composable
-fun Modifier.toqueTactil(interactionSource: MutableInteractionSource): Modifier {
-    val sinAnimaciones = rememberAnimacionesDesactivadas()
-    val escala = remember { Animatable(1f) }
-    val haptica = LocalHapticFeedback.current
-    LaunchedEffect(interactionSource, sinAnimaciones) {
-        if (sinAnimaciones) escala.snapTo(1f)
-        interactionSource.interactions.collect { interaccion ->
-            when (interaccion) {
-                is PressInteraction.Press -> {
-                    haptica.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    if (!sinAnimaciones) {
-                        launch {
-                            escala.animateTo(
-                                targetValue = 0.97f,
-                                animationSpec = spring(dampingRatio = 0.90f, stiffness = 500f),
-                            )
-                        }
-                    }
-                }
-                is PressInteraction.Release, is PressInteraction.Cancel -> {
-                    if (!sinAnimaciones) {
-                        launch {
-                            escala.animateTo(
-                                targetValue = 1f,
-                                animationSpec = spring(dampingRatio = 0.90f, stiffness = 500f),
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-    return graphicsLayer {
-        scaleX = escala.value
-        scaleY = escala.value
     }
 }
 

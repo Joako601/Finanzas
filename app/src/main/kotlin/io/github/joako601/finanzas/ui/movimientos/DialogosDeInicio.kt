@@ -1,5 +1,9 @@
 package io.github.joako601.finanzas.ui.movimientos
 
+import io.github.joako601.finanzas.ui.componentes.enPantalla
+import androidx.compose.ui.Modifier
+import io.github.joako601.finanzas.nube.componentes.llegaDelDedo
+import io.github.joako601.finanzas.ui.componentes.LocalDineroEnCamino
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -132,6 +136,8 @@ internal fun DialogosDeInicio(
     val nuevoRecurrente by recurrentesViewModel.nuevo.collectAsStateWithLifecycle()
     val registroRecurrente by recurrentesViewModel.registro.collectAsStateWithLifecycle()
 
+    val camino = LocalDineroEnCamino.current
+
     nuevoRecurrente?.let { actual ->
         DialogoNuevoRecurrente(
             nuevo = actual,
@@ -149,11 +155,24 @@ internal fun DialogosDeInicio(
             cuentas = estadoRecurrentes.cuentasPara(actual.resumen.recurrente.clase),
             acciones = AccionesRegistroRecurrente(
                 editar = recurrentesViewModel::editarRegistro,
-                registrar = recurrentesViewModel::guardarRegistro,
-                omitir = recurrentesViewModel::omitir,
+                registrar = {
+                    camino.fijoEnPago = actual.resumen.recurrente.id
+                    recurrentesViewModel.guardarRegistro()
+                },
+                omitir = {
+                    camino.fijoEnPago = null
+                    recurrentesViewModel.omitir()
+                },
                 eliminar = recurrentesViewModel::eliminar,
-                cerrar = recurrentesViewModel::cerrarRegistro,
-                editarSerie = recurrentesViewModel::abrirEdicionDesdeRegistro,
+                cerrar = {
+                    camino.fijoEnPago = null
+                    recurrentesViewModel.cerrarRegistro()
+                },
+                // Cambiarle la fecha no es pagarlo: no se tacha.
+                editarSerie = {
+                    camino.fijoEnPago = null
+                    recurrentesViewModel.abrirEdicionDesdeRegistro()
+                },
                 pedirEliminar = recurrentesViewModel::pedirConfirmarEliminar,
                 cancelarEliminar = recurrentesViewModel::cancelarConfirmarEliminar,
                 agregarCuenta = cuentasViewModel::abrirNuevaCuenta,
@@ -303,6 +322,7 @@ internal fun DialogosDeInicio(
 
     if (errorAlEliminar) {
         AlertDialog(
+            modifier = Modifier.llegaDelDedo(),
             onDismissRequest = viewModel::consumirErrorAlEliminar,
             text = { Text(stringResource(R.string.error_al_eliminar)) },
             confirmButton = {
@@ -316,7 +336,7 @@ internal fun DialogosDeInicio(
             titulo = stringResource(R.string.eliminar_movimiento_pregunta),
             texto = listOfNotNull(
                 etiqueta(movimiento),
-                movimiento.monto.formatear(),
+                movimiento.monto.enPantalla(),
                 movimiento.movimiento.fecha.formatoCorto(),
                 movimiento.movimiento.descripcion.ifBlank { null },
             ).joinToString("\n"),

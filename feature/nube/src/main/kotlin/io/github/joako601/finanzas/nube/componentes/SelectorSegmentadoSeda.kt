@@ -1,9 +1,6 @@
 package io.github.joako601.finanzas.nube.componentes
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -27,8 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -42,7 +37,7 @@ import androidx.compose.ui.unit.dp
 // pestañas de :app comparten el mismo selector.
 /**
  * Selector segmentado deslizante estilo "Seda iOS": pista `secondaryContainer` y píldora activa
- * blanca (carbón en oscuro) con borde de 1 dp que se desliza con resorte amortiguado.
+ * blanca (carbón en oscuro) con borde de 1 dp que se estira hacia la opción elegida ([Tinta]).
  *
  * Cada segmento garantiza un área táctil mínima de 48 dp de alto y escala su altura con
  * [IntrinsicSize.Min] para que la píldora nunca se recorte con `font_scale` al 200%.
@@ -57,16 +52,7 @@ fun <T> SelectorSegmentadoSeda(
 ) {
     if (opciones.isEmpty()) return
     val sinAnimaciones = rememberAnimacionesDesactivadas()
-    val indiceObjetivo = opciones.indexOf(seleccionada).coerceAtLeast(0).toFloat()
-    val fraccionDesplazamiento by animateFloatAsState(
-        targetValue = indiceObjetivo,
-        animationSpec = if (sinAnimaciones) {
-            snap()
-        } else {
-            spring(dampingRatio = 0.86f, stiffness = 460f)
-        },
-        label = "selectorSegmentadoSeda",
-    )
+    val tinta = rememberTinta(opciones.indexOf(seleccionada).coerceAtLeast(0))
 
     val colorPastilla = MaterialTheme.colorScheme.surfaceContainerLowest
     val colorBordePastilla = MaterialTheme.colorScheme.outlineVariant
@@ -83,26 +69,10 @@ fun <T> SelectorSegmentadoSeda(
             modifier = Modifier
                 .matchParentSize()
                 .drawBehind {
-                    val margen = 3.dp.toPx()
-                    val anchoSegmento = size.width / opciones.size
-                    val anchoPastilla = (anchoSegmento - margen * 2f).coerceAtLeast(0f)
-                    val altoPastilla = (size.height - margen * 2f).coerceAtLeast(0f)
-                    val xPastilla = anchoSegmento * fraccionDesplazamiento + margen
-                    val radio = altoPastilla / 2f
-                    val esquina = CornerRadius(radio, radio)
-                    drawRoundRect(
-                        color = colorPastilla,
-                        topLeft = Offset(xPastilla, margen),
-                        size = Size(anchoPastilla, altoPastilla),
-                        cornerRadius = esquina,
-                    )
-                    drawRoundRect(
-                        color = colorBordePastilla,
-                        topLeft = Offset(xPastilla, margen),
-                        size = Size(anchoPastilla, altoPastilla),
-                        cornerRadius = esquina,
-                        style = Stroke(width = 1.dp.toPx()),
-                    )
+                    val pastilla = tinta.rectangulo(size, opciones.size, margen = 3.dp.toPx())
+                    val esquina = CornerRadius(pastilla.height / 2f)
+                    drawRoundRect(colorPastilla, pastilla.topLeft, pastilla.size, esquina)
+                    drawRoundRect(colorBordePastilla, pastilla.topLeft, pastilla.size, esquina, Stroke(width = 1.dp.toPx()))
                 },
         )
 

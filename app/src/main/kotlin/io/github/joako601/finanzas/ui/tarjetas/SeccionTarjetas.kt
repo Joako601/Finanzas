@@ -1,5 +1,8 @@
 package io.github.joako601.finanzas.ui.tarjetas
 
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
+import io.github.joako601.finanzas.ui.componentes.TextoDiscreto
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.BorderStroke
@@ -51,7 +54,6 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.joako601.finanzas.ui.componentes.enPantalla
-import io.github.joako601.finanzas.ui.componentes.fundidoAlOcultar
 import io.github.joako601.finanzas.R
 import io.github.joako601.finanzas.core.domain.tarjetas.AnalisisTarjeta
 import io.github.joako601.finanzas.core.domain.tarjetas.NivelUtilizacionLinea
@@ -441,12 +443,14 @@ private fun PlasticoTarjeta(
             )
         }
 
-        Text(
-            text = textoDisponible,
-            style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-            color = if (desglose.sobregiro.esPositivo) ErrorSobrePlastico else TextoSobreTarjeta,
-            modifier = Modifier.fundidoAlOcultar(),
-        )
+        // La tinta del modo discreto usa el color del contenido: aquí blanca, o no se vería sobre el plástico.
+        CompositionLocalProvider(LocalContentColor provides TextoSobreTarjeta) {
+            TextoDiscreto(
+                text = textoDisponible,
+                style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                color = if (desglose.sobregiro.esPositivo) ErrorSobrePlastico else TextoSobreTarjeta,
+            )
+        }
     }
 }
 
@@ -476,11 +480,10 @@ private fun CuerpoTarjeta(
                 style = MaterialTheme.typography.bodyLarge,
             )
             Spacer(Modifier.width(8.dp))
-            TextoMontoAnimado(
-                monto = resumen.deuda.absoluto(),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.weight(1f),
-            )
+            // El hueco es de la caja y no de la cifra: así su barra de tinta mide lo mismo que las demás.
+            Box(Modifier.weight(1f)) {
+                TextoMontoAnimado(monto = resumen.deuda.absoluto(), style = MaterialTheme.typography.titleMedium)
+            }
             Button(
                 onClick = onPagar,
                 shape = MaterialTheme.shapes.small,
@@ -514,14 +517,13 @@ private fun CuerpoTarjeta(
 
             // Si hay deuda tanto del corte cerrado como de nuevas compras, explicarlo sin ambigüedad.
             if (desglose.exigibleCorteActual.esPositivo && desglose.comprasNuevoCiclo.esPositivo) {
-                Text(
+                TextoDiscreto(
                     text = stringResource(
                         R.string.tarjeta_compras_nuevo_ciclo,
                         desglose.comprasNuevoCiclo.enPantalla(),
                     ),
                     style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.fundidoAlOcultar(),
                 )
             }
         }
@@ -610,11 +612,10 @@ private fun LineaSituacion(analisis: AnalisisTarjeta, fechaInhabil: FechaInhabil
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
+            TextoDiscreto(
                 text = texto,
                 style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"),
                 color = color,
-                modifier = Modifier.fundidoAlOcultar(),
             )
             if (detalle != null) {
                 Text(
@@ -655,7 +656,7 @@ private fun BloqueProgresoCiclo(progreso: ProgresoPagoCiclo) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(
+            TextoDiscreto(
                 text = stringResource(
                     R.string.tarjeta_abono_parcial,
                     progreso.pagadoEnCiclo.enPantalla(),
@@ -663,7 +664,7 @@ private fun BloqueProgresoCiclo(progreso: ProgresoPagoCiclo) {
                 ),
                 style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f, fill = false).fundidoAlOcultar(),
+                modifier = Modifier.weight(1f, fill = false),
             )
 
             if (progreso.pagoMinimoOriginal.esPositivo) {
@@ -681,14 +682,14 @@ private fun BloqueProgresoCiclo(progreso: ProgresoPagoCiclo) {
                     color = MaterialTheme.colorScheme.surfaceContainerLowest,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 ) {
-                    Text(
+                    TextoDiscreto(
                         text = etiquetaMinimo,
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.SemiBold,
                             fontFeatureSettings = "tnum",
                         ),
                         color = colorMinimo,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp).fundidoAlOcultar(),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
                     )
                 }
             }

@@ -1,5 +1,6 @@
 package io.github.joako601.finanzas.nube.catalogo
 
+import io.github.joako601.finanzas.nube.componentes.llegaDelDedo
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -277,6 +278,7 @@ private fun DialogoEliminarProducto(
     val alcance = rememberCoroutineScope()
     var eliminando by remember { mutableStateOf(false) }
     AlertDialog(
+        modifier = Modifier.llegaDelDedo(),
         onDismissRequest = { if (!eliminando) onCerrar(null) },
         title = { Text(stringResource(R.string.admin_eliminar_titulo, producto.nombre)) },
         text = { Text(stringResource(R.string.admin_eliminar_texto)) },

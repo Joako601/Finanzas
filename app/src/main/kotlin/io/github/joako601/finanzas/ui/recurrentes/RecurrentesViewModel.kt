@@ -1,5 +1,6 @@
 package io.github.joako601.finanzas.ui.recurrentes
 
+import io.github.joako601.finanzas.ui.componentes.RegistroGuardado
 import io.github.joako601.finanzas.ui.movimientos.PreferenciaPalabrasDictado
 import io.github.joako601.finanzas.ui.movimientos.PalabrasDictado
 import io.github.joako601.finanzas.core.domain.voz.interpretarMovimiento
@@ -357,8 +358,19 @@ class RecurrentesViewModel(
         val recurrente = actual.resumen.recurrente
         val cuenta = estado.value.cuentasPara(recurrente.clase).firstOrNull { it.id == actual.cuentaId }
         val resultado = servicio.registrar(recurrente, actual.monto, cuenta, actual.resumen.categoria, actual.fecha)
-        if (resultado is ResultadoRegistro.Invalido) actual.copy(errores = resultado.errores, disponible = resultado.disponible, guardando = false) else null
+        if (resultado is ResultadoRegistro.Invalido) {
+            actual.copy(errores = resultado.errores, disponible = resultado.disponible, guardando = false)
+        } else {
+            val monto = Dinero.parsear(actual.monto) ?: recurrente.montoEstimado
+            _registrados.send(RegistroGuardado(recurrente.clase, monto, recurrente.nombre, actual.resumen.categoria, mueveSaldo = cuenta?.tipo != TipoCuenta.PASIVO))
+            null
+        }
     }
+
+    private val _registrados = Channel<RegistroGuardado>(Channel.BUFFERED)
+
+    /** Cada pago o cobro fijo recién registrado, para mostrar a dónde fue el dinero. */
+    val registrados: Flow<RegistroGuardado> = _registrados.receiveAsFlow()
 
     private val _omitidos = Channel<Recurrente>(Channel.BUFFERED)
 

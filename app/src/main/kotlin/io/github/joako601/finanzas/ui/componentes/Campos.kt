@@ -47,7 +47,7 @@ fun Campo(
         singleLine = true,
         isError = error != null,
         // El error se anuncia solo: tras tocar Guardar, TalkBack sigue en el botón.
-        supportingText = error?.let { { Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) } },
+        supportingText = error?.let { { TextoDiscreto(it, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) } },
         keyboardOptions = teclado,
         visualTransformation = if (oculto) PasswordVisualTransformation() else VisualTransformation.None,
     )

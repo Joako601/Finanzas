@@ -248,26 +248,17 @@ public object CalculadorAnalisis {
         }
 
         // Tramo proyectado [hoy + 1 .. hoy + 30]
-        var saldoProyectadoActual = eventosQueMuevenDinero
-            .lastOrNull { maxOf(it.fecha, hoy) <= hoy }
-            ?.saldoDespues
-            ?: linea.enCuentas
-
         for (d in 1..LineaDeTiempo.DIAS) {
             val fechaFutura = hoy.plus(d, DateTimeUnit.DAY)
             val eventosDelDia = eventosPorFechaEfectiva[fechaFutura].orEmpty()
             val eventosConMonto = eventosDelDia.filter { it.tipo != TipoEvento.CORTE }
-            val saldoAnterior = saldoProyectadoActual
-            if (eventosConMonto.isNotEmpty()) {
-                saldoProyectadoActual = eventosConMonto.last().saldoDespues
-            }
-            val deltaProyectado = saldoProyectadoActual - saldoAnterior
+            val saldo = linea.saldoPorDia[d]
             puntos.add(
                 PuntoLiquidez(
                     fecha = fechaFutura,
-                    saldo = saldoProyectadoActual,
+                    saldo = saldo,
                     fase = FasePuntoLiquidez.PROYECCION,
-                    deltaDia = deltaProyectado,
+                    deltaDia = saldo - linea.saldoPorDia[d - 1],
                     tieneActividad = eventosConMonto.isNotEmpty(),
                     esPuntoMasBajo = diaMasBajo == fechaFutura,
                     esPrimerFaltante = fechaPrimerFaltante == fechaFutura,

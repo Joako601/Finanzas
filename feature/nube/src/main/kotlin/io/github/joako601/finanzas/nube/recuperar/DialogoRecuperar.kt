@@ -1,5 +1,6 @@
 package io.github.joako601.finanzas.nube.recuperar
 
+import io.github.joako601.finanzas.nube.componentes.llegaDelDedo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.defaultMinSize
@@ -74,6 +75,7 @@ fun DialogoRecuperar(
 
     if (estado.enviado) {
         AlertDialog(
+            modifier = Modifier.llegaDelDedo(),
             onDismissRequest = cerrar,
             containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
             shape = MaterialTheme.shapes.large,
@@ -116,6 +118,7 @@ fun DialogoRecuperar(
         val descripcionEnviando = stringResource(R.string.nube_recuperar_enviando)
 
         AlertDialog(
+            modifier = Modifier.llegaDelDedo(),
             onDismissRequest = cerrar,
             properties = DialogProperties(
                 dismissOnBackPress = !estado.enviando,

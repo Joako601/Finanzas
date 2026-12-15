@@ -1,5 +1,7 @@
 package io.github.joako601.finanzas.ui.metas
 
+import io.github.joako601.finanzas.nube.componentes.llegaDelDedo
+import io.github.joako601.finanzas.ui.componentes.TextoDiscreto
 import io.github.joako601.finanzas.ui.componentes.enPantalla
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -73,6 +75,7 @@ fun DialogoTope(
     onCerrar: () -> Unit,
 ) {
     AlertDialog(
+        modifier = Modifier.llegaDelDedo(),
         onDismissRequest = { if (!editor.guardando) onCerrar() },
         title = {
             Text(
@@ -278,7 +281,7 @@ fun HojaDetalleTope(
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                         itemVerticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(
+                        TextoDiscreto(
                             text = analisis.gastadoMesActual.enPantalla(),
                             style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
                             color = if (analisis.ritmo == EstadoRitmoTope.EXCEDIDO) {
@@ -287,7 +290,7 @@ fun HojaDetalleTope(
                                 MaterialTheme.colorScheme.onSurface
                             },
                         )
-                        Text(
+                        TextoDiscreto(
                             text = stringResource(R.string.metas_topes_de_limite, analisis.tope.limiteMensual.enPantalla()),
                             style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -303,7 +306,7 @@ fun HojaDetalleTope(
                         diasDelMes = resumen.diasDelMes,
                     )
 
-                    Text(
+                    TextoDiscreto(
                         text = textoEstadoTope(analisis),
                         style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                         color = if (analisis.ritmo == EstadoRitmoTope.EXCEDIDO) {
@@ -326,7 +329,7 @@ fun HojaDetalleTope(
                                 style = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier.weight(1f),
                             )
-                            Text(
+                            TextoDiscreto(
                                 text = stringResource(
                                     if (mes.cumplido) R.string.metas_historial_cumplido else R.string.metas_historial_excedido,
                                     mes.gastado.enPantalla(),
@@ -399,7 +402,7 @@ fun HojaDetalleTope(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
-                            Text(
+                            TextoDiscreto(
                                 text = "−" + mov.monto.enPantalla(),
                                 style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                                 color = TemaFinanzas.colores.gasto,

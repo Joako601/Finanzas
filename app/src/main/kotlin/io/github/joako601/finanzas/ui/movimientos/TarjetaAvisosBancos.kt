@@ -1,5 +1,6 @@
 package io.github.joako601.finanzas.ui.movimientos
 
+import io.github.joako601.finanzas.ui.componentes.TextoDiscreto
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -99,7 +100,7 @@ private fun FilaAviso(p: AvisoPendiente, banco: String, onRevisar: () -> Unit, o
         supportingContent = { Text(detalle) },
         trailingContent = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(signo + aviso.monto.enPantalla(), color = color, style = MaterialTheme.typography.titleMedium)
+                TextoDiscreto(signo + aviso.monto.enPantalla(), color = color, style = MaterialTheme.typography.titleMedium)
                 IconButton(onClick = onDescartar) {
                     Icon(painterResource(R.drawable.ic_cerrar), contentDescription = stringResource(R.string.avisos_bancos_descartar))
                 }

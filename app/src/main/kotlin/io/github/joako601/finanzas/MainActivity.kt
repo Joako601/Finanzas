@@ -1,5 +1,8 @@
 package io.github.joako601.finanzas
 
+import io.github.joako601.finanzas.nube.componentes.UltimoToque
+import androidx.compose.ui.geometry.Offset
+import android.view.MotionEvent
 import android.app.KeyguardManager
 import android.os.Build
 import android.os.Bundle
@@ -28,6 +31,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.dp
 import io.github.joako601.finanzas.ui.componentes.EstadoSplashKren
 import io.github.joako601.finanzas.ui.componentes.SplashAnimadoKren
 import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadas
@@ -126,7 +131,19 @@ class MainActivity : FragmentActivity() {
                 Box(modifier = Modifier.fillMaxSize()) {
                     // Bloqueada no se compone la app: ni sus diálogos ni sus hojas (ventanas aparte)
                     // quedan encima del splash, y TalkBack no tiene nada que leer debajo.
-                    if (!estaBloqueada) guardadorApp.SaveableStateProvider("app") { ContenidoApp() }
+                    if (!estaBloqueada) {
+                        // Mientras el splash se va, la app sube 12 dp y crece del 98.5 % a su tamaño.
+                        Box(
+                            Modifier.fillMaxSize().graphicsLayer {
+                                val p = EstadoSplashKren.entradaApp
+                                translationY = (1f - p) * 12.dp.toPx()
+                                scaleX = 0.985f + 0.015f * p
+                                scaleY = scaleX
+                            },
+                        ) {
+                            guardadorApp.SaveableStateProvider("app") { ContenidoApp() }
+                        }
+                    }
                     if (splashVisible) {
                         key(vueltaSplash) {
                             SplashAnimadoKren(
@@ -139,6 +156,12 @@ class MainActivity : FragmentActivity() {
                 }
             }
         }
+    }
+
+    /** Los diálogos y la tinta del modo discreto nacen del último toque en esta ventana (las hojas son otra). */
+    override fun dispatchTouchEvent(evento: MotionEvent): Boolean {
+        UltimoToque.enPantalla = Offset(evento.rawX, evento.rawY)
+        return super.dispatchTouchEvent(evento)
     }
 
     override fun onStart() {

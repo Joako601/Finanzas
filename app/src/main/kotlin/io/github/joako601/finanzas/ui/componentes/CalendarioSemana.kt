@@ -1,14 +1,19 @@
 package io.github.joako601.finanzas.ui.componentes
 
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.key
+import kotlinx.datetime.daysUntil
+import io.github.joako601.finanzas.nube.componentes.rememberTinta
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -33,7 +38,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -56,7 +60,7 @@ import io.github.joako601.finanzas.nube.componentes.toqueTactil
 
 /**
  * "‹ Diciembre ›" sobre la semana de lunes a domingo; el día elegido va en negro.
- * Las flechas deslizan la semana; tocar el mes abre el calendario completo para saltar lejos.
+ * Las flechas cambian de semana; tocar el mes abre el calendario completo para saltar lejos.
  */
 @Composable
 fun CalendarioSemana(fecha: LocalDate, onCambiar: (LocalDate) -> Unit, modifier: Modifier = Modifier) {
@@ -103,20 +107,15 @@ fun CalendarioSemana(fecha: LocalDate, onCambiar: (LocalDate) -> Unit, modifier:
                 if (sinAnimaciones) {
                     fadeIn(tween(120)) togetherWith fadeOut(tween(120))
                 } else {
-                    // Adelante entra por la derecha; atrás, por la izquierda. Salida ~30% más rápida.
+                    // Como las hojas de un calendario: adelante sube desde abajo; atrás baja desde arriba.
                     val signo = if (targetState > initialState) 1 else -1
-                    (slideInHorizontally(tween(300)) { signo * it / 3 } + fadeIn(tween(300))) togetherWith
-                        (slideOutHorizontally(tween(220)) { -signo * it / 3 } + fadeOut(tween(220)))
+                    (slideInVertically(tween(300)) { signo * it / 3 } + fadeIn(tween(300))) togetherWith
+                        (slideOutVertically(tween(220)) { -signo * it / 3 } + fadeOut(tween(220)))
                 }
             },
             label = "semana",
         ) { inicio ->
-            Row(Modifier.fillMaxWidth().selectableGroup()) {
-                repeat(7) { i ->
-                    val dia = inicio.plus(i, DateTimeUnit.DAY)
-                    Dia(dia, elegido = dia == fecha, onClick = { onCambiar(dia) }, modifier = Modifier.weight(1f))
-                }
-            }
+            DiasDeSemana(inicio, fecha, onCambiar)
         }
     }
 
@@ -142,18 +141,41 @@ private fun BotonSemana(descripcion: Int, espejo: Boolean, onClick: () -> Unit) 
     }
 }
 
+/** Los siete días con una sola mancha de tinta que se estira hasta el elegido. */
 @Composable
-private fun Dia(dia: LocalDate, elegido: Boolean, onClick: () -> Unit, modifier: Modifier) {
+private fun DiasDeSemana(inicio: LocalDate, fecha: LocalDate, onCambiar: (LocalDate) -> Unit) {
+    val elegido = inicio.daysUntil(fecha).takeIf { it in 0..6 }
+    // Otra semana: la mancha aparece en su día, no llega desde el de la semana anterior.
+    val tinta = key(elegido != null) { rememberTinta(elegido ?: 0) }
+    val color = MaterialTheme.colorScheme.primary
+    val forma = MaterialTheme.shapes.medium
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .selectableGroup()
+            .drawBehind {
+                if (elegido == null) return@drawBehind
+                val mancha = tinta.rectangulo(size, celdas = 7, margen = 2.dp.toPx())
+                drawRoundRect(color, mancha.topLeft, mancha.size, CornerRadius(forma.topStart.toPx(mancha.size, this)))
+            },
+    ) {
+        repeat(7) { i ->
+            val dia = inicio.plus(i, DateTimeUnit.DAY)
+            val cubierto by remember(tinta, elegido != null) { derivedStateOf { elegido != null && tinta.cubre(i) } }
+            Dia(dia, elegido = i == elegido, cubierto, onClick = { onCambiar(dia) }, modifier = Modifier.weight(1f))
+        }
+    }
+}
+
+/** [cubierto]: la mancha ya está debajo, aunque vaya de paso hacia otro día. */
+@Composable
+private fun Dia(dia: LocalDate, elegido: Boolean, cubierto: Boolean, onClick: () -> Unit, modifier: Modifier) {
     val interaccion = remember { MutableInteractionSource() }
     val colores = MaterialTheme.colorScheme
-    val texto = if (elegido) colores.onPrimary else colores.onSurface
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
-            .padding(horizontal = 2.dp)
             .toqueTactil(interaccion)
-            .clip(MaterialTheme.shapes.medium)
-            .background(if (elegido) colores.primary else colores.surfaceContainerLowest)
             .selectable(
                 selected = elegido,
                 onClick = onClick,
@@ -169,13 +191,13 @@ private fun Dia(dia: LocalDate, elegido: Boolean, onClick: () -> Unit, modifier:
         Text(
             dia.formatoDiaSemana(),
             style = MaterialTheme.typography.labelSmall,
-            color = if (elegido) texto else colores.onSurfaceVariant,
+            color = if (cubierto) colores.onPrimary else colores.onSurfaceVariant,
         )
         Text(
             dia.day.toString(),
             style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
             fontWeight = if (elegido) FontWeight.SemiBold else FontWeight.Normal,
-            color = texto,
+            color = if (cubierto) colores.onPrimary else colores.onSurface,
         )
     }
 }

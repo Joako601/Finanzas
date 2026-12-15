@@ -1,5 +1,6 @@
 package io.github.joako601.finanzas.ui.movimientos
 
+import io.github.joako601.finanzas.ui.componentes.RegistroGuardado
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -175,13 +176,10 @@ class MovimientosViewModel(
     private val _transferencia = MutableStateFlow<Transferencia?>(null)
     val transferencia: StateFlow<Transferencia?> = _transferencia.asStateFlow()
 
-    private val _avisoGuardado = MutableStateFlow<AvisoMovimientoGuardado?>(null)
-    val avisoGuardado: StateFlow<AvisoMovimientoGuardado?> = _avisoGuardado.asStateFlow()
-    private var secuenciaAviso: Long = 0L
+    private val _registrados = Channel<RegistroGuardado>(Channel.BUFFERED)
 
-    fun consumirAvisoGuardado() {
-        _avisoGuardado.value = null
-    }
+    /** Cada gasto o ingreso recién capturado (no los editados), para mostrar a dónde fue el dinero. */
+    val registrados: Flow<RegistroGuardado> = _registrados.receiveAsFlow()
 
     /**
      * Última cuenta usada, para preseleccionarla y ahorrar un toque; sobrevive a cerrar la app.
@@ -347,9 +345,9 @@ class MovimientosViewModel(
                     try {
                         // El movimiento y el aviso que lo originó cambian juntos: si el proceso muere
                         // en medio, el aviso no queda pendiente para registrarse dos veces.
-                        repositorio.enTransaccion {
+                        val idNuevo = repositorio.enTransaccion {
                             guardarOActualizar(resultado.movimiento, actual.editando)
-                            actual.aviso?.let { avisosBancarios?.quitar(it.id) }
+                                .also { actual.aviso?.let { aviso -> avisosBancarios?.quitar(aviso.id) } }
                         }
                         ultimaCuenta = actual.cuentaId
                         actual.aviso?.let { pendiente ->
@@ -357,8 +355,10 @@ class MovimientosViewModel(
                         }
                         _captura.value = null
                         if (actual.editando == null) {
-                            secuenciaAviso += 1L
-                            _avisoGuardado.value = AvisoMovimientoGuardado(secuenciaAviso, actual.clase)
+                            val categoria = estado.value.categoriasPara(actual).firstOrNull { it.id == actual.categoriaId }
+                            val monto = montoDeCaptura(actual.montoTexto) ?: Dinero.CERO
+                            val esDeuda = estado.value.cuentasPara(actual).firstOrNull { it.id == actual.cuentaId }?.tipo == TipoCuenta.PASIVO
+                            _registrados.send(RegistroGuardado(actual.clase, monto, categoria?.nombre.orEmpty(), categoria, idNuevo, mueveSaldo = !esDeuda))
                         }
                     } catch (e: CancellationException) {
                         throw e
@@ -480,9 +480,8 @@ class MovimientosViewModel(
         )
     }
 
-    private suspend fun guardarOActualizar(movimiento: Movimiento, editando: MovimientoId?) {
-        if (editando == null) repositorio.registrar(movimiento) else repositorio.actualizar(movimiento.copy(id = editando))
-    }
+    private suspend fun guardarOActualizar(movimiento: Movimiento, editando: MovimientoId?): MovimientoId =
+        if (editando == null) repositorio.registrar(movimiento) else editando.also { repositorio.actualizar(movimiento.copy(id = it)) }
 
     // ---- Eliminar ----
 

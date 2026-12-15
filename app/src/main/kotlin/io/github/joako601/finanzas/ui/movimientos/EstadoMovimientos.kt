@@ -167,9 +167,6 @@ fun estadoCuentas(cuentas: List<Cuenta>, saldos: Map<CuentaId, Dinero>): EstadoC
     )
 }
 
-/** Aviso efímero para celebrar un ingreso o gasto recién registrado. */
-data class AvisoMovimientoGuardado(val id: Long, val clase: ClaseRegistro)
-
 data class DiaDeMovimientos(val fecha: LocalDate, val movimientos: List<MovimientoResumido>)
 
 /** Categorías para [captura]; al editar, la archivada del movimiento sigue disponible. */

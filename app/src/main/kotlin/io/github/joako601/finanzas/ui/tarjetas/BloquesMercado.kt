@@ -1,5 +1,6 @@
 package io.github.joako601.finanzas.ui.tarjetas
 
+import io.github.joako601.finanzas.ui.componentes.TextoDiscreto
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -65,7 +66,7 @@ internal fun BloqueContraCetes(comparacion: ComparacionDeuda) {
                 stringResource(R.string.cetes_rendimiento, comparacion.tasaReferenciaAnual.comoPorcentaje()),
                 comparacion.rendimientoAnualReferencia.enPantalla(),
             )
-            Text(
+            TextoDiscreto(
                 text = if (comparacion.diferencia.esPositivo) {
                     stringResource(R.string.cetes_conclusion_pagar, comparacion.diferencia.enPantalla())
                 } else {
@@ -87,7 +88,7 @@ private fun FilaDato(etiqueta: String, valor: String) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
         )
-        Text(
+        TextoDiscreto(
             text = valor,
             style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
             color = MaterialTheme.colorScheme.onSurface,

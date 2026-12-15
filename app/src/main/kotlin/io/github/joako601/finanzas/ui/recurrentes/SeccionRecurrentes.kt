@@ -1,5 +1,22 @@
 package io.github.joako601.finanzas.ui.recurrentes
 
+import kotlinx.coroutines.delay
+import io.github.joako601.finanzas.core.domain.recurrentes.RecurrenteId
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.Crossfade
+import io.github.joako601.finanzas.ui.componentes.rectoEnPantalla
+import io.github.joako601.finanzas.ui.componentes.FilasVivas
+import io.github.joako601.finanzas.ui.componentes.FilaTocada
+import io.github.joako601.finanzas.ui.componentes.LocalDineroEnCamino
+import io.github.joako601.finanzas.ui.componentes.TextoDiscreto
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,7 +30,6 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,7 +44,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.joako601.finanzas.ui.componentes.enPantalla
-import io.github.joako601.finanzas.ui.componentes.fundidoAlOcultar
 import io.github.joako601.finanzas.R
 import io.github.joako601.finanzas.core.domain.libro.ClaseRegistro
 import io.github.joako601.finanzas.ui.componentes.IconoEnCirculo
@@ -69,10 +84,34 @@ fun SeccionRecurrentes(
             val cercanos = remember(estado.recurrentes) { recurrentesCercanos(estado.recurrentes) }
             val visibles = if (verTodos) estado.recurrentes else cercanos
             val sinAnimaciones = rememberAnimacionesDesactivadas()
-            TarjetaFinanzas(if (sinAnimaciones) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().animateContentSize()) {
-                visibles.forEachIndexed { indice, resumen ->
-                    if (indice > 0) HorizontalDivider(Modifier.padding(start = 72.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                    FilaRecurrente(resumen, onClick = { onTocar(resumen) })
+            val camino = LocalDineroEnCamino.current
+            var mostrados by remember { mutableStateOf(visibles) }
+            var tachado by remember { mutableStateOf<RecurrenteId?>(null) }
+            LaunchedEffect(visibles) {
+                val id = camino.fijoEnPago
+                fun fechaEn(lista: List<ResumenRecurrente>) = lista.firstOrNull { it.recurrente.id == id }?.recurrente?.proxima
+                val antes = fechaEn(mostrados)
+                val ahora = fechaEn(estado.recurrentes)
+                if (id != null && antes != null && ahora != null && ahora > antes && !sinAnimaciones) {
+                    // Primero se tacha con su fecha vieja; luego cambia de fecha y se va a su lugar.
+                    camino.fijoEnPago = null
+                    try {
+                        tachado = id
+                        delay(430)
+                        mostrados = visibles
+                        delay(260)
+                    } finally {
+                        tachado = null
+                    }
+                }
+                mostrados = visibles
+            }
+            TarjetaFinanzas(Modifier.fillMaxWidth()) {
+                FilasVivas(mostrados, clave = { it.recurrente.id ?: it }) { indice, resumen ->
+                    Column {
+                        if (indice > 0) HorizontalDivider(Modifier.padding(start = 72.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                        FilaRecurrente(resumen, tachada = tachado != null && tachado == resumen.recurrente.id, onClick = { onTocar(resumen) })
+                    }
                 }
                 if (cercanos.size < estado.recurrentes.size) {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -115,7 +154,11 @@ internal fun recurrentesCercanos(recurrentes: List<ResumenRecurrente>): List<Res
         .take(MAXIMO_CERCANOS)
 
 @Composable
-private fun FilaRecurrente(resumen: ResumenRecurrente, onClick: () -> Unit) {
+private fun FilaRecurrente(resumen: ResumenRecurrente, tachada: Boolean, onClick: () -> Unit) {
+    val camino = LocalDineroEnCamino.current
+    var lugarMonto by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val raya by animateFloatAsState(if (tachada) 1f else 0f, spring(dampingRatio = 1f, stiffness = 170f), label = "tachado")
+    val tinta = MaterialTheme.colorScheme.onSurface
     val recurrente = resumen.recurrente
     val (signo, colorMonto) = when (recurrente.clase) {
         ClaseRegistro.GASTO -> "−" to TemaFinanzas.colores.gasto
@@ -134,18 +177,35 @@ private fun FilaRecurrente(resumen: ResumenRecurrente, onClick: () -> Unit) {
     val frecuencia = stringResource(Frecuencia.de(recurrente.periodicidad)?.etiqueta ?: R.string.frecuencia_otra)
 
     ListItem(
-        modifier = Modifier.clickable(onClick = onClick),
+        modifier = Modifier.clickable {
+            // De aquí nace la píldora si se registra.
+            camino.filaTocada = lugarMonto?.rectoEnPantalla()?.let { FilaTocada(it, recurrente.montoEstimado, recurrente.clase) }
+            onClick()
+        },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         leadingContent = { IconoEnCirculo(iconoDeCategoria(resumen.categoria)) },
-        headlineContent = { Text(recurrente.nombre, style = MaterialTheme.typography.titleSmall) },
-        supportingContent = {
+        headlineContent = {
             Text(
-                "$frecuencia · $cuando",
-                color = if (pendiente) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                recurrente.nombre,
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.drawWithContent {
+                    drawContent()
+                    if (raya <= 0.001f) return@drawWithContent
+                    // Tacha de izquierda a derecha y se retira en la misma dirección.
+                    val margen = 4.dp.toPx()
+                    val largo = (size.width + 2 * margen) * raya
+                    val inicio = if (tachada) -margen else size.width + margen - largo
+                    drawLine(tinta, Offset(inicio, size.height / 2), Offset(inicio + largo, size.height / 2), 3.dp.toPx(), StrokeCap.Round)
+                },
             )
         },
+        supportingContent = {
+            Crossfade("$frecuencia · $cuando" to pendiente, animationSpec = tween(200), label = "fecha") { (texto, vencido) ->
+                Text(texto, color = if (vencido) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
         trailingContent = {
-            Text(signo + recurrente.montoEstimado.enPantalla(), color = colorMonto, style = MaterialTheme.typography.titleMedium, modifier = Modifier.fundidoAlOcultar())
+            TextoDiscreto(signo + recurrente.montoEstimado.enPantalla(), color = colorMonto, style = MaterialTheme.typography.titleMedium, modifier = Modifier.onGloballyPositioned { lugarMonto = it })
         },
     )
 }

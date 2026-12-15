@@ -1,5 +1,6 @@
 package io.github.joako601.finanzas.ui.respaldo
 
+import io.github.joako601.finanzas.nube.componentes.llegaDelDedo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -104,6 +105,7 @@ internal fun DialogoNuevoRespaldo(
     onCerrar: () -> Unit,
 ) {
     AlertDialog(
+        modifier = Modifier.llegaDelDedo(),
         onDismissRequest = onCerrar,
         title = { Text(stringResource(R.string.contrasena_respaldo_titulo)) },
         text = {
@@ -140,6 +142,7 @@ internal fun DialogoRestaurar(
     onCerrar: () -> Unit,
 ) {
     AlertDialog(
+        modifier = Modifier.llegaDelDedo(),
         onDismissRequest = onCerrar,
         title = { Text(stringResource(R.string.restaurar_titulo)) },
         text = {

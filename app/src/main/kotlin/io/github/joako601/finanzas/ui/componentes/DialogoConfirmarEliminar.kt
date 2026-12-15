@@ -1,5 +1,6 @@
 package io.github.joako601.finanzas.ui.componentes
 
+import io.github.joako601.finanzas.nube.componentes.llegaDelDedo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
@@ -26,11 +27,12 @@ fun DialogoConfirmarEliminar(
     errorAlGuardar: Boolean = false,
 ) {
     AlertDialog(
+        modifier = Modifier.llegaDelDedo(),
         onDismissRequest = { if (!trabajando) onCancelar() },
         title = { Text(titulo) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(texto, style = MaterialTheme.typography.bodyMedium)
+                TextoDiscreto(texto, style = MaterialTheme.typography.bodyMedium)
                 ErrorAlGuardar(errorAlGuardar)
             }
         },

@@ -1,13 +1,8 @@
 package io.github.joako601.finanzas.nube
 
+import io.github.joako601.finanzas.nube.componentes.cambioVertical
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,7 +43,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.joako601.finanzas.nube.componentes.BotonPrincipal
 import io.github.joako601.finanzas.nube.componentes.BotonSecundario
 import io.github.joako601.finanzas.nube.componentes.CargandoKren
-import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadas
 import io.github.joako601.finanzas.nube.login.PantallaLogin
 import io.github.joako601.finanzas.nube.navegacion.RutaNube
 import io.github.joako601.finanzas.nube.recuperar.DialogoRecuperar
@@ -167,7 +161,6 @@ fun SeccionNube(
         }
     }
 
-    val sinAnimaciones = rememberAnimacionesDesactivadas()
     val desplazamientoPx = with(LocalDensity.current) { 24.dp.roundToPx() }
     val destinoActual: DestinoNube = when (rutaEfectiva) {
         null -> DestinoNube.Cargando
@@ -182,22 +175,7 @@ fun SeccionNube(
     AnimatedContent(
         targetState = destinoActual,
         contentKey = { it::class },
-        transitionSpec = {
-            if (sinAnimaciones) {
-                fadeIn(tween(durationMillis = 120)) togetherWith fadeOut(tween(durationMillis = 120))
-            } else {
-                val esRetroceso = targetState is DestinoNube.Login &&
-                    (initialState is DestinoNube.Registro || initialState is DestinoNube.Catalogo)
-                val direccion = if (esRetroceso) -1 else 1
-                (
-                    slideInHorizontally(tween(durationMillis = 300)) { direccion * desplazamientoPx } +
-                        fadeIn(tween(durationMillis = 300))
-                    ).togetherWith(
-                    slideOutHorizontally(tween(durationMillis = 220)) { -direccion * desplazamientoPx } +
-                        fadeOut(tween(durationMillis = 220)),
-                )
-            }
-        },
+        transitionSpec = { cambioVertical(adelante = targetState !is DestinoNube.Login || initialState is DestinoNube.Cargando, desplazamientoPx) },
         label = "transicionRutaNube",
     ) { destino ->
         when (destino) {

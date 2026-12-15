@@ -1,5 +1,12 @@
 package io.github.joako601.finanzas.ui.movimientos
 
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.getValue
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
+import io.github.joako601.finanzas.ui.componentes.rectoEnPantalla
+import io.github.joako601.finanzas.ui.componentes.LocalDineroEnCamino
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -32,7 +39,23 @@ import io.github.joako601.finanzas.core.voz.R as RVoz
 internal fun BotonRegistrar(onEscribir: () -> Unit, onPorVoz: (() -> Unit)?) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (onPorVoz != null) BotonVoz(onPorVoz)
-        FloatingActionButton(onClick = onEscribir, shape = CircleShape) {
+        // Su trazo horizontal se va a la hoja a ser el "−" ([TrazoDelMas]); al cerrarla, el botón regresa.
+        val camino = LocalDineroEnCamino.current
+        val escala by animateFloatAsState(
+            if (camino.hojaAbierta) 0f else 1f,
+            if (camino.hojaAbierta) spring(dampingRatio = 1f, stiffness = 520f) else spring(dampingRatio = 0.72f, stiffness = 420f),
+            label = "botonRegistrar",
+        )
+        FloatingActionButton(
+            onClick = onEscribir,
+            shape = CircleShape,
+            modifier = Modifier
+                .onGloballyPositioned { camino.fab = it.rectoEnPantalla() }
+                .graphicsLayer {
+                    scaleX = escala
+                    scaleY = escala
+                },
+        ) {
             Icon(painterResource(R.drawable.ic_agregar), contentDescription = stringResource(R.string.registrar))
         }
     }

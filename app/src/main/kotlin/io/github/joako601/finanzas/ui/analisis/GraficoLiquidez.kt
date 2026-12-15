@@ -1,10 +1,11 @@
 package io.github.joako601.finanzas.ui.analisis
 
+import kotlinx.coroutines.delay
+import androidx.compose.ui.util.lerp
+import androidx.compose.animation.core.spring
 import io.github.joako601.finanzas.core.domain.analisis.CortePeriodoAnalisis
 import io.github.joako601.finanzas.ui.componentes.enPantalla
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Column
@@ -57,7 +58,6 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-private val CurvaEntradaGrafico = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
 private val InsetHorizontalLienzo = 12.dp
 private val InsetVerticalLienzo = 14.dp
 private val AlturaLienzoCurva = 184.dp
@@ -93,10 +93,8 @@ fun GraficoLiquidez(
         if (sinAnimaciones) {
             progresoTrazado.snapTo(1f)
         } else if (progresoTrazado.value < 1f) {
-            progresoTrazado.animateTo(
-                targetValue = 1f,
-                animationSpec = tween(durationMillis = 420, easing = CurvaEntradaGrafico),
-            )
+            delay(130)
+            progresoTrazado.animateTo(1f, spring(dampingRatio = 1f, stiffness = 110f, visibilityThreshold = 0.001f))
         }
     }
 
@@ -149,17 +147,19 @@ fun GraficoLiquidez(
                         return insetX + anchoUtil * fraccion
                     }
 
-                    val coordenadas = List(puntos.size) { idx ->
-                        Offset(mapearX(idx), mapearY(puntos[idx].saldo))
-                    }
-
                     val yCero = mapearY(Dinero.CERO)
                     val yDisponible = mapearY(linea.disponible)
-                    val xHoy = coordenadas[corte.indiceHoy].x
+                    val xHoy = mapearX(corte.indiceHoy)
 
                     // Cuando $0.00 está visible, las áreas positivas cierran sobre yCero y las
                     // áreas de déficit cierran hacia arriba sobre yCero (solo pintan bajo $0.00).
                     val yCierreArea = if (corte.mostrarLineaCero && yCero in insetY..yBase) yCero else yBase
+
+                    // Al entrar, la curva está acostada en su línea y se levanta en onda, de izquierda a derecha.
+                    val coordenadas = List(puntos.size) { idx ->
+                        val onda = (progresoTrazado.value * 1.7f - 0.7f * idx / (puntos.size - 1)).coerceIn(0f, 1f)
+                        Offset(mapearX(idx), lerp(yCierreArea, mapearY(puntos[idx].saldo), onda))
+                    }
 
                     val geometria = construirGeometriaMonotona(
                         coordenadas = coordenadas,
@@ -255,52 +255,49 @@ fun GraficoLiquidez(
                             pathEffect = patronAnclaHoy,
                         )
 
-                        // 4. Curvas y áreas con animación de entrada (clip horizontal)
-                        val limiteDerecho = size.width * progresoTrazado.value
-                        clipRect(left = 0f, top = 0f, right = limiteDerecho, bottom = size.height) {
-                            // Tramo positivo (encima de yCero si hay déficit; completo si todo >= $0)
-                            val limiteInferiorPositivo = if (corte.saldoMinimoCurva.esNegativo && yCero in insetY..yBase) {
-                                yCero
-                            } else {
-                                size.height
-                            }
-                            clipRect(left = 0f, top = 0f, right = size.width, bottom = limiteInferiorPositivo) {
-                                drawPath(path = geometria.areaHistorica, brush = brushAreaHistorica)
+                        // 4. Curvas y áreas
+                        // Tramo positivo (encima de yCero si hay déficit; completo si todo >= $0)
+                        val limiteInferiorPositivo = if (corte.saldoMinimoCurva.esNegativo && yCero in insetY..yBase) {
+                            yCero
+                        } else {
+                            size.height
+                        }
+                        clipRect(left = 0f, top = 0f, right = size.width, bottom = limiteInferiorPositivo) {
+                            drawPath(path = geometria.areaHistorica, brush = brushAreaHistorica)
+                            drawPath(
+                                path = geometria.trazoHistorico,
+                                color = colorTinta,
+                                style = trazoHistorico,
+                            )
+
+                            drawPath(path = geometria.areaProyectada, brush = brushAreaProyectada)
+                            drawPath(
+                                path = geometria.trazoProyectado,
+                                color = colorTinta.copy(alpha = 0.72f),
+                                style = trazoProyeccion,
+                            )
+                        }
+
+                        // Tramo de déficit (solo la cuenca real estrictamente bajo $0.00; evita teñir un tramo plano en $0.00)
+                        if (corte.saldoMinimoCurva.esNegativo && yCero < yBase) {
+                            clipRect(
+                                left = 0f,
+                                top = (yCero + 1f).coerceAtMost(size.height),
+                                right = size.width,
+                                bottom = size.height,
+                            ) {
+                                drawPath(path = geometria.areaHistorica, brush = brushAreaDeficit)
+                                drawPath(path = geometria.areaProyectada, brush = brushAreaDeficit)
                                 drawPath(
                                     path = geometria.trazoHistorico,
-                                    color = colorTinta,
+                                    color = colorError,
                                     style = trazoHistorico,
                                 )
-
-                                drawPath(path = geometria.areaProyectada, brush = brushAreaProyectada)
                                 drawPath(
                                     path = geometria.trazoProyectado,
-                                    color = colorTinta.copy(alpha = 0.72f),
-                                    style = trazoProyeccion,
+                                    color = colorError,
+                                    style = trazoDeficit,
                                 )
-                            }
-
-                            // Tramo de déficit (solo la cuenca real estrictamente bajo $0.00; evita teñir un tramo plano en $0.00)
-                            if (corte.saldoMinimoCurva.esNegativo && yCero < yBase) {
-                                clipRect(
-                                    left = 0f,
-                                    top = (yCero + 1f).coerceAtMost(size.height),
-                                    right = size.width,
-                                    bottom = size.height,
-                                ) {
-                                    drawPath(path = geometria.areaHistorica, brush = brushAreaDeficit)
-                                    drawPath(path = geometria.areaProyectada, brush = brushAreaDeficit)
-                                    drawPath(
-                                        path = geometria.trazoHistorico,
-                                        color = colorError,
-                                        style = trazoHistorico,
-                                    )
-                                    drawPath(
-                                        path = geometria.trazoProyectado,
-                                        color = colorError,
-                                        style = trazoDeficit,
-                                    )
-                                }
                             }
                         }
 

@@ -465,4 +465,28 @@ class LineaDeTiempoTest {
         assertEquals(Dinero.pesos(500), l.disponible)
     }
 
+
+    @Test
+    fun el_saldo_por_dia_cambia_solo_cuando_algo_mueve_dinero() {
+        val l = linea(
+            hoy = "2026-12-14",
+            recurrentes = listOf(
+                fijo(1, "Vencido", ClaseRegistro.GASTO, 500, Periodicidad.MENSUAL, "2026-12-10"),
+                fijo(2, "Renta", ClaseRegistro.GASTO, 3_000, Periodicidad.MENSUAL, "2026-12-16"),
+                fijo(3, "Quincena", ClaseRegistro.INGRESO, 7_000, Periodicidad.MENSUAL, "2026-12-16"),
+            ),
+        )
+        assertEquals(LineaDeTiempo.DIAS + 1, l.saldoPorDia.size)
+        // Lo vencido sigue pendiente: cuenta desde hoy.
+        assertEquals(Dinero.pesos(9_500), l.saldoPorDia[0])
+        assertEquals(Dinero.pesos(9_500), l.saldoPorDia[1])
+        // El mismo día sale la renta y entra la quincena: vale con cuánto cierra.
+        assertEquals(Dinero.pesos(13_500), l.saldoPorDia[2])
+        assertEquals(l.eventos.last().saldoDespues, l.saldoPorDia.last())
+    }
+
+    @Test
+    fun sin_eventos_todos_los_dias_cierran_igual() {
+        assertTrue(linea(hoy = "2026-12-14").saldoPorDia.all { it == Dinero.pesos(10_000) })
+    }
 }

@@ -235,6 +235,12 @@
     <string name="sin_cuentas_para_disponible">Agrega tu efectivo o tu débito para saber cuánto tienes disponible.</string>
     <string name="ver_proximos_30_dias">Ver próximos 30 días</string>
     <string name="proximos_30_dias">Próximos 30 días</string>
+    <string name="cerrar_30_dias">Cerrar los 30 días</string>
+    <string name="ver_pagos_y_cobros">Ver pagos y cobros</string>
+    <string name="saldo_previsto">Saldo previsto · %1$s</string>
+    <string name="horizonte_cd">Saldo previsto de los próximos 30 días. Desliza para cambiar de día.</string>
+    <string name="horizonte_arrastra">Arrastra el punto</string>
+    <string name="horizonte_fin">+30 días</string>
     <string name="explicacion_disponible">Es lo que puedes gastar hoy sin quedar en negativo ningún día de los próximos 30, contando tus pagos y los ingresos que esperas. Los pagos fijos usan su monto aproximado.</string>
     <string name="grupo_definen">Hasta el %1$s: ya incluido en tu disponible</string>
     <string name="grupo_despues">Lo que sigue: no cambia tu disponible</string>

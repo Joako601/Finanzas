@@ -1,5 +1,6 @@
 package io.github.joako601.finanzas.nube.login
 
+import io.github.joako601.finanzas.nube.componentes.cambioVertical
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -12,9 +13,6 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -357,17 +355,7 @@ fun PantallaLogin(
                 SharedTransitionLayout(entra) {
                 AnimatedContent(
                     targetState = estado.paso,
-                    transitionSpec = {
-                        if (sinAnimaciones) {
-                            fadeIn(tween(120)) togetherWith fadeOut(tween(120))
-                        } else {
-                            // Seda iOS: entra en 300 ms y sale en 220 ms; al regresar, al revés.
-                            val haciaAdelante = targetState == PasoLogin.Contrasena
-                            val signo = if (haciaAdelante) 1 else -1
-                            (slideInHorizontally(tween(300)) { signo * desplazamientoPx } + fadeIn(tween(300))) togetherWith
-                                (slideOutHorizontally(tween(220)) { -signo * desplazamientoPx } + fadeOut(tween(220)))
-                        }
-                    },
+                    transitionSpec = { cambioVertical(adelante = targetState == PasoLogin.Contrasena, desplazamientoPx) },
                     label = "pasoLogin",
                 ) { paso ->
                     // El campo de correo y la caja del paso 2 son el mismo dato: se transforma uno

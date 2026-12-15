@@ -1,6 +1,20 @@
 package io.github.joako601.finanzas.ui.movimientos
 
-import androidx.compose.animation.animateContentSize
+import kotlinx.coroutines.CoroutineStart
+import io.github.joako601.finanzas.ui.componentes.rectoEnPantalla
+import kotlinx.coroutines.launch
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.DisposableEffect
+import io.github.joako601.finanzas.ui.componentes.FotoHoja
+import io.github.joako601.finanzas.ui.componentes.LocalDineroEnCamino
+import io.github.joako601.finanzas.ui.componentes.TextoDiscreto
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -8,21 +22,17 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -62,7 +72,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -79,7 +88,6 @@ import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.joako601.finanzas.R
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
@@ -99,16 +107,11 @@ import io.github.joako601.finanzas.ui.escaneo.Lectura
 import io.github.joako601.finanzas.ui.escaneo.rememberEscaner
 import io.github.joako601.finanzas.ui.componentes.CalendarioSemana
 import io.github.joako601.finanzas.ui.componentes.enPantalla
-import io.github.joako601.finanzas.ui.componentes.iconoDeCategoria
 import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadas
-import io.github.joako601.finanzas.nube.componentes.toqueTactil
 import io.github.joako601.finanzas.ui.tarjetas.comoPorcentaje
 import io.github.joako601.finanzas.ui.tema.TemaFinanzas
 import kotlinx.datetime.LocalDate
 import io.github.joako601.finanzas.ui.componentes.ErrorAlGuardar
-
-private const val CATEGORIAS_VISIBLES_INICIALES = 7
-private const val COLUMNAS_CATEGORIAS = 4
 
 /** Todas las acciones del formulario agrupadas, para no pasar ocho lambdas sueltas. */
 class AccionesCaptura(
@@ -156,6 +159,31 @@ fun HojaCaptura(
     val estadoHoja = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val foco = remember { FocusRequester() }
     val sinAnimaciones = rememberAnimacionesDesactivadas()
+    val camino = LocalDineroEnCamino.current
+    val esNuevo = captura.editando == null
+    val trazo = rememberTrazoDelMas(camino.fab?.center.takeIf { esNuevo && !captura.porVoz && captura.aviso == null })
+    DisposableEffect(Unit) {
+        camino.hojaAbierta = true
+        onDispose { camino.hojaAbierta = false }
+    }
+    val capa = rememberGraphicsLayer()
+    val alcance = rememberCoroutineScope()
+    var lugarHoja by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    var lugarBoton by remember { mutableStateOf<LayoutCoordinates?>(null) }
+
+    /** Deja listo el salto del botón a la píldora: dónde está y cómo se ve la hoja, que se cierra al guardar. */
+    fun guardar() {
+        if (esNuevo) {
+            camino.botonGuardar = lugarBoton?.rectoEnPantalla()
+            camino.fotoHoja = null
+            val lugar = lugarHoja?.rectoEnPantalla()
+            if (lugar != null && !sinAnimaciones) {
+                // Sin despachar: la foto sale antes de guardar, que cierra la hoja.
+                alcance.launch(start = CoroutineStart.UNDISPATCHED) { camino.fotoHoja = FotoHoja(capa.toImageBitmap(), lugar) }
+            }
+        }
+        acciones.guardar()
+    }
     val dictado = rememberDictadoLocal { acciones.dictar?.invoke(it) ?: false }
     var falloEscaneo by remember { mutableStateOf(false) }
     val escaner = rememberEscaner(
@@ -170,7 +198,17 @@ fun HojaCaptura(
     ) {
         // Dos zonas: el formulario se desplaza y el botón Guardar queda fijo abajo.
         // imePadding sube todo por encima del teclado, así Guardar nunca queda tapado.
-        Column(Modifier.fillMaxWidth().imePadding()) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .onGloballyPositioned { lugarHoja = it }
+                .drawWithContent {
+                    capa.record { this@drawWithContent.drawContent() }
+                    drawLayer(capa)
+                }
+                .conTrazoDelMas(trazo, TemaFinanzas.colores.gasto)
+                .imePadding(),
+        ) {
             Column(
                 modifier = Modifier
                     .weight(1f, fill = false)
@@ -200,6 +238,7 @@ fun HojaCaptura(
                     errorMonto,
                     // Cada vez que el dictado llenó la hoja, el monto da un pequeño latido.
                     dictado.aciertos,
+                    trazo,
                     animar = !sinAnimaciones,
                 ) {
                     if (acciones.dictar != null && dictado.disponible) {
@@ -255,9 +294,9 @@ fun HojaCaptura(
                 val monto = montoDeCaptura(captura.montoTexto)
                 BotonPrincipal(
                     texto = monto?.let { stringResource(R.string.guardar_monto, it.enPantalla()) } ?: stringResource(R.string.guardar),
-                    onClick = acciones.guardar,
+                    onClick = ::guardar,
                     habilitado = !captura.guardando,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).onGloballyPositioned { lugarBoton = it },
                 )
             }
         }
@@ -293,117 +332,6 @@ private fun AvisoTopeCaptura(aviso: AvisoTope) {
         color = if (aviso.excedente != null) MaterialTheme.colorScheme.error else TemaFinanzas.colores.aviso,
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
     )
-}
-
-/** Cuadrícula de íconos de 4 columnas: las primeras por uso y "Ver todas"; la elegida siempre se ve. */
-@Composable
-private fun SeccionCategorias(captura: Captura, categorias: List<Cuenta>, onElegir: (CuentaId) -> Unit, animar: Boolean) {
-    var mostrarTodasCategorias by rememberSaveable(captura.clase) { mutableStateOf(false) }
-    val hayMasCategorias = categorias.size > CATEGORIAS_VISIBLES_INICIALES
-    val categoriasVisibles = remember(categorias, mostrarTodasCategorias, captura.categoriaId) {
-        if (mostrarTodasCategorias) categorias else categoriasIniciales(categorias, captura.categoriaId)
-    }
-    val error = captura.errores.firstOrNull {
-        it == ErrorRegistro.SIN_CATEGORIA || it == ErrorRegistro.CATEGORIA_NO_CORRESPONDE
-    }
-    // null es la celda "Ver todas / Ver menos".
-    val celdas: List<Cuenta?> = categoriasVisibles + if (hayMasCategorias) listOf(null) else emptyList()
-
-    Column(
-        modifier = (if (animar) Modifier.animateContentSize(spring(dampingRatio = 0.88f, stiffness = 420f)) else Modifier)
-            .selectableGroup(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        celdas.chunked(COLUMNAS_CATEGORIAS).forEach { fila ->
-            Row(Modifier.fillMaxWidth()) {
-                fila.forEach { categoria ->
-                    val modificador = Modifier.weight(1f)
-                    if (categoria == null) {
-                        CeldaCategoria(
-                            nombre = if (mostrarTodasCategorias) {
-                                stringResource(R.string.ver_menos_categorias)
-                            } else {
-                                stringResource(R.string.ver_todas_categorias, categorias.size)
-                            },
-                            icono = null,
-                            elegida = false,
-                            onClick = { mostrarTodasCategorias = !mostrarTodasCategorias },
-                            modifier = modificador,
-                        )
-                    } else {
-                        CeldaCategoria(
-                            nombre = categoria.nombre,
-                            icono = iconoDeCategoria(categoria),
-                            elegida = captura.categoriaId == categoria.id,
-                            onClick = { onElegir(categoria.id) },
-                            modifier = modificador,
-                        )
-                    }
-                }
-                repeat(COLUMNAS_CATEGORIAS - fila.size) { Spacer(Modifier.weight(1f)) }
-            }
-        }
-        if (error != null) {
-            Text(textoError(error), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-        }
-    }
-}
-
-/** Ícono en círculo con el nombre abajo; la elegida va en negro, como el día del calendario. */
-@Composable
-private fun CeldaCategoria(nombre: String, icono: Int?, elegida: Boolean, onClick: () -> Unit, modifier: Modifier) {
-    val interaccion = remember { MutableInteractionSource() }
-    val colores = MaterialTheme.colorScheme
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-        modifier = modifier
-            .toqueTactil(interaccion)
-            .clip(MaterialTheme.shapes.medium)
-            .then(
-                if (icono == null) {
-                    Modifier.clickable(interactionSource = interaccion, indication = null, role = Role.Button, onClick = onClick)
-                } else {
-                    Modifier.selectable(elegida, interactionSource = interaccion, indication = null, role = Role.RadioButton, onClick = onClick)
-                },
-            )
-            .padding(vertical = 6.dp),
-    ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(52.dp)
-                .clip(CircleShape)
-                .background(if (elegida) colores.primary else TemaFinanzas.colores.fondoIcono),
-        ) {
-            if (icono != null) {
-                Icon(
-                    painterResource(icono),
-                    contentDescription = null,
-                    tint = if (elegida) colores.onPrimary else TemaFinanzas.colores.icono,
-                    modifier = Modifier.size(24.dp),
-                )
-            } else {
-                Text("···", style = MaterialTheme.typography.titleMedium, color = TemaFinanzas.colores.icono)
-            }
-        }
-        Text(
-            nombre,
-            style = MaterialTheme.typography.bodySmall,
-            color = if (elegida) colores.onSurface else colores.onSurfaceVariant,
-            fontWeight = if (elegida) FontWeight.SemiBold else null,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-/** Las primeras [CATEGORIAS_VISIBLES_INICIALES] más la elegida, si quedó fuera. */
-internal fun categoriasIniciales(categorias: List<Cuenta>, elegida: CuentaId?): List<Cuenta> {
-    val iniciales = categorias.take(CATEGORIAS_VISIBLES_INICIALES)
-    val seleccionada = elegida?.let { id -> categorias.firstOrNull { it.id == id } }
-    return if (seleccionada != null && iniciales.none { it.id == seleccionada.id }) iniciales + seleccionada else iniciales
 }
 
 /** "Débito BBVA ▾ · Agregar nota": la cuenta abre un menú y la nota aparece al pedirla. */
@@ -512,6 +440,7 @@ private fun CampoMonto(
     foco: FocusRequester,
     error: ErrorRegistro?,
     destello: Int,
+    trazo: TrazoDelMas,
     animar: Boolean,
     microfono: @Composable () -> Unit,
 ) {
@@ -523,7 +452,9 @@ private fun CampoMonto(
         }
     }
     val esGasto = captura.clase == ClaseRegistro.GASTO
-    val color = if (esGasto) TemaFinanzas.colores.gasto else TemaFinanzas.colores.ingreso
+    // 0 = gasto, 1 = ingreso: una barra gira sobre la otra y el color la acompaña.
+    val giro = animateFloatAsState(if (esGasto) 0f else 1f, spring(dampingRatio = 0.68f, stiffness = 260f), label = "signo")
+    val color = lerp(TemaFinanzas.colores.gasto, TemaFinanzas.colores.ingreso, giro.value.coerceIn(0f, 1f))
     val estilo = MaterialTheme.typography.displayLarge.copy(
         fontFeatureSettings = "tnum",
         textAlign = TextAlign.Center,
@@ -544,7 +475,6 @@ private fun CampoMonto(
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Box(
-                contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .size(48.dp)
                     .clip(CircleShape)
@@ -552,16 +482,9 @@ private fun CampoMonto(
                     .clickable(onClickLabel = cambiarA, role = Role.Button) {
                         acciones.cambiarClase(if (esGasto) ClaseRegistro.INGRESO else ClaseRegistro.GASTO)
                     }
-                    .semantics { contentDescription = nombreClase },
-            ) {
-                // TalkBack lee "Gasto" en vez de "menos".
-                Text(
-                    if (esGasto) "−" else "+",
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = color,
-                    modifier = Modifier.clearAndSetSemantics {},
-                )
-            }
+                    .semantics { contentDescription = nombreClase }
+                    .signoDeClase(trazo, color) { giro.value },
+            )
             BasicTextField(
                 value = campo,
                 onValueChange = {
@@ -599,7 +522,7 @@ private fun CampoMonto(
             )
             Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { microfono() }
         }
-        Text(
+        TextoDiscreto(
             when {
                 error != null -> textoError(error, captura.disponible)
                 resultado != null -> "= " + resultado.enPantalla()
@@ -712,7 +635,7 @@ private fun LineaMsiCetes(captura: Captura, tasa: Double?) {
     val total = montoDeCaptura(captura.montoTexto) ?: return
     val estimacion = tasa?.let { CalculadoraMsi.estimar(total, meses, it) } ?: return
     if (!estimacion.ventaja.esPositivo) return
-    Text(
+    TextoDiscreto(
         text = stringResource(R.string.msi_cetes, meses, estimacion.ventaja.enPantalla(), tasa.comoPorcentaje()),
         style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
         color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -37,6 +37,7 @@ que la reemplaza; no se borra la anterior.
 | [D-027](#d-027-captura-automática-desde-los-avisos-del-banco) | Captura automática desde los avisos del banco | 2026-12-02 | Vigente |
 | [D-028](#d-028-desbloqueo-con-biometricprompt-y-modo-discreto-en-toda-la-app) | Desbloqueo con BiometricPrompt y modo discreto en toda la app | 2026-12-02 | Vigente |
 | [D-029](#d-029-escanear-tickets-recibos-y-estados-de-cuenta-en-el-teléfono) | Escanear tickets, recibos y estados de cuenta en el teléfono | 2026-12-08 | Vigente |
+| [D-030](#d-030-movimiento-propio-el-dinero-se-mueve-como-el-logo) | Movimiento propio: el dinero se mueve como el logo | 2026-12-14 | Vigente |
 
 Al final están las [dependencias y su razón](#dependencias-y-su-razón).
 
@@ -366,7 +367,9 @@ decorativo:
 - **Motion "Seda iOS":** toque táctil `scale(0.97)` con resorte `(0.90, 500)` y háptica,
   transiciones horizontales `300 ms / 220 ms` en `:feature:nube`, saldo rodante de `360 ms`
   y los 8 Lottie JSON + `MascotaLogin` re-paleteados a monocromático, respetando
-  `ANIMATOR_DURATION_SCALE == 0f`.
+  `ANIMATOR_DURATION_SCALE == 0f`. Reemplazado por
+  [D-030](#d-030-movimiento-propio-el-dinero-se-mueve-como-el-logo); los Lottie de estados
+  vacíos, carga y cuenta siguen.
 
 ---
 
@@ -990,6 +993,43 @@ banco, dictado), así que solo falta leer la foto.
 tiempos de lectura), no imágenes ni texto. Hay que declararlo en "Seguridad de los datos" de
 Play. Si Play Services no está o el modelo aún se descarga, el escaneo avisa que no pudo leer y
 la captura a mano sigue igual.
+
+## D-030 Movimiento propio: el dinero se mueve como el logo
+
+**Fecha:** 2026-12-14
+
+**Contexto:** las animaciones eran las de cualquier app: una sola curva para todo, fundido con
+deslizamiento al cambiar de pestaña, `scale(0.97)` en cada toque, el saldo contando desde $0 y
+una palomita de 120 dp que tapaba el saldo justo cuando cambiaba.
+
+**Decisión:** el logo (lo que sale, lo que entra y tu saldo en medio) es la gramática de todo el
+movimiento. Cuatro reglas:
+
+1. **La dirección significa algo.** Lo que sale se va por la derecha y lo que entra llega por la
+   izquierda. Nada más viaja en horizontal: pestañas, pasos y subpantallas se mueven en vertical.
+2. **El monto pesa.** Recorrido, velocidad y vibración salen de `Dinero.pesoFrenteA`
+   (logarítmico: $30 frente a $27,000 pesa 0.02; $8,000, 0.74).
+3. **La tinta se estira.** Toda selección es una mancha (`Tinta`) que se alarga y se recoge. El
+   modo discreto tapa los montos con barras de tinta del mismo largo.
+4. **Nunca una cifra falsa ni un adorno.** Solo ruedan los dígitos que cambian. Hay una sola
+   celebración: al cumplir una meta, su barra se vuelve el logo.
+
+**Detalles que importan al tocar este código:**
+
+- `DineroEnCamino` coordina la hoja de captura, la píldora, la cifra y la fila. El movimiento ya
+  está guardado cuando empieza a verse: la animación nunca decide si algo se guardó.
+- La hoja de captura es otra ventana. Al guardar se le toma una foto y la capa de la app la
+  dibuja bajando mientras el botón se vuelve píldora.
+- La línea que divide la tarjeta de Inicio (`Horizonte`) son los próximos 30 días. Sus saldos
+  salen de `LineaDeTiempo.saldoPorDia`, los mismos de Análisis.
+- Los resortes no revisan *Quitar animaciones*: con la escala del sistema en 0, Compose los
+  termina en el primer cuadro. Las esperas (`delay`) sí tienen que revisarlo.
+
+**Alternativas descartadas:** más Lottie (no conocen el monto ni dónde está la cifra) y la
+librería de movimiento de Material 3 Expressive (otra vez el ritmo de todas las apps).
+
+**Cómo se verifica:** pruebas en la JVM de lo que se calcula (`PesoTest`, `PasoDeDigitoTest`,
+`FilasVivasTest`, `LineaDeTiempoTest`). El ritmo y la vibración solo se comprueban en el teléfono.
 
 ## Dependencias y su razón
 

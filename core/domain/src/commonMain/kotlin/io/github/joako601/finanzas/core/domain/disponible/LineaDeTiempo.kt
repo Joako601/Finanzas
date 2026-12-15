@@ -22,6 +22,7 @@ import io.github.joako601.finanzas.core.domain.tarjetas.situacionTarjeta
 import io.github.joako601.finanzas.core.domain.tarjetas.vencidoPendiente
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.daysUntil
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 
@@ -52,6 +53,9 @@ public data class EventoFuturo(
 ) {
     /** Un pago fijo con [tarjeta] es un cargo domiciliado: se paga después, con la tarjeta (D-023). */
     val esSalida: Boolean get() = tipo == TipoEvento.PAGO_TARJETA || (tipo == TipoEvento.PAGO_FIJO && tarjeta == null)
+
+    /** Si cambia lo que hay en cuentas: un corte o un cargo domiciliado a tarjeta no lo hacen. */
+    val mueveDinero: Boolean get() = esSalida || tipo == TipoEvento.INGRESO_ESPERADO
 }
 
 /** El primer día en que el saldo proyectado queda en negativo, y por cuánto. */
@@ -87,6 +91,19 @@ public data class LineaDeTiempo(
 
     /** Lo que el disponible aparta de lo que hay hoy en cuentas. */
     val comprometido: Dinero get() = enCuentas - disponible
+
+    /** Cuántos días faltan para [evento]; uno vencido cuenta como de hoy, porque sigue pendiente. */
+    public fun diaDe(evento: EventoFuturo): Int = hoy.daysUntil(evento.fecha).coerceAtLeast(0)
+
+    /** Con cuánto cierra cada día: el primero es hoy y el último es [fin]. */
+    val saldoPorDia: List<Dinero> = buildList {
+        val porDia = eventos.groupBy(::diaDe)
+        var saldo = enCuentas
+        for (dia in 0..hoy.daysUntil(fin)) {
+            porDia[dia]?.let { saldo = it.last().saldoDespues }
+            add(saldo)
+        }
+    }
 
     /** El evento tras el que el saldo queda más bajo, si baja de lo que hay hoy. */
     val puntoMasBajo: EventoFuturo? = eventos.filter { it.saldoDespues < enCuentas }.minByOrNull { it.saldoDespues }

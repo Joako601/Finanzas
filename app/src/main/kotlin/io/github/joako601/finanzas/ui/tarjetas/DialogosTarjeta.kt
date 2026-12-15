@@ -1,5 +1,6 @@
 package io.github.joako601.finanzas.ui.tarjetas
 
+import io.github.joako601.finanzas.ui.componentes.TextoDiscreto
 import io.github.joako601.finanzas.core.domain.tarjetas.AjusteInhabil
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -790,7 +791,7 @@ fun HojaDetalleTarjeta(
                                     ),
                                     style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
                                 )
-                                Text(
+                                TextoDiscreto(
                                     text = stringResource(
                                         R.string.detalle_tarjeta_item_estado_montos,
                                         est.pagoSinIntereses.enPantalla(),
@@ -841,13 +842,13 @@ private fun FilaDatoDetalle(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
+        TextoDiscreto(
             text = etiqueta,
             style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(4.dp))
-        Text(
+        TextoDiscreto(
             text = valor,
             style = MaterialTheme.typography.titleSmall.copy(
                 fontWeight = if (resaltar) FontWeight.Bold else FontWeight.SemiBold,

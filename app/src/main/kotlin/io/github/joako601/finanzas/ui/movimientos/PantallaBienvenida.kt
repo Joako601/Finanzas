@@ -1,5 +1,7 @@
 package io.github.joako601.finanzas.ui.movimientos
 
+import io.github.joako601.finanzas.nube.componentes.cambioVertical
+import io.github.joako601.finanzas.ui.componentes.TextoDiscreto
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.layout.Spacer
@@ -11,10 +13,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -173,18 +171,10 @@ fun PantallaBienvenida(
                         }
                     }
 
-                    val desplazamiento = with(LocalDensity.current) { 24.dp.roundToPx() }
+                    val desplazamientoPx = with(LocalDensity.current) { 24.dp.roundToPx() }
                     AnimatedContent(
                         targetState = paso,
-                        transitionSpec = {
-                            if (sinAnimaciones) {
-                                fadeIn(tween(120)) togetherWith fadeOut(tween(120))
-                            } else {
-                                val haciaAdelante = targetState > initialState
-                                (fadeIn(tween(300)) + slideInHorizontally(tween(300)) { if (haciaAdelante) desplazamiento else -desplazamiento }) togetherWith
-                                    fadeOut(tween(220))
-                            }
-                        },
+                        transitionSpec = { cambioVertical(adelante = targetState > initialState, desplazamientoPx) },
                         modifier = Modifier.weight(1f),
                         label = "pasoBienvenida",
                     ) { pasoMostrado ->
@@ -288,7 +278,7 @@ private fun EjemploOperadores(animar: Boolean) {
                 style = MaterialTheme.typography.displayLarge.copy(fontFeatureSettings = "tnum"),
                 color = if (texto.isEmpty()) MaterialTheme.colorScheme.outlineVariant else colorGasto,
             )
-            Text(
+            TextoDiscreto(
                 resultado?.let { "= " + it.enPantalla() } ?: stringResource(R.string.gasto),
                 style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
                 color = colorGasto,
@@ -311,7 +301,7 @@ private fun FilaRenglon(renglon: RenglonBienvenida) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(renglon.nombre, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        Text(
+        TextoDiscreto(
             signo + renglon.monto.enPantalla(),
             style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
             color = color,

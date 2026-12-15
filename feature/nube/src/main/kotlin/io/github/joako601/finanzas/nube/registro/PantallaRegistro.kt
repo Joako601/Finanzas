@@ -1,5 +1,6 @@
 package io.github.joako601.finanzas.nube.registro
 
+import io.github.joako601.finanzas.nube.componentes.llegaDelDedo
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -486,6 +487,7 @@ private fun FilaRequisitoContrasena(
 @Composable
 private fun DialogoRegistroExitoso(onConfirmar: () -> Unit) {
     AlertDialog(
+        modifier = Modifier.llegaDelDedo(),
         onDismissRequest = onConfirmar,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
         shape = MaterialTheme.shapes.large,

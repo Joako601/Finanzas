@@ -1,5 +1,6 @@
 package io.github.joako601.finanzas.ui.movimientos
 
+import io.github.joako601.finanzas.nube.componentes.llegaDelDedo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -68,6 +69,7 @@ fun DialogoNuevaCuenta(
     // Efectivo solo cambia de saldo: sin nombre, banco ni archivar.
     val esEfectivo = editando?.cuenta?.esEfectivo == true
     AlertDialog(
+        modifier = Modifier.llegaDelDedo(),
         onDismissRequest = onCerrar,
         title = {
             Text(if (esEfectivo) editando.cuenta.nombre else stringResource(if (esEdicion) R.string.editar_cuenta else R.string.nueva_cuenta))
@@ -218,6 +220,7 @@ internal fun ConfirmarArchivar(
     onCancelar: () -> Unit,
 ) {
     AlertDialog(
+        modifier = Modifier.llegaDelDedo(),
         onDismissRequest = { if (!trabajando) onCancelar() },
         title = { Text(stringResource(R.string.archivar_pregunta, nombre)) },
         text = {

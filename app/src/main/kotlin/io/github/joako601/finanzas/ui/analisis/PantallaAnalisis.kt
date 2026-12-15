@@ -1,5 +1,8 @@
 package io.github.joako601.finanzas.ui.analisis
 
+import io.github.joako601.finanzas.ui.componentes.disponibleCompartido
+import io.github.joako601.finanzas.ui.componentes.tarjetaCompartida
+import io.github.joako601.finanzas.ui.componentes.TextoDiscreto
 import io.github.joako601.finanzas.core.domain.analisis.CortePeriodoAnalisis
 import io.github.joako601.finanzas.core.domain.analisis.FasePuntoLiquidez
 import io.github.joako601.finanzas.core.domain.analisis.FlujoPeriodo
@@ -7,7 +10,6 @@ import io.github.joako601.finanzas.core.domain.analisis.GastoCategoria
 import io.github.joako601.finanzas.core.domain.analisis.Patrimonio
 import io.github.joako601.finanzas.core.domain.analisis.PeriodoAnalisis
 import io.github.joako601.finanzas.core.domain.analisis.PuntoLiquidez
-import io.github.joako601.finanzas.ui.componentes.fundidoAlOcultar
 import io.github.joako601.finanzas.ui.componentes.enPantalla
 import io.github.joako601.finanzas.ui.componentes.BotonModoDiscreto
 import androidx.compose.animation.core.animateFloatAsState
@@ -236,9 +238,7 @@ fun ContenidoAnalisis(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = margenes.calculateTopPadding())
-                .consumeWindowInsets(margenes)
-                // Con el ojo, los montos de toda la pantalla cambian con un solo fundido.
-                .fundidoAlOcultar(),
+                .consumeWindowInsets(margenes),
             contentAlignment = Alignment.TopCenter,
         ) {
             Column(
@@ -357,7 +357,7 @@ private fun HojaMovimientosCategoria(
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.weight(1f).semantics { heading() },
                 )
-                Text(categoria.monto.enPantalla(), style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"))
+                TextoDiscreto(categoria.monto.enPantalla(), style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"))
             }
             TarjetaFinanzas(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                 propios.forEachIndexed { indice, movimiento ->
@@ -428,11 +428,11 @@ private fun TarjetaPatrimonio(patrimonio: Patrimonio) {
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(stringResource(R.string.analisis_patrimonio_titulo), style = MaterialTheme.typography.titleMedium)
-            Text(
+            TextoDiscreto(
                 text = if (patrimonio.neto.esNegativo) "−" + patrimonio.neto.absoluto().enPantalla() else patrimonio.neto.enPantalla(),
                 style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
             )
-            Text(
+            TextoDiscreto(
                 text = stringResource(
                     R.string.analisis_patrimonio_detalle,
                     patrimonio.enCuentas.enPantalla(),
@@ -459,7 +459,7 @@ private fun TarjetaPulsoLiquidez(
 ) {
     val puntoActivo = indiceInspeccionado?.let { corte.puntosCurva.getOrNull(it) }
 
-    TarjetaFinanzas(modifier = Modifier.fillMaxWidth()) {
+    TarjetaFinanzas(modifier = Modifier.fillMaxWidth().tarjetaCompartida()) {
         Column(
             modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -521,15 +521,12 @@ private fun EncabezadoVivoLiquidez(
             TextoMontoAnimado(
                 monto = linea.disponible,
                 style = MaterialTheme.typography.headlineLarge,
-                color = if (linea.disponible.esNegativo) {
-                    MaterialTheme.colorScheme.error
-                } else {
-                    MaterialTheme.colorScheme.onSurface
-                },
+                modifier = Modifier.disponibleCompartido(),
+                color = if (linea.disponible.esNegativo) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
             )
             SubtituloReposoDisponible(linea = linea, estilo = estiloDetalleTabular)
         } else {
-            // Estado en scrubbing activo: actualización 1:1 en 0 ms sin interpolación de 360 ms
+            // Estado en scrubbing activo: la cifra sigue al dedo 1:1, sin rodar
             val etiquetaFase = when (puntoInspeccionado.fase) {
                 FasePuntoLiquidez.HISTORICO -> stringResource(
                     R.string.analisis_fase_historico,
@@ -547,7 +544,7 @@ private fun EncabezadoVivoLiquidez(
                 style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Text(
+            TextoDiscreto(
                 text = puntoInspeccionado.saldo.enPantalla(),
                 style = estiloMontoTabular,
                 color = if (puntoInspeccionado.saldo.esNegativo) {
@@ -584,13 +581,13 @@ private fun SubtituloReposoDisponible(
                 else ->
                     stringResource(R.string.faltante_hoy_vencidos, faltante.falta.enPantalla())
             }
-            Text(
+            TextoDiscreto(
                 text = textoFaltante,
                 style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
                 color = MaterialTheme.colorScheme.error,
             )
             linea.faltanteMayor?.let { mayor ->
-                Text(
+                TextoDiscreto(
                     text = stringResource(
                         R.string.faltante_mayor,
                         mayor.fecha.formatoDiaCorto(linea.hoy),
@@ -602,7 +599,7 @@ private fun SubtituloReposoDisponible(
             }
         }
         bajo != null -> {
-            Text(
+            TextoDiscreto(
                 text = stringResource(
                     R.string.en_cuentas_para_pagos,
                     linea.enCuentas.enPantalla(),
@@ -656,7 +653,7 @@ private fun SubtituloPuntoInspeccionado(
                 } else {
                     stringResource(R.string.analisis_varios_movimientos_dia, conteo, deltaFormateado)
                 }
-                Text(
+                TextoDiscreto(
                     text = texto,
                     style = estilo,
                     color = secundario,
@@ -678,7 +675,7 @@ private fun SubtituloPuntoInspeccionado(
                 } else {
                     principal
                 }
-                Text(
+                TextoDiscreto(
                     text = texto,
                     style = estilo,
                     color = if (punto.saldo.esNegativo) MaterialTheme.colorScheme.error else secundario,
@@ -763,7 +760,7 @@ private fun TarjetaFlujoPeriodo(
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                Text(
+                TextoDiscreto(
                     text = subtitulo,
                     style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -810,7 +807,7 @@ private fun TarjetaFlujoPeriodo(
             Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.analisis_entre_cuentas), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                    Text(
+                    TextoDiscreto(
                         text = flujo.entreCuentas.enPantalla(),
                         style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -841,7 +838,7 @@ private fun ResumenNetoFlujo(flujo: FlujoPeriodo) {
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.analisis_neto), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-            Text(formatearConSigno(flujo.neto), style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"))
+            TextoDiscreto(formatearConSigno(flujo.neto), style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"))
         }
         flujo.tasaAhorro?.let { tasa ->
             Text(
@@ -866,7 +863,7 @@ private fun ResumenNetoFlujo(flujo: FlujoPeriodo) {
             )
         }
         if (flujo.salidas.esPositivo) {
-            Text(
+            TextoDiscreto(
                 text = stringResource(R.string.analisis_metodo_pago, flujo.salidasConCredito.enPantalla(), flujo.salidasConDinero.enPantalla()),
                 style = estiloDetalle,
                 color = secundario,
@@ -981,7 +978,7 @@ private fun BloqueMontoFlujo(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Text(
+        TextoDiscreto(
             text = montoTexto,
             style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
             color = colorMonto,
@@ -1016,7 +1013,7 @@ private fun TarjetaGastosPorCategoria(
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                Text(
+                TextoDiscreto(
                     text = if (categorias.isEmpty()) {
                         stringResource(R.string.analisis_categorias_subtitulo)
                     } else {
@@ -1144,7 +1141,7 @@ private fun FilaGastoCategoria(
                     )
                 }
 
-                Text(
+                TextoDiscreto(
                     text = item.monto.enPantalla(),
                     style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                     color = MaterialTheme.colorScheme.onSurface,

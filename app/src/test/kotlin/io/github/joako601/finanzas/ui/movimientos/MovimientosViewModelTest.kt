@@ -161,6 +161,23 @@ class MovimientosViewModelTest {
     }
 
     @Test
+    fun un_gasto_con_tarjeta_no_se_anuncia_como_dinero_que_sale_del_saldo() = runTest {
+        val vm = viewModel(lineas = mapOf(nu.id to Dinero.pesos(5_000)))
+        fun gastarCon(cuenta: CuentaId) {
+            vm.abrirCaptura()
+            vm.elegirCuenta(cuenta)
+            vm.elegirCategoria(super_.id)
+            vm.cambiarMonto("300")
+            vm.guardarCaptura()
+        }
+
+        gastarCon(nu.id)
+        assertEquals(false, vm.registrados.first().mueveSaldo)
+        gastarCon(efectivo.id)
+        assertEquals(true, vm.registrados.first().mueveSaldo)
+    }
+
+    @Test
     fun un_monto_entero_se_edita_sin_centavos() = runTest {
         val id = libro.registrar(Registro.gasto(hoy, Dinero.pesos(100), efectivo, super_))
         val vm = viewModel()
