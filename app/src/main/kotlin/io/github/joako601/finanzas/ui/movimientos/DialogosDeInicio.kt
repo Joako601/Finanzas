@@ -16,6 +16,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.joako601.finanzas.R
 import io.github.joako601.finanzas.core.domain.disponible.LineaDeTiempo
+import io.github.joako601.finanzas.core.domain.libro.ClaseMovimiento
 import io.github.joako601.finanzas.core.domain.libro.ClaseRegistro
 import io.github.joako601.finanzas.core.domain.libro.MovimientoId
 import io.github.joako601.finanzas.core.domain.libro.MovimientoResumido
@@ -331,6 +332,18 @@ internal fun DialogosDeInicio(
     }
 
     porEliminar?.let { movimiento ->
+        // Un gasto o un ingreso se borra rasgando su ticket; lo demás, con el diálogo de siempre.
+        if (movimiento.clase == ClaseMovimiento.GASTO || movimiento.clase == ClaseMovimiento.INGRESO) {
+            TicketEliminar(
+                movimiento = movimiento,
+                onConfirmar = {
+                    viewModel.eliminar(movimiento.movimiento)
+                    onPorEliminar(null)
+                },
+                onCancelar = { onPorEliminar(null) },
+            )
+            return@let
+        }
         DialogoConfirmarEliminar(
             titulo = stringResource(R.string.eliminar_movimiento_pregunta),
             texto = listOfNotNull(

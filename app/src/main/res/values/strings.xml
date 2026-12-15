@@ -66,6 +66,11 @@
     <string name="archivar_tarjeta_ayuda">Deja de aparecer en Inicio, al registrar y en tus avisos. Sus compras y pagos se conservan en tu historial.</string>
     <string name="eliminar_movimiento_pregunta">¿Eliminar este movimiento?</string>
     <string name="movimiento_eliminado">Movimiento eliminado</string>
+    <string name="rasga_para_eliminar">Rasga para eliminar</string>
+    <string name="eliminar_este_gasto">Eliminar este gasto</string>
+    <string name="eliminar_este_ingreso">Eliminar este ingreso</string>
+    <string name="conservar">Conservar</string>
+    <string name="total">Total</string>
     <string name="pago_omitido">Pago omitido esta vez</string>
     <string name="deshacer">Deshacer</string>
     <string name="repetir_hoy">Repetir hoy</string>

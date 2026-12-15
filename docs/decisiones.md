@@ -39,6 +39,7 @@ que la reemplaza; no se borra la anterior.
 | [D-029](#d-029-escanear-tickets-recibos-y-estados-de-cuenta-en-el-teléfono) | Escanear tickets, recibos y estados de cuenta en el teléfono | 2026-12-08 | Vigente |
 | [D-030](#d-030-movimiento-propio-el-dinero-se-mueve-como-el-logo) | Movimiento propio: el dinero se mueve como el logo | 2026-12-14 | Vigente |
 | [D-031](#d-031-gráficas-propias-en-análisis-y-color-por-categoría) | Gráficas propias en Análisis y color por categoría | 2026-12-14 | Vigente |
+| [D-032](#d-032-eliminar-un-gasto-o-ingreso-es-rasgar-su-ticket) | Eliminar un gasto o ingreso es rasgar su ticket | 2026-12-15 | Vigente |
 
 Al final están las [dependencias y su razón](#dependencias-y-su-razón).
 
@@ -1102,3 +1103,21 @@ naranja de aviso. No se usa en ninguna otra pantalla.
 
 **Alternativas descartadas:** un diagrama tipo Sankey para categorías (difícil de leer en un
 teléfono) y dos barras para el patrimonio (no decían si vas avanzando).
+
+## D-032 Eliminar un gasto o ingreso es rasgar su ticket
+
+**Fecha:** 2026-12-15
+
+**Contexto:** confirmar que se borra un gasto o un ingreso usaba el diálogo estándar: cuatro
+renglones y dos botones del mismo peso. Servía igual para borrar una foto que para borrar la renta.
+
+**Decisión:** de seis propuestas en un prototipo se eligió *El ticket* (`TicketEliminar`). El
+movimiento aparece impreso como recibo (categoría, nota, fecha, cuenta y total con su signo). Se
+jala el talón hacia abajo y la línea perforada se rompe, con una vibración por tramo. Si se suelta
+antes, el talón regresa. Un toque en el talón (o TalkBack) también lo rasga. "Conservar", tocar
+fuera o Atrás cancelan. El papel es blanco también en modo oscuro.
+
+**Alcance:** solo cambia la pregunta. Lo de antes (fila → hoja de edición → Eliminar) y lo de
+después (el dinero regresa al saldo desde la fila y sale "Deshacer") no cambian. Saldos
+iniciales, transferencias y pagos a tarjeta siguen con `DialogoConfirmarEliminar`, igual que
+topes, metas y pagos fijos.
