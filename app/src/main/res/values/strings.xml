@@ -457,14 +457,12 @@
     <string name="analisis_mes_bajaste">%1$s: bajaste %2$s</string>
 
     <!-- Perfil (pestaña 4) -->
-    <string name="perfil_ajustes">Ajustes</string>
     <string name="perfil_tu_cuenta">Tu cuenta</string>
     <string name="perfil_sin_sesion_titulo">Inicia sesión</string>
     <string name="perfil_sin_sesion_texto">Consulta el catálogo en la nube</string>
     <string name="perfil_exportar">Exportar movimientos</string>
     <string name="perfil_recordatorios">Recordatorios</string>
     <string name="perfil_cerrar_sesion">Cerrar sesión</string>
-    <string name="perfil_gafete_correo">Correo</string>
     <string name="perfil_gafete_uid">UID</string>
     <string name="copiar_uid">Copiar UID</string>
     <string name="perfil_gafete_desde">Cuenta creada</string>
@@ -473,6 +471,23 @@
     <string name="perfil_avisos_activos">Activos</string>
     <string name="perfil_avisos_inactivos">Desactivados</string>
     <string name="perfil_abrir_ajustes_avisos">Abrir ajustes de notificaciones</string>
+    <string name="perfil_estado_kren">Estado de Kren</string>
+    <string name="perfil_estado_respaldo">Respaldo</string>
+    <string name="perfil_estado_avisos">Avisos</string>
+    <string name="perfil_estado_bancos">Bancos</string>
+    <string name="perfil_grupo_dinero">Tu dinero</string>
+    <string name="perfil_grupo_kren">Tu Kren</string>
+    <string name="perfil_grupo_seguridad">Seguridad y datos</string>
+    <string name="privacidad_grupo_abrir">Al abrir Kren</string>
+    <string name="privacidad_grupo_registro">Registro automático</string>
+    <string name="privacidad_grupo_borrar">Empezar de cero</string>
+    <string name="privacidad_nivel_cuenta">%1$d de 3 protecciones activas</string>
+    <string-array name="privacidad_niveles">
+        <item>Sin protección</item>
+        <item>Protección básica</item>
+        <item>Protección buena</item>
+        <item>Protección máxima</item>
+    </string-array>
 
     <!-- Hoja de captura rápida -->
     <string name="ver_todas_categorias">Ver todas (%1$d)</string>
