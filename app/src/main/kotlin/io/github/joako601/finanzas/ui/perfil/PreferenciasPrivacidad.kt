@@ -8,7 +8,7 @@ import android.view.WindowManager
 import androidx.core.content.edit
 
 /**
- * Ajustes de "Privacidad y seguridad" y la marca de la bienvenida, en las preferencias
+ * Ajustes de "Privacidad y seguridad" y las marcas de la bienvenida y de usar sin cuenta, en las preferencias
  * privadas de la app. Solo interruptores: ningún monto ni nombre.
  */
 class PreferenciasPrivacidad(context: Context) {
@@ -33,6 +33,11 @@ class PreferenciasPrivacidad(context: Context) {
     var bienvenidaVista: Boolean
         get() = preferencias.getBoolean("bienvenida_vista", false)
         set(valor) = preferencias.edit { putBoolean("bienvenida_vista", valor) }
+
+    /** Eligió "Usar sin cuenta": la app abre directo en finanzas. Se olvida al entrar con una cuenta. */
+    var sinCuenta: Boolean
+        get() = preferencias.getBoolean("sin_cuenta", false)
+        set(valor) = preferencias.edit { putBoolean("sin_cuenta", valor) }
 }
 
 /** Solo se puede bloquear si el teléfono tiene PIN, patrón, contraseña o huella. */

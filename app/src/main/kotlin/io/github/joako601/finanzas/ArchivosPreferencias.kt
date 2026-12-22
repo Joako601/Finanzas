@@ -5,7 +5,7 @@ package io.github.joako601.finanzas
  * algo usa su constante y "Borrar datos" deriva su lista de aquí en vez de copiarla.
  */
 internal object ArchivosPreferencias {
-    /** Modo discreto, pantalla segura, bloqueo y la marca de la bienvenida. */
+    /** Modo discreto, pantalla segura, bloqueo y las marcas de la bienvenida y de usar sin cuenta. */
     const val PRIVACIDAD = "privacidad"
 
     /** Última cuenta usada en la captura. */

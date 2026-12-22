@@ -124,7 +124,7 @@ fun BarraNavegacionInferior(
             0.25f to colorSuperficie.copy(alpha = 0.16f),
             0.55f to colorSuperficie.copy(alpha = 0.48f),
             0.82f to colorSuperficie.copy(alpha = 0.80f),
-            1.00f to colorSuperficie.copy(alpha = 0.95f),
+            1.00f to colorSuperficie,
         )
     }
 
@@ -137,12 +137,12 @@ fun BarraNavegacionInferior(
                 .background(difuminadoSuperior),
         )
 
-        // Cuerpo translúcido de la barra + Safe Area inferior.
+        // Cuerpo sólido + Safe Area inferior: con 5 % de transparencia, un botón oscuro se leía entre los íconos.
         // `.pointerInput(Unit) {}` consume toques en los márgenes para que no atraviesen al LazyColumn.
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(colorSuperficie.copy(alpha = 0.95f))
+                .background(colorSuperficie)
                 .pointerInput(Unit) {}
                 .windowInsetsPadding(WindowInsets.navigationBars),
             horizontalAlignment = Alignment.CenterHorizontally,

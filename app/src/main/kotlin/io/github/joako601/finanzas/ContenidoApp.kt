@@ -26,6 +26,7 @@ import io.github.joako601.finanzas.ui.componentes.DestinoLogoSplash
 import io.github.joako601.finanzas.ui.componentes.EstadoSplashKren
 import io.github.joako601.finanzas.ui.navegacion.ContenedorPrincipal
 import io.github.joako601.finanzas.ui.perfil.CuentaPerfil
+import io.github.joako601.finanzas.ui.perfil.PreferenciasPrivacidad
 import kotlinx.coroutines.launch
 import io.github.joako601.finanzas.ui.componentes.LocalMontosOcultos
 
@@ -41,15 +42,22 @@ private enum class ModoInicioNube {
 /**
  * Contenido raíz de la app. Sin sesión iniciada, la app abre en el
  * login (una sola pantalla: correo, Google o "usar sin cuenta") y el logo del splash aterriza
- * en su símbolo. Con sesión iniciada entra directo a finanzas.
+ * en su símbolo. Con sesión iniciada, o si ya eligió usarla sin cuenta, entra directo a finanzas.
  */
 @Composable
 fun ContenidoApp() {
     val context = LocalContext.current
+    val privacidad = remember { PreferenciasPrivacidad(context) }
     var modo by rememberSaveable {
         // El estado inicial de la sesión es síncrono (Firebase ya conoce currentUser): sin parpadeo.
         val sesion = ContenedorNube.obtener(context).repositorioSesion?.estado?.value
-        mutableStateOf(if (sesion is EstadoSesion.Autenticado) ModoInicioNube.PRIVADO else ModoInicioNube.ENTRADA)
+        mutableStateOf(if (sesion is EstadoSesion.Autenticado || privacidad.sinCuenta) ModoInicioNube.PRIVADO else ModoInicioNube.ENTRADA)
+    }
+
+    // Solo se llama con sesión. Si después la cierra, la app vuelve a abrir en el login.
+    val entrarConCuenta = {
+        privacidad.sinCuenta = false
+        modo = ModoInicioNube.PRIVADO
     }
 
     // Guarda pestaña y subpantalla de finanzas mientras la nube está abierta: al volver, sigues donde estabas.
@@ -63,7 +71,10 @@ fun ContenidoApp() {
             }
             val entrada = remember {
                 EntradaNube(
-                    onUsarSinCuenta = { modo = ModoInicioNube.PRIVADO },
+                    onUsarSinCuenta = {
+                        privacidad.sinCuenta = true
+                        modo = ModoInicioNube.PRIVADO
+                    },
                     splashTerminado = { EstadoSplashKren.terminado },
                     onDestinoLogo = { caja, barras, punto ->
                         EstadoSplashKren.destinoLogo = DestinoLogoSplash(caja, barras, punto)
@@ -73,14 +84,14 @@ fun ContenidoApp() {
             SeccionNube(
                 // Atrás en la entrada cierra la app, como en cualquier primera pantalla.
                 onSalir = { (context as? Activity)?.finish() },
-                onIrAFinanzas = { modo = ModoInicioNube.PRIVADO },
+                onIrAFinanzas = entrarConCuenta,
                 entrada = entrada,
             )
         }
 
         ModoInicioNube.NUBE -> SeccionNube(
             onSalir = { modo = ModoInicioNube.PRIVADO },
-            onIrAFinanzas = { modo = ModoInicioNube.PRIVADO },
+            onIrAFinanzas = entrarConCuenta,
         )
 
         // En modo privado la nube se abre desde el Perfil o desde Mercado para iniciar sesión.

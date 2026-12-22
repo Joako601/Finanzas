@@ -1,7 +1,7 @@
 name: Reportar un error
 description: Algo no funciona como debería.
 title: "[Error] "
-labels: ["error"]
+labels: ["bug"]
 body:
   - type: markdown
     attributes:
