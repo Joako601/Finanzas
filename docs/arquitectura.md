@@ -58,14 +58,17 @@ Qué cruza la frontera del teléfono y qué no está detallado en [privacidad.md
 flowchart TB
     app[":app<br/>Compose · ViewModels · Contenedor<br/>recordatorios · lectura de avisos · escaneo"]
     nube[":feature:nube<br/>sesión · Mercado · catálogo · asistente<br/><b>único módulo con red</b>"]
+    ui[":core:ui<br/>botones · movimiento · página"]
     voz[":core:voz<br/>dictado en el teléfono"]
     data[":core:data<br/>Room v9 · respaldo cifrado"]
     domain[":core:domain<br/>Kotlin Multiplatform (JVM + JS)<br/>reglas puras y puertos"]
 
     app --> nube
+    app --> ui
     app --> voz
     app --> data
     app --> domain
+    nube --> ui
     nube --> voz
     nube --> domain
     data -->|api| domain
@@ -79,8 +82,9 @@ flowchart TB
 |---|---|---|---|
 | [`:core:domain`](../core/domain/README.md) | kotlinx-datetime y coroutines | Tipos de valor, servicios con las reglas, puertos `Repositorio*`, lectores de avisos, tickets y dictado | Compila también para JS: no puede importar nada de Android ni de la JVM (D-004) |
 | [`:core:data`](../core/data/README.md) | `:core:domain` (como `api`) | Room, DAOs, adaptadores que implementan los puertos, respaldo cifrado | `verificarDependencias` rechaza Firebase, Play Services y librerías HTTP |
+| [`:core:ui`](../core/ui/README.md) | Compose y Lottie | Botones, animaciones, movimiento de Kren y `PaginaKren` | Sin red ni `:core:data`; no conoce el dominio |
 | [`:core:voz`](../core/voz/README.md) | Compose y el `SpeechRecognizer` del sistema | Dictado en vivo y su aviso | Sin red ni `:core:data`; solo `createOnDeviceSpeechRecognizer`, nunca el de la nube |
-| [`:feature:nube`](../feature/nube/README.md) | `:core:domain`, `:core:voz`, Firebase Auth, Credential Manager | Login, registro, Mercado, catálogo, asistente, cliente REST | No puede depender de `:core:data`: nunca lee la base (D-020, D-025) |
+| [`:feature:nube`](../feature/nube/README.md) | `:core:domain`, `:core:ui`, `:core:voz`, Firebase Auth, Credential Manager | Login, registro, Mercado, catálogo, asistente, cliente REST | No puede depender de `:core:data`: nunca lee la base (D-020, D-025) |
 | [`:app`](../app/README.md) | Todos los anteriores, ML Kit, biometric, Lottie | Pantallas, ViewModels, `Contenedor`, recordatorios, `ServicioLecturaBancos`, escáner | `verificarPermisos*` falla si aparece un permiso fuera de la lista (D-026) |
 | `:herramientas:registrador-notificaciones` | — | App aparte para juntar avisos reales de bancos (fase 0) | No entra al APK de Kren ([README](../herramientas/registrador-notificaciones/README.md)) |
 

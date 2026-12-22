@@ -16,7 +16,7 @@ Por dónde empezar según lo que buscas:
 
 Cada módulo tiene además su propio README con su mapa de paquetes y sus pruebas:
 [`:app`](../app/README.md), [`:core:domain`](../core/domain/README.md),
-[`:core:data`](../core/data/README.md), [`:core:voz`](../core/voz/README.md),
+[`:core:data`](../core/data/README.md), [`:core:ui`](../core/ui/README.md), [`:core:voz`](../core/voz/README.md),
 [`:feature:nube`](../feature/nube/README.md) y el
 [registrador de notificaciones](../herramientas/registrador-notificaciones/README.md).
 

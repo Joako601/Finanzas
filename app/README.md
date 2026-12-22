@@ -12,7 +12,9 @@ aquí: se llaman en [`:core:domain`](../core/domain/README.md).
 | `MainActivity`, `ContenidoApp`, `RaizViewModel` | Splash, bloqueo con `BiometricPrompt` (D-028) y raíz de la navegación |
 | `ui/navegacion` | Barra inferior y contenedor de pestañas, con estado propio (D-008) |
 | `ui/Formulario.kt` | Una sola forma de guardar hojas y diálogos: "guardando", "no se pudo guardar" y no cerrarse a la mitad |
-| `ui/movimientos` | Inicio: lista, hoja de captura, tutorial (D-033), cuentas, transferencias, búsqueda y avisos del banco. `DialogosDePagos` también lo usa Análisis |
+| `ui/cuentas` | Efectivo, débito y tarjetas: alta, edición, archivar y con cuál se registra. Lo usan Inicio, Perfil, Análisis y Tarjetas |
+| `ui/dictado` | Palabras de cada categoría para registrar hablando |
+| `ui/movimientos` | Inicio: lista, hoja de captura, tutorial (D-033), transferencias, búsqueda y avisos del banco. `DialogosDePagos` también lo usa Análisis |
 | `ui/tarjetas`, `ui/disponible`, `ui/analisis`, `ui/metas`, `ui/recurrentes` | Una carpeta por área, con un ViewModel por pantalla o flujo |
 | `ui/perfil`, `ui/respaldo` | Ajustes, privacidad, categorías, respaldo cifrado y CSV |
 | `ui/escaneo` | `rememberEscaner` y `EscaneoViewModel`: ML Kit lee la foto (documento, texto, QR) y el dominio la interpreta (D-029) |

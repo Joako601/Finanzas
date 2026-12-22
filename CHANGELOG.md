@@ -44,6 +44,8 @@ las versiones siguen [Versionado Semántico 2.0.0](https://semver.org/lang/es/).
 
 ### Cambiado
 
+- Por dentro: módulo `:core:ui` con lo visual que comparten la app y la nube, pantallas sin imports
+  en círculo (lo vigila `check`) y los datos de demostración fuera del APK de release.
 - Hay una sola versión de la app, con cuenta opcional; la distribución `privada` ya no se
   publica (D-026).
 - No se puede gastar, transferir ni pagar más de lo que hay en la cuenta o en la línea de la

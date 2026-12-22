@@ -81,13 +81,16 @@ flowchart LR
     data[":core:data<br/>Room · respaldo cifrado"]
     domain[":core:domain<br/>Kotlin Multiplatform<br/>reglas y puertos"]
     nube[":feature:nube<br/>Firebase Auth · REST<br/>único módulo con red"]
+    ui[":core:ui<br/>botones y movimiento"]
     voz[":core:voz<br/>dictado en el teléfono"]
 
     app --> data
     app --> domain
     data -->|"api"| domain
     app --> nube
+    app --> ui
     app --> voz
+    nube --> ui
     nube --> voz
     nube --> domain
     nube -.-x|prohibido| data
@@ -163,6 +166,7 @@ huella de la base antes y después. El registro de esas pruebas está en
 app/                     UI en Compose, ViewModels y recordatorios
 core/domain/             reglas de negocio puras (KMP)
 core/data/               Room, DAOs, respaldo cifrado y esquemas exportados
+core/ui/                 botones, animaciones y página base que comparten app y nube
 core/voz/                dictado procesado en el teléfono (registrar y buscar hablando)
 feature/nube/            sesión, catálogo, Mercado, asistente y red
 herramientas/            registrador de notificaciones, scripts de medición y datos de ejemplo
@@ -183,7 +187,7 @@ El índice completo está en [docs/README.md](docs/README.md).
 - [Hoja de ruta](docs/hoja-de-ruta.md) y [cambios](CHANGELOG.md).
 - [Verificación](docs/verificacion.md): la evidencia de cada versión.
 - Un README por módulo: [`:app`](app/README.md), [`:core:domain`](core/domain/README.md),
-  [`:core:data`](core/data/README.md), [`:core:voz`](core/voz/README.md),
+  [`:core:data`](core/data/README.md), [`:core:ui`](core/ui/README.md), [`:core:voz`](core/voz/README.md),
   [`:feature:nube`](feature/nube/README.md).
 
 La tarea `verificarDocs` corre con `check` y falla si un enlace se rompe o si la
