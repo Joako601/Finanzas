@@ -1,5 +1,11 @@
 package io.github.joako601.finanzas.core.data.libro
 
+import io.github.joako601.finanzas.core.domain.libro.ClaseRegistro
+import io.github.joako601.finanzas.core.domain.libro.ResultadoRegistro
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.runBlocking
 import android.database.sqlite.SQLiteConstraintException
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -175,6 +181,23 @@ class RepositorioLibroRoomTest {
             repositorio.actualizar(Registro.gasto(fecha, Dinero(200), efectivo, super_).copy(id = id))
         }
         assertTrue(repositorio.observarSaldos().first().isEmpty(), "no se crean asientos sueltos")
+    }
+
+    @Test
+    fun dos_gastos_a_la_vez_no_gastan_el_mismo_dinero() = runBlocking {
+        val cuentas = repositorio.observarCuentas().first()
+        val efectivo = cuentas.first { it.tipo == TipoCuenta.ACTIVO }
+        val super_ = cuentas.first { it.tipo == TipoCuenta.GASTO }
+        val servicio = ServicioLibro(repositorio)
+        repositorio.registrar(Registro.saldoInicial(fecha, efectivo, Dinero.pesos(100), repositorio.cuentaDeSaldosIniciales()))
+
+        val resultados = List(2) {
+            async(Dispatchers.IO) { servicio.guardarCaptura(ClaseRegistro.GASTO, "80", efectivo, super_, fecha, "") }
+        }.awaitAll()
+
+        val guardado = resultados.filterIsInstance<ResultadoRegistro.Valido>().single().movimiento
+        assertEquals(guardado, repositorio.movimiento(guardado.id!!))
+        assertEquals(Dinero.pesos(20), repositorio.saldoDe(efectivo.id))
     }
 
     @Test

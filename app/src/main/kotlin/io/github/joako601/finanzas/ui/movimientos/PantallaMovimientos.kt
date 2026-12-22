@@ -118,6 +118,8 @@ import io.github.joako601.finanzas.ui.recurrentes.SeccionRecurrentes
 import io.github.joako601.finanzas.ui.tarjetas.EstadoTarjetas
 import io.github.joako601.finanzas.ui.tarjetas.ResumenTarjeta
 import io.github.joako601.finanzas.ui.tarjetas.SeccionTarjetas
+import io.github.joako601.finanzas.ui.tarjetas.EstadoDeCuentaViewModel
+import io.github.joako601.finanzas.ui.tarjetas.PagoTarjetaViewModel
 import io.github.joako601.finanzas.ui.tarjetas.TarjetasViewModel
 import io.github.joako601.finanzas.ui.tema.TemaFinanzas
 import kotlinx.datetime.DateTimeUnit
@@ -146,8 +148,12 @@ class AccionesTarjetas(
 @Composable
 fun PantallaMovimientos(
     viewModel: MovimientosViewModel = viewModel(factory = MovimientosViewModel.Fabrica),
+    transferenciaViewModel: TransferenciaViewModel = viewModel(factory = TransferenciaViewModel.Fabrica),
+    busquedaViewModel: BusquedaViewModel = viewModel(factory = BusquedaViewModel.Fabrica),
     cuentasViewModel: CuentasViewModel = viewModel(factory = CuentasViewModel.Fabrica),
     tarjetasViewModel: TarjetasViewModel = viewModel(factory = TarjetasViewModel.Fabrica),
+    pagoViewModel: PagoTarjetaViewModel = viewModel(factory = PagoTarjetaViewModel.Fabrica),
+    estadoDeCuentaViewModel: EstadoDeCuentaViewModel = viewModel(factory = EstadoDeCuentaViewModel.Fabrica),
     recurrentesViewModel: RecurrentesViewModel = viewModel(factory = RecurrentesViewModel.Fabrica),
     lineaDeTiempoViewModel: LineaDeTiempoViewModel = viewModel(factory = LineaDeTiempoViewModel.Fabrica),
     margenInferiorExtra: Dp = 0.dp,
@@ -174,10 +180,10 @@ fun PantallaMovimientos(
             onMovimientoAtendido()
         }
     }
-    val filtro by viewModel.filtro.collectAsStateWithLifecycle()
-    val resultado by viewModel.resultado.collectAsStateWithLifecycle()
+    val filtro by busquedaViewModel.filtro.collectAsStateWithLifecycle()
+    val resultado by busquedaViewModel.resultado.collectAsStateWithLifecycle()
     // Atrás cierra primero la búsqueda.
-    BackHandler(enabled = filtro != null, onBack = viewModel::cerrarBusqueda)
+    BackHandler(enabled = filtro != null, onBack = busquedaViewModel::cerrar)
     val avisosPendientes by viewModel.avisosPendientes.collectAsStateWithLifecycle()
     val estadoTarjetas by tarjetasViewModel.estado.collectAsStateWithLifecycle()
     val estadoRecurrentes by recurrentesViewModel.estado.collectAsStateWithLifecycle()
@@ -195,15 +201,15 @@ fun PantallaMovimientos(
         onRegistrarPorVoz = { viewModel.abrirCaptura(porVoz = true) }.takeIf { conVoz },
         onAgregarCuenta = { cuentasViewModel.abrirNuevaCuenta(permitirCredito = true) },
         onEditarCuenta = cuentasViewModel::abrirEditarCuenta,
-        onTransferir = viewModel::abrirTransferencia,
+        onTransferir = transferenciaViewModel::abrir,
         avisosBancos = AvisosBancos(avisosPendientes, viewModel::revisarAviso, viewModel::descartarAviso),
         lineaDeTiempo = estadoLinea.linea,
         desgloseMetas = estadoLinea.desgloseMetas,
         onVerLineaDeTiempo = { verLineaDeTiempo = true },
         accionesTarjetas = AccionesTarjetas(
             agregar = tarjetasViewModel::abrirNuevaTarjeta,
-            pagar = tarjetasViewModel::abrirPago,
-            capturar = tarjetasViewModel::abrirCaptura,
+            pagar = pagoViewModel::abrir,
+            capturar = estadoDeCuentaViewModel::abrir,
             verDetalle = tarjetasViewModel::abrirDetalle,
         ),
         estadoRecurrentes = estadoRecurrentes,
@@ -213,12 +219,12 @@ fun PantallaMovimientos(
         ),
         // Gastos, ingresos y transferencias se editan; lo demás solo se puede eliminar.
         onTocarMovimiento = {
+            // Un pago a tarjeta se corrige en su propio diálogo (si la tarjeta sigue activa).
+            val tarjetaPagada = estadoTarjetas.tarjetas.firstOrNull { t -> t.tarjeta.cuenta.id == it.contraparte?.id }?.tarjeta
             when {
-                viewModel.esEditable(it) -> viewModel.abrirEdicion(it)
-                // Un pago a tarjeta se corrige en su propio diálogo (si la tarjeta sigue activa).
-                it.clase == ClaseMovimiento.PAGO_TARJETA &&
-                    estadoTarjetas.tarjetas.any { t -> t.tarjeta.cuenta.id == it.contraparte?.id } ->
-                    tarjetasViewModel.abrirEdicionPago(it)
+                it.clase == ClaseMovimiento.GASTO || it.clase == ClaseMovimiento.INGRESO -> viewModel.abrirEdicion(it)
+                it.esTransferenciaEditable -> transferenciaViewModel.abrirEdicion(it)
+                it.clase == ClaseMovimiento.PAGO_TARJETA && tarjetaPagada != null -> pagoViewModel.abrirEdicion(it, tarjetaPagada)
                 else -> porEliminar = it
             }
         },
@@ -226,9 +232,9 @@ fun PantallaMovimientos(
         busqueda = Busqueda(
             filtro = filtro,
             resultado = resultado,
-            abrir = viewModel::abrirBusqueda,
-            cambiar = viewModel::cambiarFiltro,
-            cerrar = viewModel::cerrarBusqueda,
+            abrir = busquedaViewModel::abrir,
+            cambiar = busquedaViewModel::cambiar,
+            cerrar = busquedaViewModel::cerrar,
         ),
         onAlternarMontos = onAlternarMontos,
     )
@@ -249,7 +255,7 @@ fun PantallaMovimientos(
                 tocarTarjeta = { id, monto ->
                     estadoTarjetas.tarjetas.firstOrNull { it.tarjeta.id == id }?.let {
                         verLineaDeTiempo = false
-                        tarjetasViewModel.abrirPago(it, monto)
+                        pagoViewModel.abrir(it, monto)
                     }
                 },
                 agregarFijo = {
@@ -285,8 +291,12 @@ fun PantallaMovimientos(
 
     DialogosDeInicio(
         viewModel = viewModel,
+        transferenciaViewModel = transferenciaViewModel,
+        busquedaViewModel = busquedaViewModel,
         cuentasViewModel = cuentasViewModel,
         tarjetasViewModel = tarjetasViewModel,
+        pagoViewModel = pagoViewModel,
+        estadoDeCuentaViewModel = estadoDeCuentaViewModel,
         recurrentesViewModel = recurrentesViewModel,
         estado = estado,
         estadoTarjetas = estadoTarjetas,

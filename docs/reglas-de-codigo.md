@@ -95,6 +95,7 @@ Piezas compartidas que ya existen (úsalas en vez de copiarlas):
 | Monto escrito o resultado de una cuenta | `montoDeCaptura` | `ui/movimientos` |
 | Errores que van bajo el campo de monto | `ERRORES_MONTO` | `ui/movimientos` |
 | Línea de tiempo y disponible | `calcularLinea` | `ui/disponible` |
+| Guardar algo que saca dinero de una cuenta (revisa fondos en la misma transacción) | `ServicioLibro.guardarCaptura`, `guardarTransferencia`, `guardarPagoDeTarjeta` | `core/domain/libro` |
 | Partida doble de dos asientos | `Registro.partida` (privada) | `core/domain/libro` |
 | Nombre de un archivo de preferencias | `ArchivosPreferencias` | raíz de `:app` |
 | Escribir un archivo sin dejarlo a medias | `escribirAtomico`, `borrarConTemporal` | `nube/mercado` |
@@ -125,14 +126,14 @@ Todas corren con `./gradlew check`:
 
 | Guardia | Qué detecta | Dónde se configura |
 |---|---|---|
-| `verificarCodigo` | Imports sin uso, clases de más de **475 líneas** o más de **30 funciones públicas**, funciones de más de **305 líneas**, archivos de más de **1,170 líneas** | `gradle/guardia-codigo.gradle.kts` |
+| `verificarCodigo` | Imports sin uso, clases de más de **373 líneas** o más de **20 funciones públicas**, funciones de más de **305 líneas**, archivos de más de **1,170 líneas** | `gradle/guardia-codigo.gradle.kts` |
 | Advertencias como errores | Variables o expresiones sin uso, `!!` innecesario, conversiones redundantes, API obsoleta (solo código de producción) | `build.gradle.kts` (raíz) |
 | `UnusedResources` como error | Strings, íconos y colores sin uso en `:app`, `:feature:nube` y `:core:voz` | `lint { }` en `app/build.gradle.kts` |
 | `verificarDependencias` | Red o Firebase fuera de `:feature:nube`; `:feature:nube` leyendo la base (D-020) | `gradle/guardia-dependencias.gradle.kts` |
 | `verificarPermisos*` | Permisos fuera de la lista (D-026) | `app/build.gradle.kts` |
 
 **Los límites de `verificarCodigo` son un trinquete:** son el máximo que hoy tiene el código
-(`MovimientosViewModel` marca el de clase y funciones públicas; `GraficoLiquidez`, el de
+(`CalculadorAnalisis` marca el de clase; `MovimientosViewModel`, el de funciones públicas; `GraficoLiquidez`, el de
 función; `PantallaAnalisis.kt`, el de archivo).
 Cuando se parte una clase o función grande, se **bajan** al nuevo máximo. Subirlos requiere
 una decisión `D-0xx` en `docs/decisiones.md` que explique por qué esa clase no se puede partir.
@@ -159,15 +160,12 @@ ejemplo: agregar `<string name="prueba">x</string>` sin usarlo y correr `./gradl
 
 Cosas que rompen estas reglas y todavía no se arreglan, en orden de riesgo:
 
-1. **Regla de fondos en los `ViewModel`** (`MovimientosViewModel`, `TarjetasViewModel`): valida
-   con saldos en memoria y fuera de transacción (marcada `shortcut:`). Debe ser un servicio del
-   dominio, como ya hace `ServicioRecurrentes`.
-2. **`LoginViewModel` retiene la `Activity`** durante el inicio de sesión con GitHub.
-3. **Ciclos entre paquetes de `ui/`**: `recurrentes`, `tarjetas`, `metas` y `perfil` importan
+1. **`LoginViewModel` retiene la `Activity`** durante el inicio de sesión con GitHub.
+2. **Ciclos entre paquetes de `ui/`**: `recurrentes`, `tarjetas`, `metas` y `perfil` importan
    ayudantes de `ui/movimientos` (`textoEditable`, `textoError`, `ConfirmarArchivar`,
    `CampoTerminacion`, `SelectorBanco`). Van en `ui/componentes`.
-4. **`RaizViewModel`** junta sesión, foto, uso propio de Mercado y alertas. Es chico, pero si
+3. **`RaizViewModel`** junta sesión, foto, uso propio de Mercado y alertas. Es chico, pero si
    crece se separa el uso propio.
-5. **Validar y volver a leer con `!!`** en 9 sitios: la validación debería devolver el valor ya
+4. **Validar y volver a leer con `!!`** en 9 sitios: la validación debería devolver el valor ya
    leído.
-6. **Dobles de prueba copiados**: `RepositorioLibro` falso en cuatro archivos de prueba de `:app`.
+5. **Dobles de prueba copiados**: `RepositorioLibro` falso en tres archivos de prueba de `:app`.

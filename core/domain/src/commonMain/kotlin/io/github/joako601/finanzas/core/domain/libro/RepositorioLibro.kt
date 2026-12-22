@@ -21,6 +21,9 @@ public interface RepositorioLibro {
     /** Saldo actual de una cuenta, legible dentro de [enTransaccion]. */
     public suspend fun saldoDe(id: CuentaId): Dinero = observarSaldos().first()[id] ?: Dinero.CERO
 
+    /** Un movimiento guardado, legible dentro de [enTransaccion]; `null` si ya no existe. */
+    public suspend fun movimiento(id: MovimientoId): Movimiento? = observarMovimientos().first().firstOrNull { it.id == id }
+
     /** Movimientos del más reciente al más antiguo. */
     public fun observarMovimientos(): Flow<List<Movimiento>>
 

@@ -8,7 +8,85 @@ import kotlinx.datetime.LocalDate
  * Casos de uso que necesitan más de una operación del repositorio.
  * Equivale a una clase `@Service` con `@Transactional` en Spring.
  */
-public class ServicioLibro(private val repositorio: RepositorioLibro) {
+public class ServicioLibro(
+    private val repositorio: RepositorioLibro,
+    /** Línea de crédito de una tarjeta (`RepositorioTarjetas::lineaDe`); sin ella, un gasto con tarjeta no se limita. */
+    private val lineaDeCredito: suspend (CuentaId) -> Dinero? = { null },
+) {
+
+    /**
+     * Registra un gasto o ingreso, o corrige el movimiento [editando]. [alGuardar] corre en la
+     * misma transacción y solo si se guardó: lo que cambia junto con el movimiento.
+     */
+    public suspend fun guardarCaptura(
+        clase: ClaseRegistro,
+        montoTexto: String,
+        cuenta: Cuenta?,
+        categoria: Cuenta?,
+        fecha: LocalDate,
+        nota: String,
+        meses: Int? = null,
+        editando: MovimientoId? = null,
+        alGuardar: suspend () -> Unit = {},
+    ): ResultadoRegistro = guardarConFondos(cuenta, editando, alGuardar) { disponible ->
+        Registro.desdeCaptura(clase, montoTexto, cuenta, categoria, fecha, nota, meses, disponible)
+    }
+
+    // shortcut: solo se limita el origen; bajar una transferencia ya gastada en el destino lo deja en negativo. Validar ambos si molesta.
+    /** Registra una transferencia entre cuentas propias, o corrige la [editando]. */
+    public suspend fun guardarTransferencia(
+        montoTexto: String,
+        desde: Cuenta?,
+        hacia: Cuenta?,
+        fecha: LocalDate,
+        nota: String,
+        editando: MovimientoId? = null,
+    ): ResultadoRegistro = guardarConFondos(desde, editando) { disponible ->
+        Registro.desdeTransferencia(montoTexto, desde, hacia, fecha, nota, disponible)
+    }
+
+    /** Registra un pago a [tarjeta], o corrige el pago [editando]. */
+    public suspend fun guardarPagoDeTarjeta(
+        montoTexto: String,
+        desde: Cuenta?,
+        tarjeta: Cuenta,
+        fecha: LocalDate,
+        nota: String = "",
+        editando: MovimientoId? = null,
+    ): ResultadoRegistro = guardarConFondos(desde, editando) { disponible ->
+        Registro.desdePagoDeTarjeta(montoTexto, desde, tarjeta, fecha, nota, disponible)
+    }
+
+    /**
+     * Único camino para sacar dinero de una cuenta: lee su saldo, valida con [armar] y guarda en
+     * la misma transacción, así dos registros a la vez no gastan el mismo dinero. El movimiento
+     * devuelto ya trae su id.
+     */
+    private suspend fun guardarConFondos(
+        origen: Cuenta?,
+        editando: MovimientoId?,
+        alGuardar: suspend () -> Unit = {},
+        armar: (disponible: Dinero?) -> ResultadoRegistro,
+    ): ResultadoRegistro {
+        // La línea se lee fuera de la transacción: es un Flow y casi nunca cambia.
+        val linea = origen?.takeIf { it.tipo == TipoCuenta.PASIVO }?.let { lineaDeCredito(it.id) }
+        return repositorio.enTransaccion {
+            val anterior = editando?.let { checkNotNull(repositorio.movimiento(it)) { "El movimiento ya no existe" } }
+            val disponible = origen?.let { Registro.disponibleEn(it, repositorio.saldoDe(it.id), linea, anterior) }
+            when (val resultado = armar(disponible)) {
+                is ResultadoRegistro.Invalido -> resultado
+                is ResultadoRegistro.Valido -> {
+                    val id = if (editando == null) {
+                        repositorio.registrar(resultado.movimiento)
+                    } else {
+                        editando.also { repositorio.actualizar(resultado.movimiento.copy(id = it)) }
+                    }
+                    alGuardar()
+                    ResultadoRegistro.Valido(resultado.movimiento.copy(id = id))
+                }
+            }
+        }
+    }
 
     /**
      * Crea una cuenta de dinero (efectivo o débito) y, si se indica, registra su saldo

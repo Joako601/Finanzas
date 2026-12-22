@@ -76,7 +76,7 @@ class RespaldoTest {
         tarjetas.capturarEstadoDeCuenta(nu, LocalDate(2026, 11, 15), LocalDate(2026, 12, 5), "2500", "250")
         // Compra a 6 MSI (D-022): la columna `meses` también viaja en el respaldo.
         libro.registrar(Registro.gasto(hoy, Dinero.pesos(6_000), nu.cuenta, cuenta("Súper y despensa"), "pantalla").copy(meses = 6))
-        ServicioRecurrentes(libro, RepositorioRecurrentesRoom(base.recurrentesDao())).crear(
+        ServicioRecurrentes(ServicioLibro(libro), RepositorioRecurrentesRoom(base.recurrentesDao())).crear(
             "Quincena", ClaseRegistro.INGRESO, Dinero.pesos(9_000), cuenta("Sueldo"), Periodicidad.QUINCENAL, hoy, hoy,
         )
         val metas = ServicioMetas(RepositorioMetasRoom(base.metasDao()))

@@ -35,6 +35,8 @@ import io.github.joako601.finanzas.ui.tarjetas.DialogoPagoTarjeta
 import io.github.joako601.finanzas.ui.tarjetas.EstadoTarjetas
 import io.github.joako601.finanzas.ui.tarjetas.HojaDetalleTarjeta
 import io.github.joako601.finanzas.ui.tarjetas.InvitacionesInicio
+import io.github.joako601.finanzas.ui.tarjetas.EstadoDeCuentaViewModel
+import io.github.joako601.finanzas.ui.tarjetas.PagoTarjetaViewModel
 import io.github.joako601.finanzas.ui.tarjetas.TarjetasViewModel
 
 /**
@@ -110,8 +112,12 @@ internal fun BienvenidaInicio(
 @Composable
 internal fun DialogosDeInicio(
     viewModel: MovimientosViewModel,
+    transferenciaViewModel: TransferenciaViewModel,
+    busquedaViewModel: BusquedaViewModel,
     cuentasViewModel: CuentasViewModel,
     tarjetasViewModel: TarjetasViewModel,
+    pagoViewModel: PagoTarjetaViewModel,
+    estadoDeCuentaViewModel: EstadoDeCuentaViewModel,
     recurrentesViewModel: RecurrentesViewModel,
     estado: EstadoMovimientos,
     estadoTarjetas: EstadoTarjetas,
@@ -123,15 +129,16 @@ internal fun DialogosDeInicio(
 ) {
     val avisoTope by viewModel.avisoTope.collectAsStateWithLifecycle()
     val captura by viewModel.captura.collectAsStateWithLifecycle()
-    val transferencia by viewModel.transferencia.collectAsStateWithLifecycle()
+    val transferencia by transferenciaViewModel.transferencia.collectAsStateWithLifecycle()
     val errorAlEliminar by viewModel.errorAlEliminar.collectAsStateWithLifecycle()
     val nuevaCuenta by cuentasViewModel.nuevaCuenta.collectAsStateWithLifecycle()
     val nuevaTarjeta by tarjetasViewModel.nuevaTarjeta.collectAsStateWithLifecycle()
     val edicionTarjeta by tarjetasViewModel.edicionTarjeta.collectAsStateWithLifecycle()
     val detalleTarjetaId by tarjetasViewModel.detalleTarjetaId.collectAsStateWithLifecycle()
     val tasaCetes by tarjetasViewModel.tasaCetes.collectAsStateWithLifecycle()
-    val pago by tarjetasViewModel.pago.collectAsStateWithLifecycle()
-    val capturaEstado by tarjetasViewModel.captura.collectAsStateWithLifecycle()
+    val pago by pagoViewModel.pago.collectAsStateWithLifecycle()
+    val cuentasParaPagar by pagoViewModel.cuentasParaPagar.collectAsStateWithLifecycle()
+    val capturaEstado by estadoDeCuentaViewModel.captura.collectAsStateWithLifecycle()
     val nuevoRecurrente by recurrentesViewModel.nuevo.collectAsStateWithLifecycle()
     val registroRecurrente by recurrentesViewModel.registro.collectAsStateWithLifecycle()
 
@@ -208,13 +215,13 @@ internal fun DialogosDeInicio(
     transferencia?.let { actual ->
         DialogoTransferencia(
             transferencia = actual,
-            cuentas = estado.cuentasDeDinero.map { it.cuenta } + actual.archivadas,
+            cuentas = actual.cuentas,
             acciones = AccionesTransferencia(
-                editar = viewModel::editarTransferencia,
-                guardar = viewModel::guardarTransferencia,
-                eliminar = actual.editando?.let { id -> { pedirEliminar(id, estado, viewModel::cerrarTransferencia, onPorEliminar) } },
-                cerrar = viewModel::cerrarTransferencia,
-                repetirHoy = viewModel::repetirTransferenciaHoy.takeIf { actual.editando != null },
+                editar = transferenciaViewModel::editar,
+                guardar = transferenciaViewModel::guardar,
+                eliminar = actual.editando?.let { id -> { pedirEliminar(id, estado, transferenciaViewModel::cerrar, onPorEliminar) } },
+                cerrar = transferenciaViewModel::cerrar,
+                repetirHoy = transferenciaViewModel::repetirHoy.takeIf { actual.editando != null },
             ),
         )
     }
@@ -245,10 +252,10 @@ internal fun DialogosDeInicio(
             HojaDetalleTarjeta(
                 resumen = resumen,
                 onEditarTarjeta = { tarjetasViewModel.abrirEdicionTarjeta(resumen.tarjeta) },
-                onCapturarEstado = { tarjetasViewModel.abrirCaptura(resumen) },
-                onPagar = { tarjetasViewModel.abrirPago(resumen) },
+                onCapturarEstado = { estadoDeCuentaViewModel.abrir(resumen) },
+                onPagar = { pagoViewModel.abrir(resumen) },
                 onCerrar = tarjetasViewModel::cerrarDetalle,
-                onEditarEstado = { tarjetasViewModel.abrirEdicionEstado(resumen.tarjeta, it) },
+                onEditarEstado = { estadoDeCuentaViewModel.abrirEdicion(resumen.tarjeta, it) },
                 onElegirAjuste = { tarjetasViewModel.elegirAjusteInhabil(resumen.tarjeta.id, it) },
             )
         }
@@ -257,25 +264,25 @@ internal fun DialogosDeInicio(
     pago?.let { actual ->
         DialogoPagoTarjeta(
             pago = actual,
-            cuentas = estadoTarjetas.cuentasParaPagar,
-            saldosCuentas = estadoTarjetas.saldosCuentasParaPagar,
-            onEditar = tarjetasViewModel::editarPago,
-            onGuardar = tarjetasViewModel::guardarPago,
-            onCerrar = tarjetasViewModel::cerrarPago,
+            cuentas = cuentasParaPagar.cuentas,
+            saldosCuentas = cuentasParaPagar.saldos,
+            onEditar = pagoViewModel::editar,
+            onGuardar = pagoViewModel::guardar,
+            onCerrar = pagoViewModel::cerrar,
             onAgregarCuenta = cuentasViewModel::abrirNuevaCuenta,
-            onEliminar = actual.editando?.let { id -> { pedirEliminar(id, estado, tarjetasViewModel::cerrarPago, onPorEliminar) } },
+            onEliminar = actual.editando?.let { id -> { pedirEliminar(id, estado, pagoViewModel::cerrar, onPorEliminar) } },
         )
     }
 
     capturaEstado?.let { actual ->
         DialogoEstadoDeCuenta(
             captura = actual,
-            onEditar = tarjetasViewModel::editarCaptura,
-            onGuardar = tarjetasViewModel::guardarCaptura,
-            onCerrar = tarjetasViewModel::cerrarCaptura,
-            onPedirEliminar = tarjetasViewModel::pedirEliminarEstado,
-            onCancelarEliminar = tarjetasViewModel::cancelarEliminarEstado,
-            onEliminar = tarjetasViewModel::eliminarEstado,
+            onEditar = estadoDeCuentaViewModel::editar,
+            onGuardar = estadoDeCuentaViewModel::guardar,
+            onCerrar = estadoDeCuentaViewModel::cerrar,
+            onPedirEliminar = estadoDeCuentaViewModel::pedirEliminar,
+            onCancelarEliminar = estadoDeCuentaViewModel::cancelarEliminar,
+            onEliminar = estadoDeCuentaViewModel::eliminar,
         )
     }
 
@@ -303,14 +310,14 @@ internal fun DialogosDeInicio(
             onVerMovimientos = actual.editando?.takeIf { !conBienvenida }?.let {
                 {
                     cuentasViewModel.cerrarNuevaCuenta()
-                    viewModel.verMovimientosDe(it.cuenta.id)
+                    busquedaViewModel.verMovimientosDe(it.cuenta.id)
                 }
             },
             onGuardar = {
                 cuentasViewModel.guardarNuevaCuenta { cuentaId ->
                     // Queda elegida en la hoja que abrió "+ Agregar cuenta", si había una.
                     viewModel.seleccionarCuentaCreada(cuentaId)
-                    tarjetasViewModel.seleccionarCuentaPago(cuentaId)
+                    pagoViewModel.seleccionarCuenta(cuentaId)
                     recurrentesViewModel.seleccionarCuentaRegistro(cuentaId)
                 }
             },

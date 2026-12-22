@@ -210,7 +210,7 @@ class CuentasViewModelTest {
 
     /** El ViewModel de Inicio con la misma última cuenta que Cuentas, como en la app. */
     private suspend fun TestScope.inicio(ultima: UltimaCuentaUsada): MovimientosViewModel {
-        val vm = MovimientosViewModel(libro, { hoy }, ultima)
+        val vm = MovimientosViewModel(libro, ServicioLibro(libro), { hoy }, ultima)
         backgroundScope.launch { vm.estado.collect {} }
         vm.estado.first { !it.cargando }
         return vm

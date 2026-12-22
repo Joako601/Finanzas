@@ -8,6 +8,7 @@ import io.github.joako601.finanzas.core.domain.libro.ErrorRegistro
 import io.github.joako601.finanzas.core.domain.libro.Movimiento
 import io.github.joako601.finanzas.core.domain.libro.MovimientoId
 import io.github.joako601.finanzas.core.domain.libro.RepositorioLibro
+import io.github.joako601.finanzas.core.domain.libro.ServicioLibro
 import io.github.joako601.finanzas.core.domain.libro.TipoCuenta
 import io.github.joako601.finanzas.core.domain.recurrentes.Periodicidad
 import io.github.joako601.finanzas.core.domain.recurrentes.Recurrente
@@ -70,7 +71,7 @@ class RecurrentesViewModelTest {
     @After
     fun despues() = Dispatchers.resetMain()
 
-    private fun viewModel() = RecurrentesViewModel(libro, recurrentes, ServicioRecurrentes(libro, recurrentes)) { hoy }
+    private fun viewModel() = RecurrentesViewModel(libro, recurrentes, ServicioRecurrentes(ServicioLibro(libro), recurrentes)) { hoy }
 
     /**
      * La pantalla real se suscribe al estado; sin suscriptor el StateFlow no carga. El

@@ -136,16 +136,21 @@ sequenceDiagram
     actor U as Usuario
     participant P as HojaCaptura
     participant VM as MovimientosViewModel
+    participant S as ServicioLibro (dominio)
     participant D as Registro (dominio)
     participant R as RepositorioLibroRoom
     participant DB as Room (SQLite)
 
     U->>P: monto, categoría, tarjeta, meses
     P->>VM: guardarCaptura()
-    VM->>D: Registro.desdeCaptura(...)
-    D-->>VM: ResultadoRegistro.Valido(movimiento)<br/>cargo a la categoría, abono a la tarjeta
-    VM->>R: registrar(movimiento)
-    R->>DB: INSERT movimiento + asientos<br/>en una transacción
+    VM->>S: guardarCaptura(...)
+    Note over S,DB: una sola transacción
+    S->>R: saldoDe(tarjeta)
+    S->>D: desdeCaptura(..., disponible)
+    D-->>S: ResultadoRegistro.Valido(movimiento)<br/>cargo a la categoría, abono a la tarjeta
+    S->>R: registrar(movimiento)
+    R->>DB: INSERT movimiento + asientos
+    S-->>VM: Valido con su id, o Invalido (SIN_FONDOS)
     DB-->>R: Flow de saldos actualizado
     R-->>VM: Flow<List<Movimiento>>
     VM-->>P: nuevo estado (saldo y disponible real)

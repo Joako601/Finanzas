@@ -28,6 +28,8 @@ internal class RepositorioLibroRoom(
 
     override suspend fun saldoDe(id: CuentaId): Dinero = Dinero(dao.saldoDe(id.valor))
 
+    override suspend fun movimiento(id: MovimientoId): Movimiento? = dao.movimiento(id.valor)?.aDominio()
+
     override fun observarMovimientos(): Flow<List<Movimiento>> =
         dao.observarMovimientos().map { filas -> filas.map { it.aDominio() } }
 

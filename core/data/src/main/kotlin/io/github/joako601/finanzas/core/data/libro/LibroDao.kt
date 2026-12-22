@@ -57,6 +57,10 @@ internal abstract class LibroDao {
     @Query("SELECT * FROM movimiento ORDER BY fecha DESC, creado_en DESC, id DESC")
     abstract fun observarMovimientos(): Flow<List<MovimientoConAsientos>>
 
+    @Transaction
+    @Query("SELECT * FROM movimiento WHERE id = :id")
+    abstract suspend fun movimiento(id: Long): MovimientoConAsientos?
+
     @Insert
     protected abstract suspend fun insertarMovimiento(movimiento: MovimientoEntity): Long
 

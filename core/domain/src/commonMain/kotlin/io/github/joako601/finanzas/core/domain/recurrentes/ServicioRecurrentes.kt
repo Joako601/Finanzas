@@ -4,11 +4,8 @@ import io.github.joako601.finanzas.core.domain.dinero.Dinero
 import io.github.joako601.finanzas.core.domain.libro.ClaseRegistro
 import io.github.joako601.finanzas.core.domain.libro.Cuenta
 import io.github.joako601.finanzas.core.domain.libro.TipoCuenta
-import io.github.joako601.finanzas.core.domain.libro.Registro
-import io.github.joako601.finanzas.core.domain.libro.RepositorioLibro
 import io.github.joako601.finanzas.core.domain.libro.ResultadoRegistro
-import io.github.joako601.finanzas.core.domain.tarjetas.RepositorioTarjetas
-import kotlinx.coroutines.flow.first
+import io.github.joako601.finanzas.core.domain.libro.ServicioLibro
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
@@ -22,10 +19,8 @@ public enum class ErrorRecurrente { NOMBRE_VACIO, MONTO_INVALIDO, SIN_CATEGORIA 
  * ni la fecha avanzada sin el movimiento.
  */
 public class ServicioRecurrentes(
-    private val libro: RepositorioLibro,
+    private val libro: ServicioLibro,
     private val recurrentes: RepositorioRecurrentes,
-    /** De aquí sale la línea de crédito; sin él, un pago con tarjeta no se limita. */
-    private val tarjetas: RepositorioTarjetas? = null,
 ) {
 
     /** Valida el alta. La categoría debe ser de gasto para un pago y de ingreso para un ingreso. */
@@ -114,17 +109,8 @@ public class ServicioRecurrentes(
         fecha: LocalDate,
     ): ResultadoRegistro {
         val id = requireNotNull(recurrente.id) { "Solo se registra una serie guardada" }
-        // La línea se lee fuera de la transacción: es un Flow y casi nunca cambia.
-        val linea = cuenta?.takeIf { it.tipo == TipoCuenta.PASIVO }
-            ?.let { c -> tarjetas?.observarTarjetas()?.first()?.firstOrNull { it.id == c.id }?.lineaDeCredito }
-        return libro.enTransaccion {
-            val disponible = cuenta?.let { Registro.disponibleEn(it, libro.saldoDe(it.id), linea) }
-            val resultado = Registro.desdeCaptura(recurrente.clase, montoTexto, cuenta, categoria, fecha, recurrente.nombre, disponible = disponible)
-            if (resultado is ResultadoRegistro.Valido) {
-                libro.registrar(resultado.movimiento)
-                recurrentes.cambiarProxima(id, recurrente.despuesDeProxima())
-            }
-            resultado
+        return libro.guardarCaptura(recurrente.clase, montoTexto, cuenta, categoria, fecha, recurrente.nombre) {
+            recurrentes.cambiarProxima(id, recurrente.despuesDeProxima())
         }
     }
 
