@@ -319,7 +319,7 @@ private class LibroFalso(cuentas: List<Cuenta>) : RepositorioLibro {
     override suspend fun <T> enTransaccion(bloque: suspend () -> T): T = bloque()
 }
 
-private class RecurrentesFalso(inicial: List<Recurrente>) : RepositorioRecurrentes {
+internal class RecurrentesFalso(inicial: List<Recurrente>) : RepositorioRecurrentes {
     val lista = MutableStateFlow(inicial)
     var fallar = false
 

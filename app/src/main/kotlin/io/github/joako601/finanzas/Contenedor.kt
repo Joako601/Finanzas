@@ -1,6 +1,7 @@
 package io.github.joako601.finanzas
 
 import kotlinx.coroutines.flow.flowOn
+import io.github.joako601.finanzas.ui.perfil.PreferenciasApp
 import io.github.joako601.finanzas.ui.hoy
 import io.github.joako601.finanzas.ui.diasDesde
 import io.github.joako601.finanzas.ui.disponible.calcularLinea
@@ -128,12 +129,12 @@ class Contenedor(context: Context) {
             .compartido("el cálculo del disponible")
 
     val programador: Programador = Programador(
-        context.applicationContext,
         repositorioLibro,
         repositorioTarjetas,
         repositorioRecurrentes,
         repositorioRecordatorios,
         avisos,
+        horas = { PreferenciasApp(app).horasAviso() },
         calendario = { calendarioBancario.value },
     )
 
