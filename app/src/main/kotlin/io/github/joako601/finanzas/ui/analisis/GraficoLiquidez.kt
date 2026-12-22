@@ -22,17 +22,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import io.github.joako601.finanzas.core.domain.disponible.TipoEvento
+import io.github.joako601.finanzas.ui.componentes.LocalMontosOcultos
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
@@ -48,29 +48,24 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.joako601.finanzas.R
-import io.github.joako601.finanzas.core.domain.dinero.Dinero
 import io.github.joako601.finanzas.core.domain.disponible.LineaDeTiempo
 import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadas
 import io.github.joako601.finanzas.ui.tema.TemaFinanzas
 import kotlin.math.abs
-import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
 private val InsetHorizontalLienzo = 12.dp
-private val InsetVerticalLienzo = 14.dp
-private val AlturaLienzoCurva = 184.dp
+private val AltoHorizonte = 178.dp
 
 /**
- * Lienzo de la Curva de Liquidez Unificada (Histórico + Proyección a 30 Días) y eje X nativo.
+ * Horizonte del saldo: lo que ya pasó es una masa de tinta y lo que viene son rayas, una por
+ * día, porque todavía no es dinero tuyo. El cero siempre está; bajo cero, en rojo. Los pagos e
+ * ingresos grandes llevan su nombre y el círculo hueco marca el día más bajo.
  *
- * - Usa interpolación cúbica monótona de Fritsch-Carlson (`cubicTo`) para que los días planos
- *   permanezcan horizontales y las caídas bruscas jamás produzcan falsos negativos (*overshoot*).
- * - Cumple contraste WCAG AA >= 3.0:1 en todos los trazos y anclas, con opacidades de área
- *   `< 6%` en modo oscuro OLED para cero fatiga visual nocturna.
- * - Incluye `systemGestureExclusion()` y bloqueo direccional (`|dx| >= |dy|`) para convivir
- *   sin conflicto con el scroll vertical de la pantalla y el gesto "Atrás" de Android.
+ * Incluye `systemGestureExclusion()` y bloqueo direccional (`|dx| >= |dy|`) para convivir sin
+ * conflicto con el scroll vertical de la pantalla y el gesto "Atrás" de Android.
  */
 @Composable
 fun GraficoLiquidez(
@@ -94,16 +89,32 @@ fun GraficoLiquidez(
             progresoTrazado.snapTo(1f)
         } else if (progresoTrazado.value < 1f) {
             delay(130)
-            progresoTrazado.animateTo(1f, spring(dampingRatio = 1f, stiffness = 110f, visibilityThreshold = 0.001f))
+            progresoTrazado.animateTo(1f, spring(dampingRatio = 1f, stiffness = 70f, visibilityThreshold = 0.001f))
+        }
+    }
+    // El punto sigue al dedo casi pegado y regresa a hoy despacio.
+    val cursor = remember { Animatable(corte.indiceHoy.toFloat()) }
+    LaunchedEffect(indiceInspeccionado, corte.indiceHoy) {
+        val destino = indiceInspeccionado
+        when {
+            sinAnimaciones -> cursor.snapTo((destino ?: corte.indiceHoy).toFloat())
+            destino == null -> cursor.animateTo(corte.indiceHoy.toFloat(), spring(dampingRatio = 1f, stiffness = 110f))
+            else -> cursor.animateTo(destino.toFloat(), spring(dampingRatio = 1f, stiffness = 1400f))
         }
     }
 
     val colorTinta = MaterialTheme.colorScheme.onSurface
     val colorSecundario = MaterialTheme.colorScheme.onSurfaceVariant
     val colorSuperficie = MaterialTheme.colorScheme.surfaceContainerLowest
+    val colorLinea = MaterialTheme.colorScheme.outlineVariant
     val colorError = MaterialTheme.colorScheme.error
     val colorAviso = TemaFinanzas.colores.aviso
-    val esModoClaro = colorSuperficie.luminance() > 0.5f
+    val colorIngreso = TemaFinanzas.colores.ingreso
+    val ocultos = LocalMontosOcultos.current
+    val medidor = rememberTextMeasurer()
+    val estiloNombre = MaterialTheme.typography.labelSmall
+    val estiloMontoEvento = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum")
+    val bandaEventos = with(LocalDensity.current) { (estiloNombre.lineHeight.toDp() + estiloMontoEvento.lineHeight.toDp()) } + 14.dp
 
     // Accesibilidad TalkBack: descripción sintetizada y acciones directas sin arrastrar.
     val descripcionGrafico = stringResource(
@@ -125,251 +136,110 @@ fun GraficoLiquidez(
         Spacer(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(AlturaLienzoCurva)
+                .height(bandaEventos + AltoHorizonte + 6.dp)
                 .systemGestureExclusion()
                 .gestoInspeccion({ corteActual }, { onInspeccionarActual(it) }, haptica)
-                .drawWithCache {
-                    val insetX = InsetHorizontalLienzo.toPx()
-                    val insetY = InsetVerticalLienzo.toPx()
-                    val anchoUtil = (size.width - 2f * insetX).coerceAtLeast(1f)
-                    val altoUtil = (size.height - 2f * insetY).coerceAtLeast(1f)
-                    val yBase = size.height - insetY
-
-                    val (minEscala, rangoTotal) = escalaVertical(corte)
-
-                    fun mapearY(dinero: Dinero): Float {
-                        val proporcion = ((dinero.centavos.toDouble() - minEscala) / rangoTotal).toFloat().coerceIn(0f, 1f)
-                        return insetY + altoUtil * (1f - proporcion)
+                .drawBehind {
+                    val n = puntos.size
+                    val hoyIdx = corte.indiceHoy
+                    val arriba = bandaEventos.toPx()
+                    val altoUtil = size.height - arriba - 6.dp.toPx()
+                    val franjas = Franjas(n, hoyIdx, size.width)
+                    val dw = franjas.pasado
+                    val saldos = puntos.map { it.saldo.centavos.toFloat() }
+                    val minimo = saldos.min()
+                    val bajo = if (minimo < 0f) minimo * 1.15f else 0f
+                    val alto = max(saldos.max(), 100f) * 1.04f
+                    fun y(v: Float) = arriba + (alto - v) / (alto - bajo) * altoUtil
+                    fun c(i: Float) = franjas.centro(i)
+                    val y0 = y(0f)
+                    val e = progresoTrazado.value
+                    val aparecen = ((e * 2f) - 1f).coerceIn(0f, 1f)
+                    fun yi(i: Int): Float {
+                        val sube = (e * 1.7f - 0.7f * i / (n - 1).coerceAtLeast(1)).coerceIn(0f, 1f)
+                        return lerp(y0, y(saldos[i.coerceIn(0, n - 1)]), sube)
                     }
 
-                    fun mapearX(indice: Int): Float {
-                        val fraccion = indice.toFloat() / (puntos.size - 1).coerceAtLeast(1).toFloat()
-                        return insetX + anchoUtil * fraccion
-                    }
-
-                    val yCero = mapearY(Dinero.CERO)
-                    val yDisponible = mapearY(linea.disponible)
-                    val xHoy = mapearX(corte.indiceHoy)
-
-                    // Cuando $0.00 está visible, las áreas positivas cierran sobre yCero y las
-                    // áreas de déficit cierran hacia arriba sobre yCero (solo pintan bajo $0.00).
-                    val yCierreArea = if (corte.mostrarLineaCero && yCero in insetY..yBase) yCero else yBase
-
-                    // Al entrar, la curva está acostada en su línea y se levanta en onda, de izquierda a derecha.
-                    val coordenadas = List(puntos.size) { idx ->
-                        val onda = (progresoTrazado.value * 1.7f - 0.7f * idx / (puntos.size - 1)).coerceIn(0f, 1f)
-                        Offset(mapearX(idx), lerp(yCierreArea, mapearY(puntos[idx].saldo), onda))
-                    }
-
-                    val geometria = construirGeometriaMonotona(
-                        coordenadas = coordenadas,
-                        indiceHoy = corte.indiceHoy,
-                        yCierre = yCierreArea,
-                    )
-
-                    val trazoHistorico = Stroke(
-                        width = 2.25.dp.toPx(),
-                        cap = StrokeCap.Round,
-                        join = StrokeJoin.Round,
-                    )
-                    val patronProyeccion = PathEffect.dashPathEffect(
-                        floatArrayOf(6.dp.toPx(), 4.dp.toPx()),
-                        0f,
-                    )
-                    val trazoProyeccion = Stroke(
-                        width = 2.0.dp.toPx(),
-                        cap = StrokeCap.Round,
-                        join = StrokeJoin.Round,
-                        pathEffect = patronProyeccion,
-                    )
-                    val trazoDeficit = Stroke(
-                        width = 2.25.dp.toPx(),
-                        cap = StrokeCap.Round,
-                        join = StrokeJoin.Round,
-                        pathEffect = patronProyeccion,
-                    )
-                    val patronAnclaHoy = PathEffect.dashPathEffect(
-                        floatArrayOf(4.dp.toPx(), 3.dp.toPx()),
-                        0f,
-                    )
-                    val patronCotaDisponible = PathEffect.dashPathEffect(
-                        floatArrayOf(4.dp.toPx(), 4.dp.toPx()),
-                        0f,
-                    )
-
-                    val brushAreaHistorica = Brush.verticalGradient(
-                        colors = listOf(
-                            colorTinta.copy(alpha = if (esModoClaro) 0.07f else 0.05f),
-                            Color.Transparent,
-                        ),
-                        startY = insetY,
-                        endY = yCierreArea,
-                    )
-                    val brushAreaProyectada = Brush.verticalGradient(
-                        colors = listOf(
-                            colorTinta.copy(alpha = if (esModoClaro) 0.04f else 0.03f),
-                            Color.Transparent,
-                        ),
-                        startY = insetY,
-                        endY = yCierreArea,
-                    )
-                    val brushAreaDeficit = Brush.verticalGradient(
-                        colors = listOf(
-                            colorError.copy(alpha = if (esModoClaro) 0.11f else 0.14f),
-                            colorError.copy(alpha = 0.03f),
-                        ),
-                        startY = yCero,
-                        endY = yBase,
-                    )
-
-                    onDrawBehind {
-                        // 1. Línea base $0.00 condicional (contraste WCAG >= 3.09:1)
-                        if (corte.mostrarLineaCero && yCero in insetY..yBase) {
-                            drawLine(
-                                color = colorSecundario.copy(alpha = 0.75f),
-                                start = Offset(insetX, yCero),
-                                end = Offset(size.width - insetX, yCero),
-                                strokeWidth = 1.dp.toPx(),
-                            )
+                    // Lo que ya pasó: una masa de tinta, escalón por día; bajo cero, en rojo.
+                    val masa = Path().apply {
+                        moveTo(0f, y0)
+                        for (i in 0..hoyIdx) {
+                            lineTo(i * dw + dw * 0.15f, yi(i))
+                            lineTo(if (i == hoyIdx) c(i.toFloat()) else (i + 1) * dw - dw * 0.15f, yi(i))
                         }
+                        lineTo(c(hoyIdx.toFloat()), y0)
+                        close()
+                    }
+                    clipRect(bottom = y0) { drawPath(masa, colorTinta) }
+                    clipRect(top = y0) { drawPath(masa, colorError) }
 
-                        // 2. Cota horizontal del Disponible Real si baja respecto a hoy (WCAG >= 3.46:1)
-                        val tieneBajadaFutura = linea.puntoMasBajo != null
-                        val colorCota = if (linea.disponible.esNegativo) colorError else colorAviso
-                        if (tieneBajadaFutura && yDisponible in insetY..yBase) {
-                            drawLine(
-                                color = colorCota.copy(alpha = 0.75f),
-                                start = Offset(xHoy, yDisponible),
-                                end = Offset(size.width - insetX, yDisponible),
-                                strokeWidth = 1.dp.toPx(),
-                                pathEffect = patronCotaDisponible,
-                            )
-                        }
-
-                        // 3. Ancla vertical "Hoy" (WCAG >= 3.09:1)
+                    // Lo que viene: una raya por día, porque todavía no es dinero tuyo.
+                    // Siempre más angosta que el hueco: juntas no deben verse como un bloque.
+                    val grosor = (franjas.futuro * 0.42f).coerceAtMost(4.5.dp.toPx())
+                    for (i in hoyIdx + 1 until n) {
+                        val negativo = saldos[i] < 0f
+                        val elegido = indiceInspeccionado == i
+                        val medio = grosor / 2f
+                        val fin = if (negativo) max(y0 + medio, yi(i)) else min(y0 - medio, yi(i) + medio)
                         drawLine(
-                            color = colorSecundario.copy(alpha = 0.75f),
-                            start = Offset(xHoy, insetY * 0.5f),
-                            end = Offset(xHoy, yBase),
-                            strokeWidth = 1.25.dp.toPx(),
-                            pathEffect = patronAnclaHoy,
+                            color = if (negativo) colorError else colorTinta,
+                            start = Offset(c(i.toFloat()), if (negativo) y0 + medio else y0 - medio),
+                            end = Offset(c(i.toFloat()), fin),
+                            strokeWidth = if (elegido) grosor + 1.5.dp.toPx() else grosor,
+                            cap = StrokeCap.Round,
+                            alpha = if (elegido || negativo) 1f else 0.62f,
                         )
+                    }
+                    drawLine(colorSecundario, Offset(0f, y0), Offset(size.width, y0), 1.dp.toPx())
 
-                        // 4. Curvas y áreas
-                        // Tramo positivo (encima de yCero si hay déficit; completo si todo >= $0)
-                        val limiteInferiorPositivo = if (corte.saldoMinimoCurva.esNegativo && yCero in insetY..yBase) {
-                            yCero
-                        } else {
-                            size.height
-                        }
-                        clipRect(left = 0f, top = 0f, right = size.width, bottom = limiteInferiorPositivo) {
-                            drawPath(path = geometria.areaHistorica, brush = brushAreaHistorica)
-                            drawPath(
-                                path = geometria.trazoHistorico,
-                                color = colorTinta,
-                                style = trazoHistorico,
-                            )
-
-                            drawPath(path = geometria.areaProyectada, brush = brushAreaProyectada)
-                            drawPath(
-                                path = geometria.trazoProyectado,
-                                color = colorTinta.copy(alpha = 0.72f),
-                                style = trazoProyeccion,
-                            )
-                        }
-
-                        // Tramo de déficit (solo la cuenca real estrictamente bajo $0.00; evita teñir un tramo plano en $0.00)
-                        if (corte.saldoMinimoCurva.esNegativo && yCero < yBase) {
-                            clipRect(
-                                left = 0f,
-                                top = (yCero + 1f).coerceAtMost(size.height),
-                                right = size.width,
-                                bottom = size.height,
-                            ) {
-                                drawPath(path = geometria.areaHistorica, brush = brushAreaDeficit)
-                                drawPath(path = geometria.areaProyectada, brush = brushAreaDeficit)
-                                drawPath(
-                                    path = geometria.trazoHistorico,
-                                    color = colorError,
-                                    style = trazoHistorico,
+                    if (indiceInspeccionado == null) {
+                        // Los pagos e ingresos grandes llevan su nombre, solo los que caben sin encimarse.
+                        val tomados = mutableListOf<Pair<Float, Float>>()
+                        puntos.withIndex()
+                            .filter { it.index > hoyIdx }
+                            .flatMap { (i, p) -> p.eventosFuturos.filter { it.tipo == TipoEvento.INGRESO_ESPERADO || it.esSalida }.map { i to it } }
+                            .sortedByDescending { it.second.monto.centavos }
+                            .forEach { (i, evento) ->
+                                if (tomados.size >= 4) return@forEach
+                                val entra = evento.tipo == TipoEvento.INGRESO_ESPERADO
+                                val nombre = medidor.measure(evento.nombre, estiloNombre.copy(color = colorSecundario), maxLines = 1)
+                                val monto = medidor.measure(
+                                    (if (entra) "+" else "−") + evento.monto.formatear().removeSuffix(".00"),
+                                    estiloMontoEvento.copy(color = if (entra) colorIngreso else colorTinta),
                                 )
-                                drawPath(
-                                    path = geometria.trazoProyectado,
-                                    color = colorError,
-                                    style = trazoDeficit,
-                                )
-                            }
-                        }
-
-                        // 5. Máximo 2 nodos en reposo ("Hoy" y "Punto más bajo")
-                        if (progresoTrazado.value >= 0.65f) {
-                            val centroHoy = coordenadas[corte.indiceHoy]
-                            val colorNodoHoy = if (puntos[corte.indiceHoy].saldo.esNegativo) colorError else colorTinta
-
-                            // Si el punto más bajo ocurre intradía (vencidos hoy o salida antes que ingreso el mismo día),
-                            // conectar con trazo vertical punteado hasta la curva de cierre de ese día.
-                            corte.indicePuntoMasBajo?.let { idxBajo ->
-                                val puntoCierre = coordenadas[idxBajo]
-                                val centroBajo = Offset(puntoCierre.x, yDisponible)
-                                if (yDisponible > puntoCierre.y + 4.dp.toPx()) {
-                                    drawLine(
-                                        color = colorCota,
-                                        start = puntoCierre,
-                                        end = centroBajo,
-                                        strokeWidth = 2.dp.toPx(),
-                                        pathEffect = patronCotaDisponible,
-                                    )
+                                val ancho = max(nombre.size.width, monto.size.width) + 10.dp.toPx()
+                                val borde = ancho / 2f + 12.dp.toPx()
+                                if (size.width < 2 * borde) return@forEach
+                                val x = c(i.toFloat()).coerceIn(borde, size.width - borde)
+                                if (x - ancho / 2f < c(hoyIdx.toFloat()) - 8.dp.toPx()) return@forEach
+                                if (tomados.any { abs(it.first - x) < (it.second + ancho) / 2f + 8.dp.toPx() }) return@forEach
+                                tomados += x to ancho
+                                val tope = min(yi(i), yi(i - 1))
+                                drawLine(colorLinea, Offset(c(i.toFloat()), nombre.size.height + monto.size.height + 4.dp.toPx()), Offset(c(i.toFloat()), tope - 7.dp.toPx()), 1.5.dp.toPx(), alpha = aparecen)
+                                drawText(nombre, topLeft = Offset(x - nombre.size.width / 2f, 0f), alpha = aparecen)
+                                val centroMonto = Offset(x, nombre.size.height + monto.size.height / 2f)
+                                if (ocultos) {
+                                    tapado(monto, centroMonto, colorTinta.copy(alpha = aparecen))
+                                } else {
+                                    drawText(monto, topLeft = Offset(x - monto.size.width / 2f, nombre.size.height.toFloat()), alpha = aparecen)
                                 }
-                                drawCircle(
-                                    color = colorSuperficie,
-                                    radius = 6.5.dp.toPx(),
-                                    center = centroBajo,
-                                )
-                                drawCircle(
-                                    color = colorCota,
-                                    radius = 4.5.dp.toPx(),
-                                    center = centroBajo,
-                                    style = Stroke(width = 2.dp.toPx()),
-                                )
                             }
-
-                            // Nodo 1: "Hoy" (sólido con halo)
-                            drawCircle(
-                                color = colorSuperficie,
-                                radius = 6.dp.toPx(),
-                                center = centroHoy,
-                            )
-                            drawCircle(
-                                color = colorNodoHoy,
-                                radius = 4.dp.toPx(),
-                                center = centroHoy,
-                            )
-                        }
-
-                        // 6. Crosshair y nodo activo durante el scrubbing
-                        indiceInspeccionado?.takeIf { it in coordenadas.indices }?.let { idx ->
-                            val puntoActivo = coordenadas[idx]
-                            val saldoActivo = puntos[idx].saldo
-                            val colorActivo = if (saldoActivo.esNegativo) colorError else colorTinta
-
-                            drawLine(
-                                color = colorTinta.copy(alpha = 0.50f),
-                                start = Offset(puntoActivo.x, insetY * 0.4f),
-                                end = Offset(puntoActivo.x, yBase),
-                                strokeWidth = 1.25.dp.toPx(),
-                            )
-                            drawCircle(
-                                color = colorSuperficie,
-                                radius = 8.dp.toPx(),
-                                center = puntoActivo,
-                            )
-                            drawCircle(
-                                color = colorActivo,
-                                radius = 5.5.dp.toPx(),
-                                center = puntoActivo,
-                            )
+                        // El día más bajo, el que define tu disponible.
+                        corte.indicePuntoMasBajo?.takeIf { it > hoyIdx }?.let { j ->
+                            val centro = Offset(c(j.toFloat()), yi(j))
+                            drawCircle(colorSuperficie, 5.dp.toPx(), centro, aparecen)
+                            drawCircle(if (saldos[j] < 0f) colorError else colorAviso, 5.dp.toPx(), centro, aparecen, Stroke(2.5.dp.toPx()))
                         }
                     }
+
+                    val xc = cursor.value.coerceIn(0f, (n - 1).toFloat())
+                    val ic = xc.toInt()
+                    val yc = lerp(yi(ic), yi((ic + 1).coerceAtMost(n - 1)), xc - ic)
+                    val punto = Offset(c(xc), yc)
+                    val leyendo = indiceInspeccionado != null
+                    if (leyendo) drawLine(colorSecundario, Offset(punto.x, 8.dp.toPx()), Offset(punto.x, y0), 1.25.dp.toPx())
+                    drawCircle(colorSuperficie, (if (leyendo) 11.dp else 9.dp).toPx(), punto)
+                    drawCircle(colorIngreso, (if (leyendo) 7.5.dp else 6.dp).toPx(), punto)
                 },
         )
 
@@ -378,7 +248,7 @@ fun GraficoLiquidez(
         // Eje X en Compose nativo (sin tope de font_scale = 1.3 y centrado exacto por ancho medido)
         EjeXTemporalNativo(
             diasHistoricos = corte.diasHistoricos,
-            fraccionHoy = corte.indiceHoy.toFloat() / (puntos.size - 1).coerceAtLeast(1).toFloat(),
+            fraccionHoy = Franjas(puntos.size, corte.indiceHoy, 1f).centro(corte.indiceHoy.toFloat()),
         )
     }
 }
@@ -448,14 +318,11 @@ private fun Modifier.gestoInspeccion(
     onInspeccionarActual: (Int?) -> Unit,
     haptica: HapticFeedback,
 ): Modifier = pointerInput(Unit) {
-    val insetPx = InsetHorizontalLienzo.toPx()
     val touchSlop = viewConfiguration.touchSlop
 
-    fun xAIndice(x: Float, totalPuntos: Int): Int {
-        val anchoUtil = (size.width - 2f * insetPx).coerceAtLeast(1f)
-        val fraccion = ((x - insetPx) / anchoUtil).coerceIn(0f, 1f)
-        return (fraccion * (totalPuntos - 1)).roundToInt().coerceIn(0, totalPuntos - 1)
-    }
+    // Un día por franja, igual que en el dibujo.
+    fun xAIndice(x: Float, totalPuntos: Int): Int =
+        Franjas(totalPuntos, corteActual().indiceHoy, size.width.toFloat()).indice(x).coerceIn(0, totalPuntos - 1)
 
     fun emitirHapticaDeDia(indice: Int) {
         val actual = corteActual()
@@ -522,34 +389,6 @@ private fun Modifier.gestoInspeccion(
             }
         }
     }
-}
-
-/**
- * Mínimo y rango de la escala vertical, en centavos, con margen arriba y abajo. En Double
- * para evitar cualquier desborde incluso en valores extremos de Long.
- */
-private fun escalaVertical(corte: CortePeriodoAnalisis): Pair<Double, Double> {
-    val minDatos = if (corte.mostrarLineaCero) {
-        min(corte.saldoMinimoCurva.centavos.toDouble(), 0.0)
-    } else {
-        corte.saldoMinimoCurva.centavos.toDouble()
-    }
-    val maxDatos = if (corte.mostrarLineaCero) {
-        max(corte.saldoMaximoCurva.centavos.toDouble(), 0.0)
-    } else {
-        corte.saldoMaximoCurva.centavos.toDouble()
-    }
-
-    val rangoBruto = maxDatos - minDatos
-    val margen = if (rangoBruto == 0.0) {
-        max(abs(maxDatos) * 0.2, 10_000.0)
-    } else {
-        max(rangoBruto * 0.14, 1_000.0)
-    }
-    val minEscala = minDatos - margen
-    val maxEscala = maxDatos + margen
-    val rangoTotal = (maxEscala - minEscala).coerceAtLeast(1.0)
-    return minEscala to rangoTotal
 }
 
 @Composable
@@ -623,100 +462,17 @@ private fun EjeXTemporalNativo(
     }
 }
 
-private class GeometriaCurvaUnificada(
-    val trazoHistorico: Path,
-    val areaHistorica: Path,
-    val trazoProyectado: Path,
-    val areaProyectada: Path,
-)
-
 /**
- * Construye los `Path` histórico y proyectado mediante interpolación cúbica monótona
- * de Fritsch-Carlson. Garantiza pendiente cero en extremos locales y mesetas planas.
- *
- * [yCierre] es `yCero` cuando la línea `$0.00` es visible, logrando que las zonas positivas
- * cierren hacia abajo hasta `$0.00` y las zonas negativas cierren hacia arriba hasta `$0.00`.
+ * Ancho de cada día en el Horizonte. Los próximos 30 días ocupan al menos el 45% del ancho:
+ * con 90 días de historia, una raya por día quedaría tan junta que se vería como un bloque.
  */
-private fun construirGeometriaMonotona(
-    coordenadas: List<Offset>,
-    indiceHoy: Int,
-    yCierre: Float,
-): GeometriaCurvaUnificada {
-    val n = coordenadas.size
-    val tangentes = FloatArray(n)
+private class Franjas(n: Int, private val hoy: Int, ancho: Float) {
+    private val anchoFuturo = if (n - 1 > hoy) ancho * max((n - 1 - hoy).toFloat() / n, 0.45f) else 0f
+    private val inicioFuturo = ancho - anchoFuturo
+    val pasado = inicioFuturo / (hoy + 1)
+    val futuro = if (n - 1 > hoy) anchoFuturo / (n - 1 - hoy) else pasado
 
-    if (n >= 2) {
-        val secantes = FloatArray(n - 1)
-        for (k in 0 until n - 1) {
-            val dx = (coordenadas[k + 1].x - coordenadas[k].x).coerceAtLeast(1e-4f)
-            val dy = coordenadas[k + 1].y - coordenadas[k].y
-            secantes[k] = dy / dx
-        }
+    fun centro(i: Float): Float = if (i <= hoy) (i + 0.5f) * pasado else inicioFuturo + (i - hoy - 0.5f) * futuro
 
-        tangentes[0] = secantes[0]
-        tangentes[n - 1] = secantes[n - 2]
-
-        for (k in 1 until n - 1) {
-            val s0 = secantes[k - 1]
-            val s1 = secantes[k]
-            tangentes[k] = if (s0 * s1 <= 0f) 0f else (s0 + s1) * 0.5f
-        }
-
-        // Restricción de monotonía de Fritsch-Carlson
-        for (k in 0 until n - 1) {
-            val s = secantes[k]
-            if (abs(s) < 1e-5f) {
-                tangentes[k] = 0f
-                tangentes[k + 1] = 0f
-            } else {
-                val alfa = tangentes[k] / s
-                val beta = tangentes[k + 1] / s
-                val magnitud = hypot(alfa, beta)
-                if (magnitud > 3f) {
-                    val tau = 3f / magnitud
-                    tangentes[k] = tau * alfa * s
-                    tangentes[k + 1] = tau * beta * s
-                }
-            }
-        }
-    }
-
-    fun construirSegmento(desde: Int, hasta: Int): Pair<Path, Path> {
-        val trazo = Path()
-        val area = Path()
-        if (desde >= hasta || desde !in coordenadas.indices || hasta !in coordenadas.indices) {
-            return trazo to area
-        }
-        val pInicio = coordenadas[desde]
-        trazo.moveTo(pInicio.x, pInicio.y)
-        area.moveTo(pInicio.x, yCierre)
-        area.lineTo(pInicio.x, pInicio.y)
-
-        for (k in desde until hasta) {
-            val p0 = coordenadas[k]
-            val p1 = coordenadas[k + 1]
-            val dx = p1.x - p0.x
-            val cp1x = p0.x + dx / 3f
-            val cp1y = p0.y + tangentes[k] * dx / 3f
-            val cp2x = p1.x - dx / 3f
-            val cp2y = p1.y - tangentes[k + 1] * dx / 3f
-            trazo.cubicTo(cp1x, cp1y, cp2x, cp2y, p1.x, p1.y)
-            area.cubicTo(cp1x, cp1y, cp2x, cp2y, p1.x, p1.y)
-        }
-
-        val pFin = coordenadas[hasta]
-        area.lineTo(pFin.x, yCierre)
-        area.close()
-        return trazo to area
-    }
-
-    val (trazoHist, areaHist) = construirSegmento(0, indiceHoy.coerceIn(0, n - 1))
-    val (trazoProy, areaProy) = construirSegmento(indiceHoy.coerceIn(0, n - 1), n - 1)
-
-    return GeometriaCurvaUnificada(
-        trazoHistorico = trazoHist,
-        areaHistorica = areaHist,
-        trazoProyectado = trazoProy,
-        areaProyectada = areaProy,
-    )
+    fun indice(x: Float): Int = if (x < inicioFuturo) (x / pasado).toInt().coerceIn(0, hoy) else hoy + 1 + ((x - inicioFuturo) / futuro).toInt()
 }

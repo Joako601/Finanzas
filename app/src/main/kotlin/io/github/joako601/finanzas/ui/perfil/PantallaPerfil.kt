@@ -38,10 +38,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.Surface
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.ui.platform.LocalContext
+import androidx.annotation.StringRes
+import io.github.joako601.finanzas.FinanzasApp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -131,9 +142,15 @@ fun PantallaPerfil(
     LaunchedEffect(subpantalla) { viewModel.limpiarAviso() }
 
     // Registrado después del de ContenedorPrincipal: Atrás cierra primero la subpantalla.
-    // La lectura de bancos vive dentro de Privacidad: Atrás regresa ahí.
+    // La lectura de bancos se abre desde Privacidad o desde la tarjeta "Bancos" de la raíz:
+    // Atrás regresa a donde se abrió.
+    var origenLectura by rememberSaveable { mutableStateOf(SubpantallaPerfil.PRIVACIDAD) }
+    val abrirLectura = { origen: SubpantallaPerfil ->
+        origenLectura = origen
+        onSubpantalla(SubpantallaPerfil.LECTURA_BANCOS)
+    }
     val volver = {
-        onSubpantalla(if (subpantalla == SubpantallaPerfil.LECTURA_BANCOS) SubpantallaPerfil.PRIVACIDAD else SubpantallaPerfil.NINGUNA)
+        onSubpantalla(if (subpantalla == SubpantallaPerfil.LECTURA_BANCOS) origenLectura else SubpantallaPerfil.NINGUNA)
     }
     BackHandler(enabled = subpantalla != SubpantallaPerfil.NINGUNA, onBack = volver)
 
@@ -149,7 +166,7 @@ fun PantallaPerfil(
                 cuenta = cuenta,
                 ultimoRespaldo = estado.ultimo,
                 fechaDeHoy = fechaDeHoy,
-                onSubpantalla = onSubpantalla,
+                onSubpantalla = { if (it == SubpantallaPerfil.LECTURA_BANCOS) abrirLectura(SubpantallaPerfil.NINGUNA) else onSubpantalla(it) },
                 margenInferiorExtra = margenInferiorExtra,
             )
 
@@ -158,20 +175,25 @@ fun PantallaPerfil(
                 estado = estado,
                 onVolver = volver,
                 margenInferiorExtra = margenInferiorExtra,
-            ) {
+            ) { Grupo(titulo = null) {
                 val ultimo = estado.ultimo
-                if (ultimo != null) {
-                    Text(
-                        text = stringResource(R.string.ultimo_respaldo, ultimo.formatoDiaCorto(fechaDeHoy)),
-                        style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                } else {
-                    Text(
-                        text = stringResource(R.string.sin_respaldo),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = TemaFinanzas.colores.aviso,
-                    )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    AnilloRespaldo(ultimo?.daysUntil(fechaDeHoy))
+                    Spacer(Modifier.width(16.dp))
+                    if (ultimo != null) {
+                        Text(
+                            text = stringResource(R.string.ultimo_respaldo, ultimo.formatoDiaCorto(fechaDeHoy)),
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.weight(1f),
+                        )
+                    } else {
+                        Text(
+                            text = stringResource(R.string.sin_respaldo),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = TemaFinanzas.colores.aviso,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
                 Text(
                     text = stringResource(R.string.explicacion_respaldo),
@@ -188,7 +210,7 @@ fun PantallaPerfil(
                     onClick = { origenRespaldo.launch(arrayOf("*/*")) },
                     habilitado = libre,
                 )
-            }
+            } }
 
             SubpantallaPerfil.CUENTAS -> Subpantalla(
                 titulo = stringResource(R.string.perfil_cuentas),
@@ -223,7 +245,7 @@ fun PantallaPerfil(
                 estado = estado,
                 onVolver = volver,
                 margenInferiorExtra = margenInferiorExtra,
-            ) { ContenidoPrivacidad(onLecturaBancos = { onSubpantalla(SubpantallaPerfil.LECTURA_BANCOS) }) }
+            ) { ContenidoPrivacidad(onLecturaBancos = { abrirLectura(SubpantallaPerfil.PRIVACIDAD) }) }
 
             SubpantallaPerfil.LECTURA_BANCOS -> Subpantalla(
                 titulo = stringResource(R.string.lectura_bancos_titulo),
@@ -244,7 +266,7 @@ fun PantallaPerfil(
                 estado = estado,
                 onVolver = volver,
                 margenInferiorExtra = margenInferiorExtra,
-            ) {
+            ) { Grupo(titulo = null) {
                 Text(
                     text = stringResource(R.string.explicacion_csv),
                     style = MaterialTheme.typography.bodySmall,
@@ -255,7 +277,7 @@ fun PantallaPerfil(
                     onClick = { destinoCsv.launch("kren-movimientos-${hoy()}.csv") },
                     habilitado = libre,
                 )
-            }
+            } }
         }
     }
 
@@ -278,7 +300,6 @@ fun PantallaPerfil(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RaizPerfil(
     cuenta: CuentaPerfil,
@@ -288,21 +309,17 @@ private fun RaizPerfil(
     margenInferiorExtra: Dp,
 ) {
     val avisos = recordarAvisos()
+    val contexto = LocalContext.current
+    val lectura = remember { (contexto.applicationContext as FinanzasApp).contenedor.preferenciasLectura }
+    // El acceso a notificaciones se da o se quita en Ajustes de Android: se vuelve a leer al regresar.
+    var lecturaActiva by remember { mutableStateOf(lectura.accesoConcedido()) }
+    LifecycleResumeEffect(Unit) {
+        lecturaActiva = lectura.accesoConcedido()
+        onPauseOrDispose { }
+    }
+    val respaldoReciente = ultimoRespaldo != null && ultimoRespaldo.daysUntil(fechaDeHoy) <= DIAS_RESPALDO_RECIENTE
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.nav_perfil),
-                        style = MaterialTheme.typography.headlineSmall,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                },
-            )
-        },
-    ) { margenes ->
+    Scaffold(containerColor = MaterialTheme.colorScheme.background) { margenes ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -318,113 +335,127 @@ private fun RaizPerfil(
                     .padding(
                         start = 20.dp,
                         end = 20.dp,
-                        top = 12.dp,
+                        top = 20.dp,
                         bottom = margenes.calculateBottomPadding() + margenInferiorExtra + 28.dp,
                     ),
+                verticalArrangement = Arrangement.spacedBy(28.dp),
             ) {
-                EncabezadoPerfil(cuenta)
-                if (cuenta.conSesion) {
-                    GafeteCuenta(cuenta)
-                    Spacer(Modifier.height(20.dp))
-                }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-
-                Spacer(Modifier.height(32.dp))
                 Text(
-                    text = stringResource(R.string.perfil_ajustes),
-                    style = MaterialTheme.typography.headlineSmall,
+                    text = stringResource(R.string.nav_perfil),
+                    style = MaterialTheme.typography.headlineLarge,
                     modifier = Modifier.semantics { heading() },
                 )
-                Spacer(Modifier.height(8.dp))
+                GafeteCuenta(cuenta)
 
-                FilaAjuste(
-                    icono = R.drawable.ic_cat_tarjeta,
-                    titulo = stringResource(R.string.perfil_cuentas),
-                    onClick = { onSubpantalla(SubpantallaPerfil.CUENTAS) },
-                )
-                FilaAjuste(
-                    icono = R.drawable.ic_cat_otros,
-                    titulo = stringResource(R.string.perfil_categorias),
-                    onClick = { onSubpantalla(SubpantallaPerfil.CATEGORIAS) },
-                )
-                FilaAjuste(
-                    icono = R.drawable.ic_candado,
-                    titulo = stringResource(R.string.perfil_privacidad),
-                    onClick = { onSubpantalla(SubpantallaPerfil.PRIVACIDAD) },
-                )
-                FilaAjuste(
-                    icono = R.drawable.ic_ojo,
-                    titulo = stringResource(R.string.perfil_apariencia),
-                    onClick = { onSubpantalla(SubpantallaPerfil.APARIENCIA) },
-                )
-                FilaAjuste(
-                    icono = R.drawable.ic_respaldo,
-                    titulo = stringResource(R.string.respaldo_cifrado),
-                    // La fecha real en lugar de un "Al día" perpetuo; pasa a aviso si tiene más de 30 días.
-                    estado = ultimoRespaldo?.formatoDiaCorto(fechaDeHoy) ?: stringResource(R.string.perfil_estado_pendiente),
-                    colorEstado = if (ultimoRespaldo != null && ultimoRespaldo.daysUntil(fechaDeHoy) <= DIAS_RESPALDO_RECIENTE) {
-                        TemaFinanzas.colores.ingreso
-                    } else {
-                        TemaFinanzas.colores.aviso
-                    },
-                    onClick = { onSubpantalla(SubpantallaPerfil.RESPALDO) },
-                )
-                FilaAjuste(
-                    icono = R.drawable.ic_exportar,
-                    titulo = stringResource(R.string.perfil_exportar),
-                    onClick = { onSubpantalla(SubpantallaPerfil.EXPORTAR) },
-                )
-                FilaAjuste(
-                    icono = R.drawable.ic_avisos,
-                    titulo = stringResource(R.string.perfil_recordatorios),
-                    estado = stringResource(if (avisos.activos) R.string.perfil_avisos_activos else R.string.perfil_avisos_inactivos),
-                    colorEstado = if (avisos.activos) TemaFinanzas.colores.ingreso else TemaFinanzas.colores.aviso,
-                    // Abre la subpantalla: activar y elegir las horas de los avisos.
-                    onClick = { onSubpantalla(SubpantallaPerfil.AVISOS) },
-                    conDivisor = cuenta.conSesion,
-                )
-                if (cuenta.conSesion) {
+                Column {
+                    TituloGrupo(R.string.perfil_estado_kren)
+                    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        TarjetaEstado(
+                            etiqueta = R.string.perfil_estado_respaldo,
+                            // La fecha real en lugar de un "Al día" perpetuo; pasa a aviso si tiene más de 30 días.
+                            valor = ultimoRespaldo?.formatoDiaCorto(fechaDeHoy) ?: stringResource(R.string.perfil_estado_pendiente),
+                            color = if (respaldoReciente) TemaFinanzas.colores.ingreso else TemaFinanzas.colores.aviso,
+                            onClick = { onSubpantalla(SubpantallaPerfil.RESPALDO) },
+                        )
+                        TarjetaEstado(
+                            etiqueta = R.string.perfil_estado_avisos,
+                            valor = stringResource(if (avisos.activos) R.string.perfil_avisos_activos else R.string.perfil_avisos_inactivos),
+                            color = if (avisos.activos) TemaFinanzas.colores.ingreso else TemaFinanzas.colores.aviso,
+                            onClick = { onSubpantalla(SubpantallaPerfil.AVISOS) },
+                        )
+                        TarjetaEstado(
+                            etiqueta = R.string.perfil_estado_bancos,
+                            valor = stringResource(if (lecturaActiva) R.string.lectura_bancos_insignia_activa else R.string.lectura_bancos_insignia_inactiva),
+                            color = if (lecturaActiva) TemaFinanzas.colores.ingreso else MaterialTheme.colorScheme.onSurfaceVariant,
+                            onClick = { onSubpantalla(SubpantallaPerfil.LECTURA_BANCOS) },
+                        )
+                    }
+                }
+
+                Grupo(R.string.perfil_grupo_dinero, filas = true) {
                     FilaAjuste(
-                        icono = R.drawable.ic_salir,
-                        titulo = stringResource(R.string.perfil_cerrar_sesion),
-                        conFlecha = false,
+                        icono = R.drawable.ic_cat_tarjeta,
+                        titulo = stringResource(R.string.perfil_cuentas),
+                        onClick = { onSubpantalla(SubpantallaPerfil.CUENTAS) },
+                    )
+                    FilaAjuste(
+                        icono = R.drawable.ic_cat_otros,
+                        titulo = stringResource(R.string.perfil_categorias),
+                        onClick = { onSubpantalla(SubpantallaPerfil.CATEGORIAS) },
                         conDivisor = false,
-                        onClick = cuenta.onCerrarSesion,
                     )
                 }
-                Spacer(Modifier.height(32.dp))
-                FilaAjuste(
-                    icono = R.drawable.ic_info,
-                    titulo = stringResource(R.string.perfil_acerca),
-                    conDivisor = false,
-                    onClick = { onSubpantalla(SubpantallaPerfil.ACERCA) },
-                )
+                Grupo(R.string.perfil_grupo_kren, filas = true) {
+                    FilaAjuste(
+                        icono = R.drawable.ic_ojo,
+                        titulo = stringResource(R.string.perfil_apariencia),
+                        onClick = { onSubpantalla(SubpantallaPerfil.APARIENCIA) },
+                    )
+                    FilaAjuste(
+                        icono = R.drawable.ic_avisos,
+                        titulo = stringResource(R.string.perfil_recordatorios),
+                        onClick = { onSubpantalla(SubpantallaPerfil.AVISOS) },
+                        conDivisor = false,
+                    )
+                }
+                Grupo(R.string.perfil_grupo_seguridad, filas = true) {
+                    FilaAjuste(
+                        icono = R.drawable.ic_candado,
+                        titulo = stringResource(R.string.perfil_privacidad),
+                        onClick = { onSubpantalla(SubpantallaPerfil.PRIVACIDAD) },
+                    )
+                    FilaAjuste(
+                        icono = R.drawable.ic_respaldo,
+                        titulo = stringResource(R.string.respaldo_cifrado),
+                        onClick = { onSubpantalla(SubpantallaPerfil.RESPALDO) },
+                    )
+                    FilaAjuste(
+                        icono = R.drawable.ic_exportar,
+                        titulo = stringResource(R.string.perfil_exportar),
+                        onClick = { onSubpantalla(SubpantallaPerfil.EXPORTAR) },
+                        conDivisor = false,
+                    )
+                }
+                Grupo(titulo = null, filas = true) {
+                    FilaAjuste(
+                        icono = R.drawable.ic_info,
+                        titulo = stringResource(R.string.perfil_acerca),
+                        onClick = { onSubpantalla(SubpantallaPerfil.ACERCA) },
+                        conDivisor = cuenta.conSesion,
+                    )
+                    if (cuenta.conSesion) {
+                        FilaAjuste(
+                            icono = R.drawable.ic_salir,
+                            titulo = stringResource(R.string.perfil_cerrar_sesion),
+                            conFlecha = false,
+                            conDivisor = false,
+                            onClick = cuenta.onCerrarSesion,
+                        )
+                    }
+                }
             }
         }
     }
 }
 
-/** Encabezado tipo "Profile": avatar, nombre y una línea de apoyo. */
+/**
+ * Gafete de la cuenta en tinta (papel en modo oscuro): avatar, nombre, correo y fecha de alta.
+ * Sin sesión en la nube es el botón para entrar; con sesión solo informa.
+ */
 @Composable
-private fun EncabezadoPerfil(cuenta: CuentaPerfil) {
+private fun GafeteCuenta(cuenta: CuentaPerfil) {
     val conSesion = cuenta.conSesion
-    val titulo: String
-    val texto: String
-    when {
-        conSesion -> {
-            titulo = cuenta.nombreVisible.ifEmpty { stringResource(R.string.perfil_tu_cuenta) }
-            texto = cuenta.correo.orEmpty()
-        }
-        else -> {
-            titulo = stringResource(R.string.perfil_sin_sesion_titulo)
-            texto = stringResource(R.string.perfil_sin_sesion_texto)
-        }
-    }
-    // Sin sesión en la nube el encabezado es el botón para entrar; en los demás casos solo informa.
+    val titulo = if (conSesion) cuenta.nombreVisible.ifEmpty { stringResource(R.string.perfil_tu_cuenta) } else stringResource(R.string.perfil_sin_sesion_titulo)
+    val texto = if (conSesion) cuenta.correo.orEmpty() else stringResource(R.string.perfil_sin_sesion_texto)
     val onClick = if (!conSesion) cuenta.onEntrar else null
     val interaccion = remember { MutableInteractionSource() }
+    val tinta = MaterialTheme.colorScheme.primary
+    val papel = MaterialTheme.colorScheme.onPrimary
 
-    Row(
+    Surface(
+        color = tinta,
+        contentColor = papel,
+        shape = MaterialTheme.shapes.large,
         modifier = Modifier
             .fillMaxWidth()
             .then(
@@ -433,97 +464,135 @@ private fun EncabezadoPerfil(cuenta: CuentaPerfil) {
                         .toqueTactil(interaccion)
                         .clickable(interactionSource = interaccion, indication = null, role = Role.Button, onClick = onClick)
                 } else {
-                    // Sin acción, TalkBack lee nombre y correo de una vez.
+                    // Sin acción, TalkBack lee nombre, correo y alta de una vez.
                     Modifier.semantics(mergeDescendants = true) { }
                 },
-            )
-            .padding(vertical = 20.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            ),
     ) {
-        if (conSesion && cuenta.foto != null) {
-            Image(
-                bitmap = cuenta.foto,
-                // Decorativo: el nombre ya está escrito al lado.
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(64.dp)
-                    .clip(CircleShape),
-            )
-        } else if (conSesion && cuenta.inicial.isNotEmpty()) {
-            Box(
-                modifier = Modifier
-                    .size(64.dp)
-                    .clip(CircleShape)
-                    .background(TemaFinanzas.colores.fondoIcono)
-                    // Decorativo: el nombre ya está escrito al lado.
-                    .clearAndSetSemantics { },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = cuenta.inicial,
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = TemaFinanzas.colores.icono,
+        Box {
+            // El logo como marca de agua, recortado por la tarjeta: decorativo.
+            Box(Modifier.matchParentSize()) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_launcher_frente),
+                    contentDescription = null,
+                    tint = papel.copy(alpha = 0.12f),
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .offset(x = 72.dp)
+                        .requiredSize(220.dp),
                 )
             }
-        } else {
-            IconoEnCirculo(icono = R.drawable.ic_perfil, tamano = 64.dp)
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    when {
+                        conSesion && cuenta.foto != null -> Image(
+                            bitmap = cuenta.foto,
+                            // Decorativo: el nombre ya está escrito al lado.
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(56.dp)
+                                .clip(CircleShape),
+                        )
+                        conSesion && cuenta.inicial.isNotEmpty() -> Box(
+                            modifier = Modifier
+                                .size(56.dp)
+                                .clip(CircleShape)
+                                .background(papel)
+                                .clearAndSetSemantics { },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(cuenta.inicial, style = MaterialTheme.typography.headlineSmall, color = tinta)
+                        }
+                        else -> IconoEnCirculo(icono = R.drawable.ic_perfil, tamano = 56.dp, fondo = papel, tinte = tinta)
+                    }
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(titulo, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            texto,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = papel.copy(alpha = 0.72f),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    if (onClick != null) {
+                        Icon(painterResource(R.drawable.ic_flecha_derecha), contentDescription = null)
+                    }
+                }
+                cuenta.creadaEnMs?.takeIf { conSesion }?.let { ms ->
+                    HorizontalDivider(color = papel.copy(alpha = 0.18f))
+                    Column {
+                        Text(
+                            stringResource(R.string.perfil_gafete_desde),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = papel.copy(alpha = 0.66f),
+                        )
+                        Text(formatoFechaLarga(ms), style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"))
+                    }
+                }
+            }
         }
-        Spacer(Modifier.width(16.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = titulo,
-                style = MaterialTheme.typography.headlineSmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = texto,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        if (onClick != null) {
-            Icon(
-                painter = painterResource(R.drawable.ic_flecha_derecha),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurface,
-            )
+    }
+}
+
+/** Un dato del estado de Kren (respaldo, avisos, bancos) que abre su ajuste. */
+@Composable
+private fun RowScope.TarjetaEstado(@StringRes etiqueta: Int, valor: String, color: Color, onClick: () -> Unit) {
+    val interaccion = remember { MutableInteractionSource() }
+    TarjetaFinanzas(
+        Modifier
+            .weight(1f)
+            .fillMaxHeight()
+            .toqueTactil(interaccion)
+            .clip(MaterialTheme.shapes.large)
+            .clickable(interactionSource = interaccion, indication = null, role = Role.Button, onClick = onClick),
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(color),
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(etiqueta), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text(valor, style = MaterialTheme.typography.titleMedium, color = color)
         }
     }
 }
 
 /**
- * Gafete de la cuenta nube: correo y fecha de alta en Firebase. El UID vive en "Acerca de"
- * (solo hace falta para soporte); cerrar sesión vive en la lista de ajustes de abajo.
+ * Bloque de ajustes: título corto y una tarjeta. Con [filas], las filas llevan su propio aire
+ * y divisor; sin él, el contenido (textos y botones) va con margen y separación.
  */
 @Composable
-private fun GafeteCuenta(cuenta: CuentaPerfil) {
-    TarjetaFinanzas(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            DatoGafete(stringResource(R.string.perfil_gafete_correo), cuenta.correo.orEmpty())
-            cuenta.creadaEnMs?.let { ms ->
-                DatoGafete(stringResource(R.string.perfil_gafete_desde), formatoFechaLarga(ms))
-            }
+internal fun Grupo(@StringRes titulo: Int?, filas: Boolean = false, contenido: @Composable ColumnScope.() -> Unit) {
+    Column {
+        if (titulo != null) TituloGrupo(titulo)
+        TarjetaFinanzas(Modifier.fillMaxWidth()) {
+            Column(
+                modifier = if (filas) Modifier.padding(horizontal = 16.dp) else Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(if (filas) 0.dp else 12.dp),
+                content = contenido,
+            )
         }
     }
 }
 
 @Composable
-private fun DatoGafete(etiqueta: String, valor: String) {
-    Column(Modifier.semantics(mergeDescendants = true) { }) {
-        Text(
-            text = etiqueta,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            text = valor,
-            style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"),
-        )
-    }
+internal fun TituloGrupo(@StringRes titulo: Int) {
+    Text(
+        stringResource(titulo),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier
+            .padding(start = 4.dp, bottom = 8.dp)
+            .semantics { heading() },
+    )
 }
 
 private val FORMATO_FECHA_LARGA = DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", Locale.forLanguageTag("es-MX"))
@@ -560,19 +629,14 @@ internal fun FilaAjuste(
                     onClickLabel = etiquetaAccion,
                     onClick = onClick,
                 )
-                .padding(vertical = 14.dp),
+                .padding(vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                painter = painterResource(icono),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(24.dp),
-            )
-            Spacer(Modifier.width(16.dp))
+            IconoEnCirculo(icono = icono, tamano = 36.dp)
+            Spacer(Modifier.width(14.dp))
             Text(
                 text = titulo,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.weight(1f),
             )
             if (estado != null) {
@@ -595,8 +659,8 @@ internal fun FilaAjuste(
 }
 
 /**
- * Subpantalla de un ajuste: barra con "Volver", progreso/aviso del respaldo y el contenido en
- * una tarjeta.
+ * Subpantalla de un ajuste: "Volver", título grande, progreso/aviso del respaldo y el contenido,
+ * que arma sus propios bloques con [Grupo].
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -619,13 +683,7 @@ private fun Subpantalla(
                         )
                     }
                 },
-                title = {
-                    Text(
-                        text = titulo,
-                        style = MaterialTheme.typography.headlineSmall,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                },
+                title = {},
             )
         },
     ) { margenes ->
@@ -644,11 +702,15 @@ private fun Subpantalla(
                     .padding(
                         start = 20.dp,
                         end = 20.dp,
-                        top = 12.dp,
                         bottom = margenes.calculateBottomPadding() + margenInferiorExtra + 28.dp,
                     ),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(24.dp),
             ) {
+                Text(
+                    text = titulo,
+                    style = MaterialTheme.typography.headlineLarge,
+                    modifier = Modifier.semantics { heading() },
+                )
                 // Envuelto en TarjetaFinanzas (surfaceContainerLowest) para contraste WCAG AA en errores.
                 if (estado.tarea != null || estado.aviso != null) {
                     TarjetaFinanzas(Modifier.fillMaxWidth()) {
@@ -657,15 +719,26 @@ private fun Subpantalla(
                         }
                     }
                 }
-                TarjetaFinanzas(Modifier.fillMaxWidth()) {
-                    Column(
-                        Modifier.padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        content = contenido,
-                    )
-                }
+                contenido()
             }
         }
+    }
+}
+
+/** Días desde el último respaldo: el anillo se llena hacia el mes y pasa a aviso después. */
+@Composable
+internal fun AnilloRespaldo(dias: Int?, modifier: Modifier = Modifier) {
+    val color = if (dias != null && dias <= DIAS_RESPALDO_RECIENTE) TemaFinanzas.colores.ingreso else TemaFinanzas.colores.aviso
+    // Decorativo: la fecha escrita al lado dice lo mismo.
+    Box(modifier.size(64.dp).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
+        CircularProgressIndicator(
+            progress = { ((dias ?: DIAS_RESPALDO_RECIENTE).toFloat() / DIAS_RESPALDO_RECIENTE).coerceIn(0f, 1f) },
+            modifier = Modifier.fillMaxSize(),
+            color = color,
+            trackColor = MaterialTheme.colorScheme.surfaceVariant,
+            strokeWidth = 5.dp,
+        )
+        Icon(painterResource(R.drawable.ic_respaldo), contentDescription = null, tint = color)
     }
 }
 

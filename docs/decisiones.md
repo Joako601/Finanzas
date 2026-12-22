@@ -38,6 +38,8 @@ que la reemplaza; no se borra la anterior.
 | [D-028](#d-028-desbloqueo-con-biometricprompt-y-modo-discreto-en-toda-la-app) | Desbloqueo con BiometricPrompt y modo discreto en toda la app | 2026-12-02 | Vigente |
 | [D-029](#d-029-escanear-tickets-recibos-y-estados-de-cuenta-en-el-teléfono) | Escanear tickets, recibos y estados de cuenta en el teléfono | 2026-12-08 | Vigente |
 | [D-030](#d-030-movimiento-propio-el-dinero-se-mueve-como-el-logo) | Movimiento propio: el dinero se mueve como el logo | 2026-12-14 | Vigente |
+| [D-031](#d-031-gráficas-propias-en-análisis-y-color-por-categoría) | Gráficas propias en Análisis y color por categoría | 2026-12-14 | Vigente |
+| [D-032](#d-032-eliminar-un-gasto-o-ingreso-es-rasgar-su-ticket) | Eliminar un gasto o ingreso es rasgar su ticket | 2026-12-15 | Vigente |
 
 Al final están las [dependencias y su razón](#dependencias-y-su-razón).
 
@@ -1057,3 +1059,95 @@ librería de movimiento de Material 3 Expressive (otra vez el ritmo de todas las
 | lottie-compose 6.7.1 (`:app` y `:feature:nube`) | Animaciones vectoriales geométricas 100% locales desde `res/raw/` (éxito, error, carga y estados vacíos) respetando movimiento reducido, sin pedir permiso `INTERNET` ni arrastrar librerías de red (verificado en `privadaRelease`) | Animaciones dibujadas a mano en `Canvas` para cada estado: más código de mantenimiento para secuencias con Trim Paths y curvas cubic-bezier |
 | play-services-mlkit-document-scanner 16.0.0, play-services-mlkit-text-recognition 19.0.2 y play-services-mlkit-barcode-scanning 18.3.1 (`:app`) | Escanear tickets, recibos, estados de cuenta y el QR de las facturas, todo en el teléfono (D-029). Los modelos los baja Play Services, así que el APK casi no crece | CameraX con recorte propio: mucha más interfaz y pide permiso de cámara. Mandar la foto a un modelo en la nube: cuesta por lectura y el ticket sale del teléfono |
 | material-icons | **No se usa**: el único ícono se copió como vector XML | — |
+
+## D-031 Gráficas propias en Análisis y color por categoría
+
+**Fecha:** 2026-12-14
+
+**Contexto:** las cuatro tarjetas de Análisis dibujaban lo de cualquier app: una curva suave
+para el saldo, una barra partida para el flujo, barras horizontales para categorías y solo
+texto para el patrimonio. La curva inventaba subidas graduales que no ocurren (el saldo cambia
+de golpe el día de la nómina) y las barras negras y grises no decían qué categoría era cuál.
+
+**Decisión:** se aprobaron en un laboratorio interactivo cuatro dibujos nuevos. Las tarjetas,
+su orden, sus textos y sus toques no cambian; solo el dibujo.
+
+1. **Horizonte** (saldo): lo que ya pasó es una masa de tinta, escalón por día; lo que viene
+   son rayas, una por día. El cero siempre está y bajo cero todo es rojo. Los pagos e ingresos
+   grandes llevan nombre y monto; un círculo hueco marca el día más bajo.
+2. **Reloj** (flujo): los días del periodo dan la vuelta. Lo que entra apunta hacia adentro
+   (verde) y lo que sale hacia afuera (tinta), con largo en raíz cuadrada para que un café se
+   vea junto a la renta. Se gira el dedo sobre el aro; solo el aro atrapa el gesto. En reposo,
+   el centro cuenta los días sin gastar desde el primer registro.
+3. **Cien puntos** (categorías): cada punto es el 1% del dinero que tenías. Los llenos llevan
+   el color de su categoría; los huecos siguen siendo tuyos.
+4. **Escalera** (patrimonio): hasta seis cierres de mes y hoy. Verde si subiste, rojo si bajaste.
+
+**Excepción a "cero color decorativo":** en la tarjeta de categorías el color es un dato. Es
+fijo por categoría (por su ícono), no por su lugar en la lista, y el círculo del ícono lleva el
+mismo color. La paleta (`ColoresCategoria.kt`) evita el rojo de gasto, el verde de ingreso y el
+naranja de aviso. No se usa en ninguna otra pantalla.
+
+**Detalles que importan al tocar este código:**
+
+- `CalculadorAnalisis` da `flujoDiario` (la semana en *Hoy*, el mes completo en *Mes*),
+  `primerRegistro` y `patrimonioMensual`.
+- El patrimonio de cada cierre es el de hoy deshecho hacia atrás. Un saldo inicial (contra
+  capital) no se deshace: lo tenías antes de darlo de alta, así que dar de alta una cuenta no
+  sube un escalón.
+- En el Horizonte los próximos 30 días ocupan al menos el 45% del ancho y cada raya es más
+  angosta que su hueco: con 90 días de historia, las rayas juntas se veían como un bloque blanco
+  en modo oscuro.
+- La escala de la escalera nunca baja de $500 ni del 4% del patrimonio: un cambio mínimo se ve
+  como un escalón bajo, no como un salto.
+
+**Alternativas descartadas:** un diagrama tipo Sankey para categorías (difícil de leer en un
+teléfono) y dos barras para el patrimonio (no decían si vas avanzando).
+
+## D-032 Eliminar un gasto o ingreso es rasgar su ticket
+
+**Fecha:** 2026-12-15
+
+**Contexto:** confirmar que se borra un gasto o un ingreso usaba el diálogo estándar: cuatro
+renglones y dos botones del mismo peso. Servía igual para borrar una foto que para borrar la renta.
+
+**Decisión:** de seis propuestas en un prototipo se eligió *El ticket* (`TicketEliminar`). El
+movimiento aparece impreso como recibo (categoría, nota, fecha, cuenta y total con su signo). Se
+jala el talón hacia abajo y la línea perforada se rompe, con una vibración por tramo. Si se suelta
+antes, el talón regresa. Un toque en el talón (o TalkBack) también lo rasga. "Conservar", tocar
+fuera o Atrás cancelan. El papel es blanco también en modo oscuro.
+
+**Alcance:** solo cambia la pregunta. Lo de antes (fila → hoja de edición → Eliminar) y lo de
+después (el dinero regresa al saldo desde la fila y sale "Deshacer") no cambian. Saldos
+iniciales, transferencias y pagos a tarjeta siguen con `DialogoConfirmarEliminar`, igual que
+topes, metas y pagos fijos.
+
+## D-033 El tutorial es un cuaderno en tinta
+
+**Fecha:** 2026-12-17
+
+**Contexto:** la bienvenida del Día 1 eran cuatro pasos con barra de progreso de Material,
+título, párrafo y botones. Se veía genérica y no explicaba las pestañas.
+
+**Decisión:** de tres direcciones probadas en un laboratorio (recibo que se arma, horizonte vivo
+y cuaderno), se eligió el **cuaderno en tinta**. Son 11 hojas que se pasan hacia arriba: una
+pregunta ("¿Cuánto puedo gastar hoy?"), las cuatro hojas que ya configuraban (mismos botones y
+mismas hojas de captura), una hoja por pestaña con su dibujo en miniatura y el cierre con la
+respuesta. En las hojas de configurar, lo guardado queda escrito en renglones y abajo va el
+Disponible real con doble raya de total. Las pestañas se ven como separadores del cuaderno.
+
+- **Letra a mano:** Caveat (licencia OFL, aviso en `assets/licencias/caveat-OFL.txt`), solo
+  para nombres y notas. Los montos van con la letra de Kren y `tnum`, en columna.
+- **Color por categoría:** la miniatura de Análisis enseña los Cien puntos reales y por eso
+  lleva sus colores; amplía la excepción de D-031 solo a esa miniatura.
+- **Textos:** cada hoja promete algo con un número. En las miniaturas los números son de
+  ejemplo ($1,840 = $8,840 − 499 − 620 − 4,800 − 1,081); en el cierre, el Disponible es el real
+  y "al día" se cuenta hasta el próximo ingreso esperado. Si no hay Disponible positivo, el
+  cierre no inventa una cifra.
+
+**Alcance:** la regla de cuándo se muestra (`bienvenidaVista` + historial vacío), "Saltar"
+siempre a la vista y Atrás una hoja hacia atrás no cambian.
+
+**Alternativas descartadas:** un recibo que se arma (el Disponible como total de un ticket) y
+la línea del Horizonte como hilo del recorrido; se vieron lado a lado en el laboratorio y se
+eligió el cuaderno.

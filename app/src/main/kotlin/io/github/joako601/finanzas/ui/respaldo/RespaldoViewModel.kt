@@ -278,7 +278,7 @@ class RespaldoViewModel(
                 RespaldoViewModel(
                     operaciones = OperacionesRespaldo(
                         crear = contenedor.respaldo::crear,
-                        restaurar = contenedor.respaldo::restaurar,
+                        restaurar = contenedor::restaurarRespaldo,
                         pareceRespaldo = Respaldo::pareceRespaldo,
                         csv = {
                             withContext(Dispatchers.Default) {

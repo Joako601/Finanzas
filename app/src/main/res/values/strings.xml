@@ -66,6 +66,11 @@
     <string name="archivar_tarjeta_ayuda">Deja de aparecer en Inicio, al registrar y en tus avisos. Sus compras y pagos se conservan en tu historial.</string>
     <string name="eliminar_movimiento_pregunta">¿Eliminar este movimiento?</string>
     <string name="movimiento_eliminado">Movimiento eliminado</string>
+    <string name="rasga_para_eliminar">Rasga para eliminar</string>
+    <string name="eliminar_este_gasto">Eliminar este gasto</string>
+    <string name="eliminar_este_ingreso">Eliminar este ingreso</string>
+    <string name="conservar">Conservar</string>
+    <string name="total">Total</string>
     <string name="pago_omitido">Pago omitido esta vez</string>
     <string name="deshacer">Deshacer</string>
     <string name="repetir_hoy">Repetir hoy</string>
@@ -423,16 +428,41 @@
     <string name="analisis_otras_categorias">Otras categorías (%1$d)</string>
     <string name="analisis_porcentaje">%1$d%%</string>
     <string name="analisis_ver_tope">Ver tope en Metas</string>
+    <string name="analisis_reloj_cd">Entradas y salidas de cada día del periodo, en círculo. Gira el dedo sobre el aro para ver un día.</string>
+    <plurals name="analisis_dias_sin_gastar">
+        <item quantity="one">día sin gastar</item>
+        <item quantity="other">días sin gastar</item>
+    </plurals>
+    <string name="analisis_sin_movimientos">Sin movimientos</string>
+    <string name="analisis_aun_no_llega">Aún no llega</string>
+    <string name="analisis_puntos_cd" formatted="false">Cien puntos: cada uno es el 1% del dinero que tenías en el periodo. La lista de abajo tiene los montos.</string>
+    <string name="analisis_punto_vale">Cada punto equivale a %1$s.</string>
+    <plurals name="analisis_puntos_libres">
+        <item quantity="one">Te queda 1.</item>
+        <item quantity="other">Te quedan %1$d.</item>
+    </plurals>
+    <plurals name="analisis_puntos_de_cien">
+        <item quantity="one">%2$s: 1 punto de 100</item>
+        <item quantity="other">%2$s: %1$d puntos de 100</item>
+    </plurals>
+    <string name="analisis_te_quedan">Te quedan %1$s</string>
+    <string name="analisis_escalera_cd">Patrimonio al cierre de los últimos meses. Pasa el dedo por los escalones para ver cada mes.</string>
+    <string name="analisis_primer_mes">Tu primer mes. El siguiente escalón aparece en %1$s.</string>
+    <string name="analisis_al_cierre">Al cierre de %1$s</string>
+    <string name="analisis_igual_que">Igual que en %1$s</string>
+    <string name="analisis_vas_arriba">Vas %1$s arriba de %2$s</string>
+    <string name="analisis_vas_abajo">Vas %1$s abajo de %2$s</string>
+    <string name="analisis_mes_igual">%1$s: quedaste igual</string>
+    <string name="analisis_mes_subiste">%1$s: subiste %2$s</string>
+    <string name="analisis_mes_bajaste">%1$s: bajaste %2$s</string>
 
     <!-- Perfil (pestaña 4) -->
-    <string name="perfil_ajustes">Ajustes</string>
     <string name="perfil_tu_cuenta">Tu cuenta</string>
     <string name="perfil_sin_sesion_titulo">Inicia sesión</string>
     <string name="perfil_sin_sesion_texto">Consulta el catálogo en la nube</string>
     <string name="perfil_exportar">Exportar movimientos</string>
     <string name="perfil_recordatorios">Recordatorios</string>
     <string name="perfil_cerrar_sesion">Cerrar sesión</string>
-    <string name="perfil_gafete_correo">Correo</string>
     <string name="perfil_gafete_uid">UID</string>
     <string name="copiar_uid">Copiar UID</string>
     <string name="perfil_gafete_desde">Cuenta creada</string>
@@ -441,6 +471,23 @@
     <string name="perfil_avisos_activos">Activos</string>
     <string name="perfil_avisos_inactivos">Desactivados</string>
     <string name="perfil_abrir_ajustes_avisos">Abrir ajustes de notificaciones</string>
+    <string name="perfil_estado_kren">Estado de Kren</string>
+    <string name="perfil_estado_respaldo">Respaldo</string>
+    <string name="perfil_estado_avisos">Avisos</string>
+    <string name="perfil_estado_bancos">Bancos</string>
+    <string name="perfil_grupo_dinero">Tu dinero</string>
+    <string name="perfil_grupo_kren">Tu Kren</string>
+    <string name="perfil_grupo_seguridad">Seguridad y datos</string>
+    <string name="privacidad_grupo_abrir">Al abrir Kren</string>
+    <string name="privacidad_grupo_registro">Registro automático</string>
+    <string name="privacidad_grupo_borrar">Empezar de cero</string>
+    <string name="privacidad_nivel_cuenta">%1$d de 3 protecciones activas</string>
+    <string-array name="privacidad_niveles">
+        <item>Sin protección</item>
+        <item>Protección básica</item>
+        <item>Protección buena</item>
+        <item>Protección máxima</item>
+    </string-array>
 
     <!-- Hoja de captura rápida -->
     <string name="ver_todas_categorias">Ver todas (%1$d)</string>
@@ -633,28 +680,92 @@
     <string name="ver_todos_recurrentes">Ver todos (%1$d)</string>
     <string name="ver_menos">Ver menos</string>
 
-    <!-- Kren 1.0: bienvenida del Día 1 -->
-    <string name="bienvenida_paso_de">Paso %1$d de %2$d</string>
+    <!-- Bienvenida del Día 1: un cuaderno de 11 hojas (D-033) -->
+    <string name="bienvenida_hoja_de">Hoja %1$d de %2$d</string>
+    <string name="bienvenida_anterior">Hoja anterior</string>
+    <string name="bienvenida_saltar">Saltar</string>
+    <string name="bienvenida_empezar">Empezar</string>
+    <string name="bienvenida_siguiente">Siguiente</string>
+    <string name="bienvenida_ir_inicio">Ir a Inicio</string>
+    <string name="bienvenida_portada_titulo">Sabe hoy cuánto puedes gastar</string>
+    <string name="bienvenida_portada_texto">Contesta esta pregunta en dos minutos: Kren junta tu efectivo, tu quincena, tus pagos fijos y tu tarjeta en %1$s.</string>
+    <string name="bienvenida_portada_fuerte">un solo número</string>
+    <string name="bienvenida_portada_pregunta">¿Cuánto puedo gastar hoy?</string>
+    <string name="bienvenida_portada_respuesta">Respuesta: ______________</string>
     <string name="bienvenida_paso1_titulo">Tu dinero de hoy</string>
-    <string name="bienvenida_paso1_texto">Anota cuánto tienes en efectivo y, si quieres, tu cuenta de débito principal.</string>
-    <string name="bienvenida_paso2_titulo">Pagos e ingresos fijos</string>
-    <string name="bienvenida_paso2_texto">Tu quincena suma y tus pagos fijos se apartan: así ves desde hoy lo que de verdad puedes gastar.</string>
-    <string name="bienvenida_sugerencias">Agrega en un toque</string>
+    <string name="bienvenida_paso1_texto">Anota tu efectivo y tu cuenta de débito. Con eso Kren ya sabe %1$s.</string>
+    <string name="bienvenida_paso1_fuerte">de dónde partes</string>
+    <string name="bienvenida_paso2_titulo">Lo que ya está comprometido</string>
+    <string name="bienvenida_paso2_texto">Renta, luz e internet se apartan solos y tu quincena se suma el día que llega. Así no gastas dos veces %1$s.</string>
+    <string name="bienvenida_paso2_fuerte">el mismo peso</string>
     <string name="bienvenida_agregar_fijo">Agregar otro pago o ingreso</string>
     <string name="sugerencia_quincena">Quincena</string>
     <string name="sugerencia_renta">Renta</string>
     <string name="sugerencia_cfe">CFE</string>
     <string name="sugerencia_internet">Internet</string>
     <string name="bienvenida_paso3_titulo">¿Usas tarjeta de crédito?</string>
-    <string name="bienvenida_paso3_texto">Con su corte y su fecha límite, Kren calcula cuánto apartar para pagarla.</string>
-    <string name="bienvenida_paso4_titulo">Kren hace las cuentas</string>
-    <string name="bienvenida_paso4_texto">¿Saliste con amigos y nadie sabe cuánto le toca a cada quien? Al registrar, usa estos botones junto al monto: escribe la cuenta, como 1200 ÷ 4, y Kren te da el resultado sin sacar la calculadora.</string>
+    <string name="bienvenida_paso3_texto">Con su corte y su fecha límite, Kren aparta lo que debes pagar %1$s para que no te cobren intereses.</string>
+    <string name="bienvenida_paso3_fuerte">antes de que venza</string>
+    <string name="bienvenida_paso4_titulo">Divide la cuenta sin calculadora</string>
+    <string name="bienvenida_paso4_texto">¿Cena con amigos? Escribe 1200 ÷ 4 en el monto y Kren anota %1$s. También suma, resta y multiplica.</string>
+    <string name="bienvenida_paso4_fuerte">tus $300.00</string>
+    <string name="bienvenida_paso4_cena">Cena del viernes</string>
+    <string name="bienvenida_paso4_toca">me toca</string>
     <string name="bienvenida_saldo_efectivo">Capturar mi efectivo</string>
     <string name="bienvenida_agregar_debito">Agregar cuenta de débito</string>
-    <string name="bienvenida_siguiente">Siguiente</string>
-    <string name="bienvenida_listo">Listo</string>
-    <string name="bienvenida_saltar">Saltar</string>
-    <string name="bienvenida_anterior">Paso anterior</string>
+    <string name="bienvenida_puedo_gastar">Puedo gastar</string>
+    <string name="bienvenida_mas_renglones">y %1$d más arriba</string>
+    <string name="bienvenida_listo_encabezado">%1$s · listo</string>
+    <string name="bienvenida_pestana">Pestaña %1$s</string>
+    <string name="bienvenida_inicio_titulo">Inicio: tu número del día</string>
+    <string name="bienvenida_inicio_texto">Arriba siempre ves cuánto te queda hasta tu quincena, y la línea te enseña %1$s. Cada gasto que anotas lo mueve al momento.</string>
+    <string name="bienvenida_inicio_fuerte">qué día baja</string>
+    <string name="bienvenida_analisis_titulo">Análisis: en qué se va cada $100</string>
+    <string name="bienvenida_analisis_texto">De cada $100 que gastaste este mes, %1$s. Pasa el dedo sobre los puntos y ves de qué categoría son.</string>
+    <string name="bienvenida_analisis_fuerte">$34 fueron comida</string>
+    <string name="bienvenida_metas_titulo">Metas: aparta sin dejar de vivir</string>
+    <string name="bienvenida_metas_texto">Ponle tope a la comida y junta para el viaje. Kren te dice si vas %1$s, no solo si ya te pasaste.</string>
+    <string name="bienvenida_metas_fuerte">a buen ritmo</string>
+    <string name="bienvenida_mercado_titulo">Mercado: que no te agarre el día inhábil</string>
+    <string name="bienvenida_mercado_texto">Si tu pago cae en un día que no abren los bancos, Kren %1$s. Y ves el dólar y los CETES del día.</string>
+    <string name="bienvenida_mercado_fuerte">te avisa antes</string>
+    <string name="bienvenida_perfil_titulo">Perfil: tus datos son tuyos</string>
+    <string name="bienvenida_perfil_texto">Respaldo, exportar tus movimientos y %1$s para tapar los montos cuando alguien mira tu pantalla.</string>
+    <string name="bienvenida_perfil_fuerte">modo discreto</string>
+    <string name="bienvenida_cierre_titulo">Listo: hoy puedes gastar %1$s</string>
+    <string name="bienvenida_cierre_titulo_sin_numero">Listo para empezar</string>
+    <string name="bienvenida_cierre_texto">Eso es %1$s hasta tu ingreso del %2$s. Anota tu primer gasto y mira cómo se mueve.</string>
+    <string name="bienvenida_cierre_fuerte">%1$s al día</string>
+    <string name="bienvenida_cierre_texto_sin_numero">Anota tu primer gasto y mira cómo se mueve.</string>
+    <!-- Miniaturas del recorrido: datos de ejemplo -->
+    <string name="bienvenida_ej_disponible">Disponible hasta el 31 dic</string>
+    <string name="bienvenida_ej_al_dia">$131 al día · el día más justo es el 30</string>
+    <string name="bienvenida_ej_quincena">+$9,500 el 31</string>
+    <string name="bienvenida_ej_hoy">Hoy</string>
+    <string name="bienvenida_ej_fin">31 dic</string>
+    <string name="bienvenida_ej_linea_cd">Línea de tu saldo de hoy al 31: baja hasta $1,840 el 30 y sube con la quincena el 31</string>
+    <string name="bienvenida_ej_viaje">Viaje a Oaxaca</string>
+    <string name="bienvenida_ej_viaje_monto">$3,600.00 de $12,000.00</string>
+    <string name="bienvenida_ej_viaje_nota">Apartas $1,200.00 por quincena · llegas en marzo</string>
+    <string name="bienvenida_ej_tope">Tope de comida</string>
+    <string name="bienvenida_ej_tope_monto">$2,100.00 de $3,000.00</string>
+    <string name="bienvenida_ej_tope_nota">Vas más rápido que el mes: te quedan $900.00 para 14 días</string>
+    <string-array name="bienvenida_ej_dias">
+        <item>mar</item>
+        <item>mié</item>
+        <item>jue</item>
+        <item>vie</item>
+        <item>sáb</item>
+    </string-array>
+    <string name="bienvenida_ej_inhabil">El 1 de enero no abren los bancos. Si algo vence ese día, Kren te lo recuerda el 31.</string>
+    <string name="bienvenida_ej_dolar">Dólar</string>
+    <string name="bienvenida_ej_cetes">CETES 28 días</string>
+    <string name="bienvenida_ej_nombre">Mariana Ruiz</string>
+    <string name="bienvenida_ej_alta">Cuenta creada el 17 dic 2026</string>
+    <string name="bienvenida_ej_respaldo">Respaldo</string>
+    <string name="bienvenida_ej_respaldo_al_dia">Al día · hace 2 min</string>
+    <string name="bienvenida_ej_discreto">Modo discreto</string>
+    <string name="bienvenida_ej_saldo">Saldo</string>
 
     <!-- Kren 1.0: Perfil → Privacidad y seguridad -->
     <string name="perfil_privacidad">Privacidad y seguridad</string>

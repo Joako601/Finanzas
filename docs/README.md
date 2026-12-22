@@ -6,7 +6,7 @@ Por dónde empezar según lo que buscas:
 |---|---|
 | Saber qué es Kren y compilarlo | [README del proyecto](../README.md) |
 | Entender cómo está armado | [Arquitectura](arquitectura.md): contexto, módulos, flujos, base de datos |
-| Saber por qué algo es como es | [Decisiones](decisiones.md): registro tipo ADR, de D-001 a D-030 |
+| Saber por qué algo es como es | [Decisiones](decisiones.md): registro tipo ADR, de D-001 a D-033 |
 | Saber qué datos salen del teléfono | [Privacidad y modelo de amenazas](privacidad.md) |
 | Entender una palabra (corte, MSI, disponible real) | [Glosario](glosario.md) |
 | Escribir código que pase la revisión | [Reglas de código](reglas-de-codigo.md) y [CONTRIBUTING](../CONTRIBUTING.md) |

@@ -18,7 +18,7 @@ Cada clase responde a **una sola razón para cambiar**. En Kren eso significa:
 | Servicio del dominio | Las reglas de **un agregado** (libro, tarjetas, metas, pagos fijos) | `ServicioMetas` |
 | Repositorio / DAO | Leer y escribir **sus propias tablas** | `RepositorioRecurrentesRoom` |
 | Preferencias | Guardar y leer **sus** claves | `PreferenciasPrivacidad` |
-| `Contenedor` | Crear las piezas y las operaciones que cruzan toda la app | `Contenedor.borrarDatosLocales()` |
+| `Contenedor` | Crear las piezas y las operaciones que cruzan toda la app | `Contenedor.borrarDatosLocales()`, `restaurarRespaldo()` |
 | Composable de pantalla | Acomodar secciones y conectar el `ViewModel`; los diálogos y hojas van en su propio composable | `DialogosDeInicio` |
 
 **Señales de que una clase ya hace demasiado** (cualquiera basta para partirla):
@@ -159,18 +159,15 @@ ejemplo: agregar `<string name="prueba">x</string>` sin usarlo y correr `./gradl
 
 Cosas que rompen estas reglas y todavía no se arreglan, en orden de riesgo:
 
-1. **Admin del catálogo y asistente** (`PantallaAdminCatalogo`, `HojaProducto`, `HojaAsistente`)
-   llaman al servidor desde `rememberCoroutineScope`; al girar se pierde el resultado.
-   Deben pasar a `MercadoViewModel`.
-2. **Regla de fondos en los `ViewModel`** (`MovimientosViewModel`, `TarjetasViewModel`): valida
+1. **Regla de fondos en los `ViewModel`** (`MovimientosViewModel`, `TarjetasViewModel`): valida
    con saldos en memoria y fuera de transacción (marcada `shortcut:`). Debe ser un servicio del
    dominio, como ya hace `ServicioRecurrentes`.
-3. **`LoginViewModel` retiene la `Activity`** durante el inicio de sesión con GitHub.
-4. **Ciclos entre paquetes de `ui/`**: `recurrentes`, `tarjetas`, `metas` y `perfil` importan
+2. **`LoginViewModel` retiene la `Activity`** durante el inicio de sesión con GitHub.
+3. **Ciclos entre paquetes de `ui/`**: `recurrentes`, `tarjetas`, `metas` y `perfil` importan
    ayudantes de `ui/movimientos` (`textoEditable`, `textoError`, `ConfirmarArchivar`,
    `CampoTerminacion`, `SelectorBanco`). Van en `ui/componentes`.
-5. **`RaizViewModel`** junta sesión, foto, uso propio de Mercado y alertas. Es chico, pero si
+4. **`RaizViewModel`** junta sesión, foto, uso propio de Mercado y alertas. Es chico, pero si
    crece se separa el uso propio.
-6. **Validar y volver a leer con `!!`** en 9 sitios: la validación debería devolver el valor ya
+5. **Validar y volver a leer con `!!`** en 9 sitios: la validación debería devolver el valor ya
    leído.
-7. **Dobles de prueba copiados**: `RepositorioLibro` falso en cuatro archivos de prueba de `:app`.
+6. **Dobles de prueba copiados**: `RepositorioLibro` falso en cuatro archivos de prueba de `:app`.

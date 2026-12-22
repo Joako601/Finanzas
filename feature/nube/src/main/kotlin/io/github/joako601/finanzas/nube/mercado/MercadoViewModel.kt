@@ -6,7 +6,6 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.joako601.finanzas.nube.ContenedorNube
-import io.github.joako601.finanzas.nube.asistente.RepositorioAsistente
 import io.github.joako601.finanzas.nube.catalogo.RepositorioAdminCatalogo
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,8 +24,7 @@ import kotlinx.coroutines.launch
  */
 internal class MercadoViewModel(
     private val repositorio: RepositorioMercado,
-    val admin: RepositorioAdminCatalogo,
-    val asistente: RepositorioAsistente,
+    private val admin: RepositorioAdminCatalogo,
 ) : ViewModel() {
 
     private val _jalando = MutableStateFlow(false)
@@ -58,8 +56,7 @@ internal class MercadoViewModel(
         fun factory(repositorio: RepositorioMercado): ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY]!!
-                val contenedor = ContenedorNube.obtener(app)
-                MercadoViewModel(repositorio, contenedor.repositorioAdminCatalogo, contenedor.repositorioAsistente)
+                MercadoViewModel(repositorio, ContenedorNube.obtener(app).repositorioAdminCatalogo)
             }
         }
     }

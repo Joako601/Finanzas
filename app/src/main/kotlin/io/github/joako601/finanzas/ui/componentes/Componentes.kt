@@ -17,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
@@ -63,16 +64,21 @@ fun Dinero.enPantalla(): String = if (LocalMontosOcultos.current) MONTO_OCULTO e
 
 /** Ícono dentro de un círculo de color suave, como encabezado de una fila. */
 @Composable
-fun IconoEnCirculo(@DrawableRes icono: Int, tamano: Dp = 40.dp) {
+fun IconoEnCirculo(
+    @DrawableRes icono: Int,
+    tamano: Dp = 40.dp,
+    fondo: Color = TemaFinanzas.colores.fondoIcono,
+    tinte: Color = TemaFinanzas.colores.icono,
+) {
     Box(
         modifier = Modifier
             .size(tamano)
             .clip(CircleShape)
-            .background(TemaFinanzas.colores.fondoIcono),
+            .background(fondo),
         contentAlignment = Alignment.Center,
     ) {
         // Decorativo: el nombre de la categoría ya está escrito al lado.
-        Icon(painterResource(icono), contentDescription = null, tint = TemaFinanzas.colores.icono, modifier = Modifier.size(tamano * 0.55f))
+        Icon(painterResource(icono), contentDescription = null, tint = tinte, modifier = Modifier.size(tamano * 0.55f))
     }
 }
 

@@ -77,6 +77,11 @@ class PreferenciasLectura(context: Context) : CuentasPorBanco {
         preferencias.edit { putLong(CUENTA + paquete, id.valor) }
     }
 
+    /** Tras restaurar un respaldo: los ids son de los datos anteriores. Las apps elegidas se conservan. */
+    fun olvidarCuentas() {
+        preferencias.edit { preferencias.all.keys.filter { it.startsWith(CUENTA) }.forEach(::remove) }
+    }
+
     /** Si ya se mostró la invitación de Inicio a leer los avisos; desde Perfil se activa igual. */
     var invitacionDescartada: Boolean
         get() = preferencias.getBoolean(INVITACION_DESCARTADA, false)

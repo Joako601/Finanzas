@@ -291,7 +291,7 @@ fun PantallaMovimientos(
         estado = estado,
         estadoTarjetas = estadoTarjetas,
         estadoRecurrentes = estadoRecurrentes,
-        conBienvenida = pasoBienvenida in 1..PASOS_BIENVENIDA,
+        conBienvenida = pasoBienvenida in 1..HOJAS_BIENVENIDA,
         porEliminar = porEliminar,
         onPorEliminar = { porEliminar = it },
     )

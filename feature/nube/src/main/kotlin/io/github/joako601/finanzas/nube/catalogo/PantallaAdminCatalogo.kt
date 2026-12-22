@@ -39,10 +39,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -57,39 +57,39 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.joako601.finanzas.nube.R
 import io.github.joako601.finanzas.nube.componentes.CargandoKren
 import io.github.joako601.finanzas.nube.componentes.toqueTactil
 import io.github.joako601.finanzas.nube.mercado.TextoSecundario
 import io.github.joako601.finanzas.nube.mercado.coincideBusqueda
 import io.github.joako601.finanzas.nube.mercado.tnum
-import kotlinx.coroutines.launch
-
-/** Hoja abierta: modo, producto de partida (para editar) y borrador inicial. */
-private data class HojaAbierta(val modo: ModoHoja, val producto: ProductoFinanciero?, val inicial: BorradorProducto)
 
 /**
  * Administración del catálogo (solo ADMIN). Arriba van los productos **por revisar** (sin
  * verificar: no entran al comparador) con un botón para verificarlos en un toque; abajo los
  * verificados. Cada fila abre la edición al tocarla y tiene un menú con Duplicar, cambiar
- * verificado y Eliminar. Tras cada cambio se llama a [onCambio] para recargar el Catálogo.
+ * verificado y Eliminar.
  */
 @Composable
 internal fun PantallaAdminCatalogo(
     productos: List<ProductoFinanciero>,
-    repositorio: RepositorioAdminCatalogo,
+    viewModel: AdminCatalogoViewModel,
     margenInferior: Dp,
-    onCambio: suspend () -> Unit,
     onCerrar: () -> Unit,
 ) {
     BackHandler(onBack = onCerrar)
     val recursos = LocalResources.current
-    val alcance = rememberCoroutineScope()
+    val estado by viewModel.estado.collectAsStateWithLifecycle()
     val avisos = remember { SnackbarHostState() }
     var busqueda by rememberSaveable { mutableStateOf("") }
-    var hoja by remember { mutableStateOf<HojaAbierta?>(null) }
-    var porEliminar by remember { mutableStateOf<ProductoFinanciero?>(null) }
-    var ocupado by remember { mutableStateOf<Long?>(null) }
+
+    LaunchedEffect(estado.aviso) {
+        estado.aviso?.let {
+            avisos.showSnackbar(recursos.getString(it.texto))
+            viewModel.avisoVisto(it)
+        }
+    }
 
     val visibles = remember(productos, busqueda) {
         productos.filter { coincideBusqueda(it.nombre, busqueda) || coincideBusqueda(it.entidad, busqueda) }
@@ -99,16 +99,6 @@ internal fun PantallaAdminCatalogo(
     val categorias = remember(productos) { productos.map { it.categoria }.distinct().sorted() }
     val periodicidades = remember(productos) { productos.map { it.periodicidad }.distinct().sorted() }
 
-    // Ejecuta un cambio, recarga el catálogo y avisa. Devuelve el texto de error o null.
-    suspend fun aplicar(exito: Int, accion: suspend () -> ResultadoAdmin): Int? {
-        val error = mensajeDeError(accion())
-        if (error == null) {
-            onCambio()
-            alcance.launch { avisos.showSnackbar(recursos.getString(exito)) }
-        }
-        return error
-    }
-
     fun abrir(modo: ModoHoja, producto: ProductoFinanciero?) {
         val inicial = when (modo) {
             ModoHoja.NUEVO -> BorradorProducto()
@@ -117,21 +107,7 @@ internal fun PantallaAdminCatalogo(
                 it.copy(nombre = recursos.getString(R.string.admin_copia_de, it.nombre), verificado = false)
             }
         }
-        hoja = HojaAbierta(modo, producto, inicial)
-    }
-
-    fun cambiarVerificado(producto: ProductoFinanciero, verificado: Boolean) {
-        alcance.launch {
-            ocupado = producto.id
-            try {
-                val error = aplicar(if (verificado) R.string.admin_verificado_ok else R.string.admin_sin_verificar_ok) {
-                    repositorio.cambiarVerificado(producto, verificado)
-                }
-                if (error != null) avisos.showSnackbar(recursos.getString(error))
-            } finally {
-                ocupado = null
-            }
-        }
+        viewModel.abrirHoja(modo, producto?.id, inicial)
     }
 
     Box(Modifier.fillMaxSize()) {
@@ -202,11 +178,11 @@ internal fun PantallaAdminCatalogo(
                 items(porRevisar, key = { "r${it.id}" }) { p ->
                     FilaAdmin(
                         producto = p,
-                        ocupado = ocupado == p.id,
+                        ocupado = p.id in estado.ocupados,
                         onEditar = { abrir(ModoHoja.EDITAR, p) },
                         onDuplicar = { abrir(ModoHoja.DUPLICAR, p) },
-                        onVerificado = { cambiarVerificado(p, it) },
-                        onEliminar = { porEliminar = p },
+                        onVerificado = { viewModel.cambiarVerificado(p, it) },
+                        onEliminar = { viewModel.pedirEliminar(p) },
                     )
                 }
             }
@@ -217,11 +193,11 @@ internal fun PantallaAdminCatalogo(
                 items(verificados, key = { "v${it.id}" }) { p ->
                     FilaAdmin(
                         producto = p,
-                        ocupado = ocupado == p.id,
+                        ocupado = p.id in estado.ocupados,
                         onEditar = { abrir(ModoHoja.EDITAR, p) },
                         onDuplicar = { abrir(ModoHoja.DUPLICAR, p) },
-                        onVerificado = { cambiarVerificado(p, it) },
-                        onEliminar = { porEliminar = p },
+                        onVerificado = { viewModel.cambiarVerificado(p, it) },
+                        onEliminar = { viewModel.pedirEliminar(p) },
                     )
                 }
             }
@@ -237,71 +213,50 @@ internal fun PantallaAdminCatalogo(
         )
     }
 
-    hoja?.let { abierta ->
+    estado.hoja?.let { hoja ->
         HojaProducto(
-            modo = abierta.modo,
-            inicial = abierta.inicial,
+            hoja = hoja,
             categorias = categorias,
             periodicidades = periodicidades,
-            onGuardar = { borrador ->
-                when (abierta.modo) {
-                    ModoHoja.EDITAR -> aplicar(R.string.admin_guardado_ok) { repositorio.actualizar(abierta.producto!!.id, borrador) }
-                    ModoHoja.NUEVO, ModoHoja.DUPLICAR -> aplicar(R.string.admin_creado_ok) { repositorio.crear(borrador) }
-                }
-            },
-            onCerrar = { hoja = null },
+            onCambiar = viewModel::editarBorrador,
+            onGuardar = viewModel::guardar,
+            onCerrar = viewModel::cerrarHoja,
         )
     }
 
-    porEliminar?.let { producto ->
+    estado.porEliminar?.let { producto ->
         DialogoEliminarProducto(
             producto = producto,
-            onEliminar = { aplicar(R.string.admin_eliminado_ok) { repositorio.eliminar(producto.id) } },
-            onCerrar = { error ->
-                porEliminar = null
-                if (error != null) alcance.launch { avisos.showSnackbar(recursos.getString(error)) }
-            },
+            eliminando = estado.eliminando,
+            onEliminar = viewModel::eliminar,
+            onCerrar = viewModel::cancelarEliminar,
         )
     }
 }
 
-/**
- * Confirma el borrado lógico. Mientras borra no se puede cerrar; al terminar llama a
- * [onCerrar] con el texto de error, o `null` si salió bien.
- */
+/** Confirma el borrado lógico. Mientras borra no se puede cerrar. */
 @Composable
 private fun DialogoEliminarProducto(
     producto: ProductoFinanciero,
-    onEliminar: suspend () -> Int?,
-    onCerrar: (error: Int?) -> Unit,
+    eliminando: Boolean,
+    onEliminar: () -> Unit,
+    onCerrar: () -> Unit,
 ) {
-    val alcance = rememberCoroutineScope()
-    var eliminando by remember { mutableStateOf(false) }
     AlertDialog(
         modifier = Modifier.llegaDelDedo(),
-        onDismissRequest = { if (!eliminando) onCerrar(null) },
+        onDismissRequest = onCerrar,
         title = { Text(stringResource(R.string.admin_eliminar_titulo, producto.nombre)) },
         text = { Text(stringResource(R.string.admin_eliminar_texto)) },
         confirmButton = {
             TextButton(
                 enabled = !eliminando,
-                onClick = {
-                    alcance.launch {
-                        eliminando = true
-                        val error = try {
-                            onEliminar()
-                        } finally {
-                            eliminando = false
-                        }
-                        onCerrar(error)
-                    }
-                },
+                onClick = onEliminar,
             ) {
                 Text(stringResource(R.string.admin_eliminar), color = MaterialTheme.colorScheme.error)
             }
         },
         dismissButton = {
-            TextButton(enabled = !eliminando, onClick = { onCerrar(null) }) {
+            TextButton(enabled = !eliminando, onClick = onCerrar) {
                 Text(stringResource(R.string.admin_cancelar))
             }
         },
@@ -392,14 +347,4 @@ private fun FilaAdmin(
             }
         }
     }
-}
-
-private fun mensajeDeError(resultado: ResultadoAdmin): Int? = when (resultado) {
-    ResultadoAdmin.Exito -> null
-    ResultadoAdmin.Invalido -> R.string.admin_error_invalido
-    ResultadoAdmin.SinPermiso -> R.string.admin_error_sin_permiso
-    ResultadoAdmin.NoExiste -> R.string.admin_error_no_existe
-    ResultadoAdmin.SinConexion -> R.string.admin_error_sin_conexion
-    ResultadoAdmin.SesionExpirada -> R.string.admin_error_sesion
-    ResultadoAdmin.ErrorServidor -> R.string.admin_error_servidor
 }

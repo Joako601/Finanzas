@@ -34,7 +34,7 @@ private val CarbonIos = Color(0xFF1C1C1E)
 private val GrisElevadoOscuro = Color(0xFF2C2C2E)
 private val GrisPlata = Color(0xFF8E8E93)
 
-private val EsquemaClaro = lightColorScheme(
+internal val EsquemaClaro = lightColorScheme(
     primary = Tinta,
     onPrimary = Color.White,
     primaryContainer = Tinta,
@@ -64,7 +64,7 @@ private val EsquemaClaro = lightColorScheme(
     onErrorContainer = Color(0xFF7A140E),
 )
 
-private val EsquemaOscuro = darkColorScheme(
+internal val EsquemaOscuro = darkColorScheme(
     primary = Color.White,
     onPrimary = Color.Black,
     primaryContainer = Color.White,

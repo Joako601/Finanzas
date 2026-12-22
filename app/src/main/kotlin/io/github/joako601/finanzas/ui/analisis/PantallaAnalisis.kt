@@ -1,5 +1,14 @@
 package io.github.joako601.finanzas.ui.analisis
 
+import io.github.joako601.finanzas.core.domain.analisis.CierrePatrimonio
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.pluralStringResource
+import io.github.joako601.finanzas.core.domain.dinero.sumar
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.plus
 import io.github.joako601.finanzas.ui.componentes.disponibleCompartido
 import io.github.joako601.finanzas.ui.componentes.tarjetaCompartida
 import io.github.joako601.finanzas.ui.componentes.TextoDiscreto
@@ -13,7 +22,6 @@ import io.github.joako601.finanzas.core.domain.analisis.PuntoLiquidez
 import io.github.joako601.finanzas.ui.componentes.enPantalla
 import io.github.joako601.finanzas.ui.componentes.BotonModoDiscreto
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -25,16 +33,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -88,7 +92,6 @@ import io.github.joako601.finanzas.nube.componentes.SelectorSegmentadoSeda
 import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas
 import io.github.joako601.finanzas.ui.componentes.TextoMontoAnimado
 import io.github.joako601.finanzas.ui.componentes.iconoDeCategoria
-import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadas
 import io.github.joako601.finanzas.nube.componentes.toqueTactil
 import io.github.joako601.finanzas.ui.disponible.AccionesLineaDeTiempo
 import io.github.joako601.finanzas.ui.disponible.HojaLineaDeTiempo
@@ -292,8 +295,8 @@ fun ContenidoAnalisis(
 
                     TarjetaFlujoPeriodo(
                         periodo = periodoSeleccionado,
-                        mes = corte.desde,
-                        flujo = corte.flujo,
+                        corte = corte,
+                        hoy = linea.hoy,
                     )
 
                     TarjetaGastosPorCategoria(
@@ -303,7 +306,7 @@ fun ContenidoAnalisis(
                         onVerCategoria = { categoriaAbierta = it },
                     )
 
-                    TarjetaPatrimonio(corte.patrimonio)
+                    TarjetaPatrimonio(corte.patrimonio, corte.patrimonioMensual)
                 }
             }
         }
@@ -419,19 +422,26 @@ private fun SelectorMes(mes: LocalDate, puedeAvanzar: Boolean, onMover: (Int) ->
     }
 }
 
-/** Lo que tienes menos lo que debes en tarjetas, hoy. */
+/** Lo que tienes menos lo que debes en tarjetas, hoy, y la escalera de los últimos cierres. */
 @Composable
-private fun TarjetaPatrimonio(patrimonio: Patrimonio) {
+private fun TarjetaPatrimonio(patrimonio: Patrimonio, cierres: List<CierrePatrimonio>) {
+    var seleccion by remember(cierres) { mutableStateOf<Int?>(null) }
+    val indice = seleccion ?: cierres.lastIndex
+    val neto = cierres.getOrNull(indice)?.neto ?: patrimonio.neto
     TarjetaFinanzas(modifier = Modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.padding(20.dp).semantics(mergeDescendants = true) {},
+            modifier = Modifier.padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Text(stringResource(R.string.analisis_patrimonio_titulo), style = MaterialTheme.typography.titleMedium)
-            TextoDiscreto(
-                text = if (patrimonio.neto.esNegativo) "−" + patrimonio.neto.absoluto().enPantalla() else patrimonio.neto.enPantalla(),
-                style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
-            )
+            Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(R.string.analisis_patrimonio_titulo), style = MaterialTheme.typography.titleMedium)
+                TextoDiscreto(
+                    text = if (neto.esNegativo) "−" + neto.absoluto().enPantalla() else neto.enPantalla(),
+                    style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
+                )
+                if (cierres.isNotEmpty()) CambioDePatrimonio(cierres, indice)
+            }
+            EscaleraPatrimonio(cierres, seleccion, { seleccion = it }, Modifier.padding(vertical = 10.dp))
             TextoDiscreto(
                 text = stringResource(
                     R.string.analisis_patrimonio_detalle,
@@ -717,16 +727,17 @@ private fun formatearConSigno(dinero: Dinero): String = when {
 }
 
 /**
- * Tarjeta 2: Flujo del Periodo (Entradas vs. Salidas) con barra 1D 100% monocromática
- * *Tinta & Papel* (contraste > 8:1 apto para deuteranopía y protanopía).
+ * Tarjeta 2: Flujo del periodo. El reloj dice cuándo se mueve tu dinero; los totales de
+ * abajo, cuánto.
  */
 @Composable
 private fun TarjetaFlujoPeriodo(
     periodo: PeriodoAnalisis,
-    mes: LocalDate,
-    flujo: FlujoPeriodo,
+    corte: CortePeriodoAnalisis,
+    hoy: LocalDate,
 ) {
-    val sinAnimaciones = rememberAnimacionesDesactivadas()
+    val flujo = corte.flujo
+    val mes = corte.desde
     val titulo = when (periodo) {
         PeriodoAnalisis.HOY -> stringResource(R.string.analisis_flujo_titulo_hoy)
         PeriodoAnalisis.MES -> stringResource(R.string.analisis_flujo_titulo_mes, mes.formatoMesEnFrase())
@@ -738,16 +749,6 @@ private fun TarjetaFlujoPeriodo(
     } else {
         stringResource(R.string.analisis_flujo_sin_salidas)
     }
-
-    val proporcionSalidasAnimada by animateFloatAsState(
-        targetValue = flujo.proporcionSalidas,
-        animationSpec = if (sinAnimaciones) {
-            tween(0)
-        } else {
-            spring(dampingRatio = 0.90f, stiffness = 420f)
-        },
-        label = "proporcionSalidas",
-    )
 
     TarjetaFinanzas(modifier = Modifier.fillMaxWidth()) {
         Column(
@@ -767,10 +768,11 @@ private fun TarjetaFlujoPeriodo(
                 )
             }
 
-            BarraFlujoMonocromatica(
-                tieneSalidas = flujo.salidas.esPositivo,
-                tieneEntradas = flujo.entradas.esPositivo,
-                proporcionSalidas = proporcionSalidasAnimada,
+            RelojFlujo(
+                dias = corte.flujoDiario,
+                hoy = hoy,
+                primerRegistro = corte.primerRegistro,
+                periodo = periodo,
             )
 
             FlowRow(
@@ -873,69 +875,6 @@ private fun ResumenNetoFlujo(flujo: FlujoPeriodo) {
 }
 
 @Composable
-private fun BarraFlujoMonocromatica(
-    tieneSalidas: Boolean,
-    tieneEntradas: Boolean,
-    proporcionSalidas: Float,
-) {
-    val colorSalidas = MaterialTheme.colorScheme.onSurface
-    val colorEntradas = MaterialTheme.colorScheme.secondaryContainer
-    // Borde con contraste gráfico WCAG 1.4.11 >= 3.0:1 sobre tarjeta clara y oscura.
-    val colorBordeEntradas = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f)
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        when {
-            !tieneSalidas && !tieneEntradas -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(colorEntradas, CircleShape),
-                )
-            }
-            tieneSalidas && !tieneEntradas -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(colorSalidas, CircleShape),
-                )
-            }
-            !tieneSalidas && tieneEntradas -> {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(colorEntradas, CircleShape)
-                        .border(BorderStroke(1.dp, colorBordeEntradas), CircleShape),
-                )
-            }
-            else -> {
-                val pesoSalidas = proporcionSalidas.coerceIn(0.08f, 0.92f)
-                val pesoEntradas = (1f - pesoSalidas).coerceAtLeast(0.08f)
-
-                Box(
-                    modifier = Modifier
-                        .weight(pesoSalidas)
-                        .fillMaxHeight()
-                        .background(colorSalidas, CircleShape),
-                )
-                Spacer(Modifier.width(3.dp))
-                Box(
-                    modifier = Modifier
-                        .weight(pesoEntradas)
-                        .fillMaxHeight()
-                        .background(colorEntradas, CircleShape)
-                        .border(BorderStroke(1.dp, colorBordeEntradas), CircleShape),
-                )
-            }
-        }
-    }
-}
-
-@Composable
 private fun BloqueMontoFlujo(
     etiqueta: String,
     montoTexto: String,
@@ -987,8 +926,8 @@ private fun BloqueMontoFlujo(
 }
 
 /**
- * Tarjeta 3: Ranking de Gastos por Categoría en Barras Horizontales 1D (Top 5 + fila 6 "Otras").
- * Muestra montos limpios sin signo `−` en `onSurface` `tnum` para evitar fatiga visual.
+ * Tarjeta 3: Gastos por categoría (Top 5 + fila 6 "Otras"). Cien puntos, uno por cada 1% del
+ * dinero que tenías, y la lista con los montos. Montos sin signo `−` en `onSurface` `tnum`.
  */
 @Composable
 private fun TarjetaGastosPorCategoria(
@@ -997,10 +936,11 @@ private fun TarjetaGastosPorCategoria(
     todas: List<GastoCategoria>,
     onVerCategoria: (GastoCategoria) -> Unit,
 ) {
-    val sinAnimaciones = rememberAnimacionesDesactivadas()
     // "Otras categorías" se despliega en su lugar en vez de llevar a otra pantalla.
     var expandida by rememberSaveable { mutableStateOf(false) }
     val visibles = if (expandida) todas else categorias
+    // Categoría bajo el dedo (en los puntos o en su fila); PUNTOS_LIBRES = lo que te queda.
+    var seleccion by remember(visibles) { mutableStateOf<Int?>(null) }
 
     TarjetaFinanzas(modifier = Modifier.fillMaxWidth()) {
         Column(
@@ -1031,12 +971,14 @@ private fun TarjetaGastosPorCategoria(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
+                CienPuntos(visibles, seleccion, { seleccion = it })
+                LeyendaPuntos(visibles, seleccion, dineroQueTenias)
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     visibles.forEachIndexed { indice, item ->
                         FilaGastoCategoria(
                             item = item,
-                            esPrincipal = indice == 0,
-                            sinAnimaciones = sinAnimaciones,
+                            apagada = seleccion != null && seleccion != indice,
+                            onPresionar = { presionada -> seleccion = if (presionada) indice else null },
                             onTocar = if (item.esAgrupacionOtras) {
                                 { expandida = true }
                             } else {
@@ -1053,11 +995,17 @@ private fun TarjetaGastosPorCategoria(
 @Composable
 private fun FilaGastoCategoria(
     item: GastoCategoria,
-    esPrincipal: Boolean,
-    sinAnimaciones: Boolean,
+    apagada: Boolean,
+    onPresionar: (Boolean) -> Unit,
     onTocar: (() -> Unit)? = null,
 ) {
     val interaccion = remember { MutableInteractionSource() }
+    // Presionar una fila enciende sus puntos, igual que tocarlos.
+    val presionada by interaccion.collectIsPressedAsState()
+    val onPresionarActual by rememberUpdatedState(onPresionar)
+    LaunchedEffect(presionada) { onPresionarActual(presionada) }
+    val alfa by animateFloatAsState(if (apagada) 0.3f else 1f, tween(180), label = "filaApagada")
+    val color = colorDeFila(item)
     val etiquetaTocar = stringResource(if (item.esAgrupacionOtras) R.string.analisis_ver_todas else R.string.analisis_ver_movimientos)
     val nombreVisible = if (item.esAgrupacionOtras) {
         stringResource(R.string.analisis_otras_categorias, item.cantidadAgrupadas)
@@ -1070,25 +1018,10 @@ private fun FilaGastoCategoria(
         iconoDeCategoria(item.nombre, item.icono)
     }
 
-    val proporcionAnimada by animateFloatAsState(
-        targetValue = item.proporcionDelTotal.coerceIn(0.03f, 1f),
-        animationSpec = if (sinAnimaciones) {
-            tween(0)
-        } else {
-            spring(dampingRatio = 0.90f, stiffness = 420f)
-        },
-        label = "barraCategoria",
-    )
-
-    val colorBarra = when {
-        item.esAgrupacionOtras -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
-        esPrincipal -> MaterialTheme.colorScheme.onSurface
-        else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f)
-    }
-
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .graphicsLayer { this.alpha = alfa }
             .then(
                 if (onTocar != null) {
                     // Abre sus movimientos del periodo; "Otras" se despliega.
@@ -1110,7 +1043,7 @@ private fun FilaGastoCategoria(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        IconoEnCirculo(icono = iconoRes, tamano = 36.dp)
+        IconoEnCirculo(icono = iconoRes, tamano = 36.dp, fondo = color.fondo, tinte = color.icono)
 
         Column(
             modifier = Modifier.weight(1f),
@@ -1147,21 +1080,64 @@ private fun FilaGastoCategoria(
                     color = MaterialTheme.colorScheme.onSurface,
                 )
             }
-
-            // Barra horizontal 1D de 6 dp sobre pista secondaryContainer
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(6.dp)
-                    .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(fraction = proporcionAnimada)
-                        .fillMaxHeight()
-                        .background(colorBarra, CircleShape),
-                )
-            }
         }
     }
+}
+
+/** Debajo de los puntos: cuánto vale cada uno, o qué es lo que está bajo el dedo. */
+@Composable
+private fun LeyendaPuntos(categorias: List<GastoCategoria>, seleccion: Int?, dineroQueTenias: Dinero) {
+    val puntos = puntosPorCategoria(categorias)
+    val libres = 100 - puntos.sum()
+    val elegida = seleccion?.let { categorias.getOrNull(it) }
+    val texto = when {
+        elegida != null -> pluralStringResource(
+            R.plurals.analisis_puntos_de_cien,
+            puntos[seleccion],
+            puntos[seleccion],
+            if (elegida.esAgrupacionOtras) stringResource(R.string.analisis_otras_categorias, elegida.cantidadAgrupadas) else elegida.nombre,
+        )
+        seleccion == PUNTOS_LIBRES -> stringResource(
+            R.string.analisis_te_quedan,
+            (dineroQueTenias - categorias.map { it.monto }.sumar()).enPantalla(),
+        )
+        else -> stringResource(R.string.analisis_punto_vale, Dinero(dineroQueTenias.centavos / 100).enPantalla()) +
+            if (libres > 0) " " + pluralStringResource(R.plurals.analisis_puntos_libres, libres, libres) else ""
+    }
+    TextoDiscreto(
+        text = texto,
+        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+/** "Vas $1,200 arriba de noviembre": el cambio contra el cierre anterior. */
+@Composable
+private fun CambioDePatrimonio(cierres: List<CierrePatrimonio>, indice: Int) {
+    val cierre = cierres[indice]
+    val esHoy = indice == cierres.lastIndex
+    val mes = cierre.fecha.formatoMesEnFrase()
+    val anterior = cierres.getOrNull(indice - 1)
+    val cambio = anterior?.let { cierre.neto - it.neto }
+    val monto = cambio?.absoluto()?.enPantalla().orEmpty()
+    val previo = anterior?.fecha?.formatoMesEnFrase().orEmpty()
+    val texto = when {
+        cambio == null && esHoy -> stringResource(R.string.analisis_primer_mes, cierre.fecha.plus(1, DateTimeUnit.MONTH).formatoMesEnFrase())
+        cambio == null -> stringResource(R.string.analisis_al_cierre, mes)
+        esHoy && cambio.esPositivo -> stringResource(R.string.analisis_vas_arriba, monto, previo)
+        esHoy && cambio.esNegativo -> stringResource(R.string.analisis_vas_abajo, monto, previo)
+        esHoy -> stringResource(R.string.analisis_igual_que, previo)
+        cambio.esPositivo -> stringResource(R.string.analisis_mes_subiste, cierre.fecha.formatoMes(), monto)
+        cambio.esNegativo -> stringResource(R.string.analisis_mes_bajaste, cierre.fecha.formatoMes(), monto)
+        else -> stringResource(R.string.analisis_mes_igual, cierre.fecha.formatoMes())
+    }
+    TextoDiscreto(
+        text = texto,
+        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+        color = when {
+            cambio == null || cambio.esCero -> MaterialTheme.colorScheme.onSurfaceVariant
+            cambio.esPositivo -> TemaFinanzas.colores.ingreso
+            else -> TemaFinanzas.colores.gasto
+        },
+    )
 }

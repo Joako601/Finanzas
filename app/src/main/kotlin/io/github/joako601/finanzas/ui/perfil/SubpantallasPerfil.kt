@@ -19,7 +19,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.ui.res.painterResource
 import io.github.joako601.finanzas.core.domain.voz.PalabrasSugeridas
 import android.content.Intent
-import android.util.Log
 import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -51,13 +50,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import io.github.joako601.finanzas.ETIQUETA_LOG
 import io.github.joako601.finanzas.FinanzasApp
 import io.github.joako601.finanzas.core.domain.aviso.LectorAvisos
 import io.github.joako601.finanzas.MainActivity
@@ -65,7 +62,22 @@ import io.github.joako601.finanzas.R
 import io.github.joako601.finanzas.recordatorios.dispararProgramadorAvisos
 import io.github.joako601.finanzas.recordatorios.abrirAjustesDeAvisos
 import io.github.joako601.finanzas.ui.tarjetas.recordarAvisos
-import io.github.joako601.finanzas.nube.componentes.SelectorSegmentadoSeda
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.stringArrayResource
+import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas
+import io.github.joako601.finanzas.ui.tema.EsquemaClaro
+import io.github.joako601.finanzas.ui.tema.EsquemaOscuro
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.material3.FilterChip
 import io.github.joako601.finanzas.ui.componentes.iconosPorNombre
@@ -84,6 +96,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
+import androidx.compose.runtime.LaunchedEffect
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
 import io.github.joako601.finanzas.core.domain.libro.Cuenta
 import io.github.joako601.finanzas.core.domain.libro.TipoCuenta
@@ -91,17 +104,18 @@ import io.github.joako601.finanzas.nube.componentes.BotonPrincipal
 import io.github.joako601.finanzas.ui.componentes.enPantalla
 import io.github.joako601.finanzas.ui.movimientos.CuentasViewModel
 import io.github.joako601.finanzas.ui.tema.TemaFinanzas
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import io.github.joako601.finanzas.ui.componentes.ErrorAlGuardar
 import io.github.joako601.finanzas.ui.componentes.Insignia
 
 /** Privacidad y seguridad: modo discreto, pantalla segura, bloqueo y borrar los datos locales. */
 @Composable
-internal fun ContenidoPrivacidad(onLecturaBancos: () -> Unit = {}) {
+internal fun ContenidoPrivacidad(
+    onLecturaBancos: () -> Unit = {},
+    viewModel: PrivacidadViewModel = viewModel(factory = PrivacidadViewModel.Fabrica),
+) {
     val contexto = LocalContext.current
     val actividad = LocalActivity.current
-    val alcance = rememberCoroutineScope()
     val privacidad = remember { PreferenciasPrivacidad(contexto) }
     // El PIN del teléfono puede ponerse o quitarse en Ajustes: se vuelve a leer al regresar.
     var seguro by remember { mutableStateOf(dispositivoSeguro(contexto)) }
@@ -121,18 +135,33 @@ internal fun ContenidoPrivacidad(onLecturaBancos: () -> Unit = {}) {
         aplicarSegura()
         onPauseOrDispose {}
     }
-    var borrando by remember { mutableStateOf(false) }
-    var errorAlBorrar by remember { mutableStateOf(false) }
+    val borrado by viewModel.borrado.collectAsStateWithLifecycle()
+    val borrando = borrado == Borrado.BORRANDO
+    LaunchedEffect(borrado) {
+        // Arranca de cero como recién instalada: tarea nueva, sin ViewModels ni estado
+        // guardado (recreate() conservaría filtros, pestaña y montos ocultos).
+        if (borrado == Borrado.FALLO) confirmarBorrado = false
+        if (borrado == Borrado.TERMINADO) {
+            actividad?.startActivity(
+                Intent(actividad, MainActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
+            )
+        }
+    }
 
+    NivelProteccion(listOf(iniciarOculto, recientes || (bloqueo && seguro), bloqueo && seguro).count { it })
+    Grupo(R.string.privacidad_grupo_abrir, filas = true) {
     FilaInterruptor(R.string.privacidad_discreto, R.string.privacidad_discreto_texto, iniciarOculto) {
         iniciarOculto = it
         privacidad.iniciarOculto = it
     }
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     FilaInterruptor(R.string.privacidad_recientes, R.string.privacidad_recientes_texto, recientes) {
         recientes = it
         privacidad.ocultarEnRecientes = it
         aplicarSegura()
     }
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     FilaInterruptor(
         titulo = R.string.privacidad_bloqueo,
         texto = if (seguro) R.string.privacidad_bloqueo_texto else R.string.privacidad_bloqueo_sin_pin,
@@ -146,64 +175,47 @@ internal fun ContenidoPrivacidad(onLecturaBancos: () -> Unit = {}) {
         // Con bloqueo, la miniatura de recientes tampoco debe mostrar nada.
         aplicarSegura()
     }
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    FilaAjuste(
-        icono = R.drawable.ic_banco,
-        titulo = stringResource(R.string.lectura_bancos_titulo),
-        estado = stringResource(if (accesoLectura) R.string.lectura_bancos_insignia_activa else R.string.lectura_bancos_insignia_inactiva),
-        colorEstado = if (accesoLectura) TemaFinanzas.colores.ingreso else MaterialTheme.colorScheme.onSurfaceVariant,
-        onClick = onLecturaBancos,
-    )
+    }
+    Grupo(R.string.privacidad_grupo_registro, filas = true) {
+        FilaAjuste(
+            icono = R.drawable.ic_banco,
+            titulo = stringResource(R.string.lectura_bancos_titulo),
+            estado = stringResource(if (accesoLectura) R.string.lectura_bancos_insignia_activa else R.string.lectura_bancos_insignia_inactiva),
+            colorEstado = if (accesoLectura) TemaFinanzas.colores.ingreso else MaterialTheme.colorScheme.onSurfaceVariant,
+            onClick = onLecturaBancos,
+            conDivisor = false,
+        )
+    }
+    Grupo(R.string.privacidad_grupo_borrar) {
     Text(
         stringResource(R.string.privacidad_borrar_texto),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    if (errorAlBorrar) Text(stringResource(R.string.privacidad_borrar_error), color = MaterialTheme.colorScheme.error)
+    if (borrado == Borrado.FALLO) Text(stringResource(R.string.privacidad_borrar_error), color = MaterialTheme.colorScheme.error)
     TextButton(
         onClick = { confirmarBorrado = true },
         enabled = !borrando,
         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
     ) { Text(stringResource(R.string.privacidad_borrar)) }
+    }
 
-    if (confirmarBorrado) {
+    // Mientras borra el diálogo no se cierra: salir de aquí dejaría la app abierta con datos viejos.
+    if (confirmarBorrado || borrando) {
         AlertDialog(
             modifier = Modifier.llegaDelDedo(),
-            onDismissRequest = { confirmarBorrado = false },
+            onDismissRequest = { if (!borrando) confirmarBorrado = false },
             title = { Text(stringResource(R.string.privacidad_borrar_pregunta)) },
             text = { Text(stringResource(R.string.privacidad_borrar_ayuda)) },
             confirmButton = {
                 TextButton(
-                    onClick = {
-                        confirmarBorrado = false
-                        borrando = true
-                        errorAlBorrar = false
-                        alcance.launch {
-                            try {
-                                (contexto.applicationContext as FinanzasApp).contenedor.borrarDatosLocales()
-                                // Arranca de cero como recién instalada: tarea nueva, sin ViewModels ni
-                                // estado guardado (recreate() conservaría filtros, pestaña y montos ocultos).
-                                actividad?.let { a ->
-                                    a.startActivity(
-                                        Intent(a, MainActivity::class.java)
-                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
-                                    )
-                                }
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (e: Exception) {
-                                Log.w(ETIQUETA_LOG, "No se borraron los datos locales", e)
-                                errorAlBorrar = true
-                            } finally {
-                                borrando = false
-                            }
-                        }
-                    },
+                    enabled = !borrando,
+                    onClick = viewModel::borrar,
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 ) { Text(stringResource(R.string.privacidad_borrar_confirmar)) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmarBorrado = false }) { Text(stringResource(R.string.cancelar)) }
+                TextButton(enabled = !borrando, onClick = { confirmarBorrado = false }) { Text(stringResource(R.string.cancelar)) }
             },
         )
     }
@@ -230,7 +242,7 @@ internal fun ContenidoCuentas(viewModel: CuentasViewModel = viewModel(factory = 
     )
     ErrorAlGuardar(error)
 
-    Encabezado(R.string.cuentas_activas)
+    Grupo(R.string.cuentas_activas, filas = true) {
     (estado.cuentasDeDinero.map { it.cuenta } + estado.tarjetas).forEach { cuenta ->
         FilaCuenta(
             cuenta = cuenta,
@@ -242,6 +254,7 @@ internal fun ContenidoCuentas(viewModel: CuentasViewModel = viewModel(factory = 
             onAccion = { porArchivar = cuenta },
         )
     }
+    }
     if (estado.cuentasDeDinero.size == 1) {
         Text(
             stringResource(R.string.cuentas_ultima_activa),
@@ -251,16 +264,17 @@ internal fun ContenidoCuentas(viewModel: CuentasViewModel = viewModel(factory = 
     }
 
     if (estado.archivadas.isNotEmpty()) {
-        Encabezado(R.string.cuentas_archivadas)
-        estado.archivadas.forEach { (cuenta) ->
-            FilaCuenta(
-                cuenta = cuenta,
-                monto = montoDe(cuenta),
-                seleccionada = null,
-                onElegir = {},
-                accion = R.string.cuentas_reactivar,
-                onAccion = { viewModel.cambiarArchivada(cuenta, archivada = false) },
-            )
+        Grupo(R.string.cuentas_archivadas, filas = true) {
+            estado.archivadas.forEach { (cuenta) ->
+                FilaCuenta(
+                    cuenta = cuenta,
+                    monto = montoDe(cuenta),
+                    seleccionada = null,
+                    onElegir = {},
+                    accion = R.string.cuentas_reactivar,
+                    onAccion = { viewModel.cambiarArchivada(cuenta, archivada = false) },
+                )
+            }
         }
     }
 
@@ -312,7 +326,7 @@ internal fun ContenidoCategorias(viewModel: CategoriasViewModel = viewModel(fact
         Triple(R.string.categorias_gastos, TipoCuenta.GASTO, estado.deGasto),
         Triple(R.string.categorias_ingresos, TipoCuenta.INGRESO, estado.deIngreso),
     ).forEach { (titulo, tipo, lista) ->
-        Encabezado(titulo)
+        Grupo(titulo, filas = true) {
         lista.forEach { categoria ->
             FilaCategoria(
                 categoria = categoria,
@@ -324,17 +338,19 @@ internal fun ContenidoCategorias(viewModel: CategoriasViewModel = viewModel(fact
         TextButton(onClick = { viewModel.abrirNueva(tipo) }, modifier = Modifier.heightIn(min = 48.dp)) {
             Text(stringResource(if (tipo == TipoCuenta.GASTO) R.string.categorias_nueva_gasto else R.string.categorias_nueva_ingreso))
         }
+        }
     }
 
     if (estado.archivadas.isNotEmpty()) {
-        Encabezado(R.string.categorias_archivadas)
-        estado.archivadas.forEach { categoria ->
-            FilaCategoria(
-                categoria = categoria,
-                onEditar = null,
-                accion = R.string.cuentas_reactivar,
-                onAccion = { viewModel.cambiarArchivada(categoria, archivada = false) },
-            )
+        Grupo(R.string.categorias_archivadas, filas = true) {
+            estado.archivadas.forEach { categoria ->
+                FilaCategoria(
+                    categoria = categoria,
+                    onEditar = null,
+                    accion = R.string.cuentas_reactivar,
+                    onAccion = { viewModel.cambiarArchivada(categoria, archivada = false) },
+                )
+            }
         }
     }
 
@@ -498,21 +514,17 @@ internal fun ContenidoApariencia() {
     val contexto = LocalContext.current
     val preferencias = remember { PreferenciasApp(contexto) }
     val tema by PreferenciasApp.tema.collectAsStateWithLifecycle()
-    Encabezado(R.string.apariencia_tema)
-    SelectorSegmentadoSeda(
-        opciones = ModoTema.entries,
-        seleccionada = tema,
-        etiqueta = { modo ->
-            stringResource(
-                when (modo) {
-                    ModoTema.SISTEMA -> R.string.apariencia_sistema
-                    ModoTema.CLARO -> R.string.apariencia_claro
-                    ModoTema.OSCURO -> R.string.apariencia_oscuro
-                },
-            )
-        },
-        onSeleccionar = { preferencias.tema = it },
-    )
+    Column {
+        TituloGrupo(R.string.apariencia_tema)
+        Row(
+            Modifier
+                .height(IntrinsicSize.Min)
+                .selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            ModoTema.entries.forEach { modo -> OpcionTema(modo, elegido = modo == tema) { preferencias.tema = modo } }
+        }
+    }
     Text(
         stringResource(R.string.apariencia_ayuda),
         style = MaterialTheme.typography.bodySmall,
@@ -529,6 +541,7 @@ internal fun ContenidoAvisos() {
     var horaDia by remember { mutableIntStateOf(preferencias.horaDia) }
     var horaNoche by remember { mutableIntStateOf(preferencias.horaNoche) }
 
+    Grupo(titulo = null) {
     Text(
         stringResource(if (avisos.activos) R.string.avisos_estado_activos else R.string.avisos_estado_inactivos),
         style = MaterialTheme.typography.bodyMedium,
@@ -543,21 +556,22 @@ internal fun ContenidoAvisos() {
             onClick = avisos.activar,
         )
     }
-
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    Encabezado(R.string.avisos_hora_dia)
-    Text(stringResource(R.string.avisos_hora_dia_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    SelectorHora(HORAS_DIA, horaDia) {
-        horaDia = it
-        preferencias.horaDia = it
-        dispararProgramadorAvisos(contexto)
     }
-    Encabezado(R.string.avisos_hora_noche)
-    Text(stringResource(R.string.avisos_hora_noche_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    SelectorHora(HORAS_NOCHE, horaNoche) {
-        horaNoche = it
-        preferencias.horaNoche = it
-        dispararProgramadorAvisos(contexto)
+    Grupo(R.string.avisos_hora_dia) {
+        Text(stringResource(R.string.avisos_hora_dia_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        SelectorHora(HORAS_DIA, horaDia) {
+            horaDia = it
+            preferencias.horaDia = it
+            dispararProgramadorAvisos(contexto)
+        }
+    }
+    Grupo(R.string.avisos_hora_noche) {
+        Text(stringResource(R.string.avisos_hora_noche_ayuda), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        SelectorHora(HORAS_NOCHE, horaNoche) {
+            horaNoche = it
+            preferencias.horaNoche = it
+            dispararProgramadorAvisos(contexto)
+        }
     }
 
 }
@@ -578,6 +592,7 @@ internal fun ContenidoLecturaBancos() {
     }
     val apps by lectura.apps.collectAsStateWithLifecycle()
 
+    Grupo(titulo = null) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         IconoEnCirculo(R.drawable.ic_banco, tamano = 48.dp)
         Spacer(Modifier.width(16.dp))
@@ -600,15 +615,13 @@ internal fun ContenidoLecturaBancos() {
     } else {
         BotonPrincipal(texto = stringResource(R.string.lectura_bancos_dar_acceso), onClick = { contexto.startActivity(lectura.intentAcceso()) })
     }
-
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    Encabezado(R.string.lectura_bancos_que_guarda)
-    PuntoLectura(R.drawable.ic_candado, R.string.lectura_bancos_punto_datos)
-    PuntoLectura(R.drawable.ic_ojo_tachado, R.string.lectura_bancos_punto_texto)
-    PuntoLectura(R.drawable.ic_escribir, R.string.lectura_bancos_punto_confirmar)
-
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    Encabezado(R.string.lectura_bancos_apps)
+    }
+    Grupo(R.string.lectura_bancos_que_guarda) {
+        PuntoLectura(R.drawable.ic_candado, R.string.lectura_bancos_punto_datos)
+        PuntoLectura(R.drawable.ic_ojo_tachado, R.string.lectura_bancos_punto_texto)
+        PuntoLectura(R.drawable.ic_escribir, R.string.lectura_bancos_punto_confirmar)
+    }
+    Grupo(R.string.lectura_bancos_apps) {
     Text(
         stringResource(R.string.lectura_bancos_apps_ayuda),
         style = MaterialTheme.typography.bodySmall,
@@ -637,6 +650,7 @@ internal fun ContenidoLecturaBancos() {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+    }
 }
 
 @Composable
@@ -655,6 +669,10 @@ private fun SelectorHora(opciones: List<Int>, elegida: Int, onElegir: (Int) -> U
             FilterChip(
                 selected = hora == elegida,
                 onClick = { onElegir(hora) },
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = MaterialTheme.colorScheme.primary,
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                ),
                 label = { Text(stringResource(R.string.avisos_hora, hora), style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum")) },
             )
         }
@@ -666,22 +684,33 @@ private fun SelectorHora(opciones: List<Int>, elegida: Int, onElegir: (Int) -> U
 internal fun ContenidoAcerca(uid: String? = null) {
     val contexto = LocalContext.current
     val version = remember { contexto.packageManager.getPackageInfo(contexto.packageName, 0).versionName.orEmpty() }
-    Encabezado(R.string.acerca_disponible_titulo)
-    Text(
-        stringResource(R.string.acerca_disponible_formula),
-        style = MaterialTheme.typography.titleMedium,
-    )
-    Text(stringResource(R.string.acerca_disponible_texto), style = MaterialTheme.typography.bodyMedium)
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    Encabezado(R.string.acerca_privacidad_titulo)
-    Text(stringResource(R.string.acerca_privacidad_texto), style = MaterialTheme.typography.bodyMedium)
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    Text(
-        stringResource(R.string.acerca_version, version),
-        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    if (!uid.isNullOrBlank()) FilaUid(uid)
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // El mismo logo del ícono de la app, sobre su fondo.
+        Image(
+            painter = painterResource(R.drawable.ic_launcher_frente),
+            contentDescription = null,
+            modifier = Modifier
+                .size(88.dp)
+                .clip(RoundedCornerShape(24.dp))
+                .background(colorResource(R.color.ic_launcher_fondo)),
+        )
+        Text(
+            stringResource(R.string.acerca_version, version),
+            style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    Grupo(R.string.acerca_disponible_titulo) {
+        Text(
+            stringResource(R.string.acerca_disponible_formula),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Text(stringResource(R.string.acerca_disponible_texto), style = MaterialTheme.typography.bodyMedium)
+    }
+    Grupo(R.string.acerca_privacidad_titulo) {
+        Text(stringResource(R.string.acerca_privacidad_texto), style = MaterialTheme.typography.bodyMedium)
+    }
+    if (!uid.isNullOrBlank()) Grupo(titulo = null) { FilaUid(uid) }
 }
 
 /** Identificador de la cuenta para soporte: se puede seleccionar o copiar con un toque. */
@@ -711,9 +740,104 @@ private fun FilaUid(uid: String) {
     }
 }
 
+/** Cuántas de las tres protecciones están puestas: una barra de tres tramos en tinta. */
 @Composable
-private fun Encabezado(@StringRes texto: Int) {
-    Text(stringResource(texto), style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
+private fun NivelProteccion(activas: Int) {
+    TarjetaFinanzas(Modifier.fillMaxWidth()) {
+        Column(
+            Modifier
+                .padding(20.dp)
+                .semantics(mergeDescendants = true) { },
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconoEnCirculo(
+                    R.drawable.ic_candado,
+                    tamano = 44.dp,
+                    fondo = MaterialTheme.colorScheme.primary,
+                    tinte = MaterialTheme.colorScheme.onPrimary,
+                )
+                Spacer(Modifier.width(14.dp))
+                Column {
+                    Text(stringArrayResource(R.array.privacidad_niveles)[activas], style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        stringResource(R.string.privacidad_nivel_cuenta, activas),
+                        style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                repeat(3) { tramo ->
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .height(6.dp)
+                            .clip(CircleShape)
+                            .background(if (tramo < activas) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Una opción de tema con su miniatura: así se ve Kren en claro, en oscuro o partida (Sistema). */
+@Composable
+private fun RowScope.OpcionTema(modo: ModoTema, elegido: Boolean, onElegir: () -> Unit) {
+    val muestra = if (modo == ModoTema.OSCURO) EsquemaOscuro else EsquemaClaro
+    val fondo = if (modo == ModoTema.SISTEMA) {
+        val claro = EsquemaClaro.background
+        val oscuro = EsquemaOscuro.background
+        Brush.linearGradient(0f to claro, 0.5f to claro, 0.5f to oscuro, 1f to oscuro)
+    } else {
+        SolidColor(muestra.background)
+    }
+    val forma = MaterialTheme.shapes.large
+    val formaMuestra = RoundedCornerShape(14.dp)
+    Column(
+        modifier = Modifier
+            .weight(1f)
+            .fillMaxHeight()
+            .clip(forma)
+            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+            .border(
+                width = if (elegido) 2.dp else 1.dp,
+                color = if (elegido) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                shape = forma,
+            )
+            .selectable(selected = elegido, role = Role.RadioButton, onClick = onElegir)
+            .padding(horizontal = 8.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Column(
+            Modifier
+                .size(width = 64.dp, height = 104.dp)
+                .clip(formaMuestra)
+                .background(fondo)
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, formaMuestra)
+                .padding(horizontal = 7.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            Box(Modifier.fillMaxWidth(0.6f).height(8.dp).clip(CircleShape).background(muestra.onBackground))
+            Box(Modifier.fillMaxWidth().height(30.dp).clip(RoundedCornerShape(7.dp)).background(muestra.surfaceContainerLowest))
+            repeat(2) {
+                Box(Modifier.fillMaxWidth().height(14.dp).clip(RoundedCornerShape(5.dp)).background(muestra.surfaceContainerLowest))
+            }
+        }
+        Text(
+            stringResource(
+                when (modo) {
+                    ModoTema.SISTEMA -> R.string.apariencia_sistema
+                    ModoTema.CLARO -> R.string.apariencia_claro
+                    ModoTema.OSCURO -> R.string.apariencia_oscuro
+                },
+            ),
+            style = MaterialTheme.typography.labelLarge,
+        )
+        RadioButton(selected = elegido, onClick = null)
+    }
 }
 
 @Composable
@@ -738,7 +862,8 @@ private fun FilaInterruptor(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .toggleable(value = activo, enabled = habilitado, role = Role.Switch, onValueChange = onCambiar),
+            .toggleable(value = activo, enabled = habilitado, role = Role.Switch, onValueChange = onCambiar)
+            .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
