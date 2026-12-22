@@ -13,13 +13,23 @@ las versiones siguen [Versionado Semántico 2.0.0](https://semver.org/lang/es/).
 
 - Registrar un gasto o ingreso hablando: "gasté 150 en comida" o "120 de uber con la
   tarjeta" llena monto, tipo, categoría y cuenta. Nunca guarda solo y marca lo que falta.
-  Funciona en las dos distribuciones y el audio se procesa en el teléfono.
+  También entiende la nota, "ayer" y los meses sin intereses. El audio se procesa en el teléfono.
 - Palabras para el dictado en cada categoría (Perfil → Categorías): la app sugiere unas
   ("uber" → Transporte) y se pueden quitar o agregar propias.
-- Mercado → Catálogo: búsqueda por voz ("tarjetas de crédito sin anualidad").
-- Bienvenida del Día 1 a pantalla completa: el Disponible real queda arriba y cambia con cada
-  cuenta, pago fijo o tarjeta que se guarda. En pagos fijos, "Quincena", "Renta", "CFE" e
-  "Internet" abren la hoja ya con nombre y frecuencia.
+- Foto del ticket en la hoja de captura: llena monto, fecha y comercio, y sugiere la categoría.
+  La foto se lee en el teléfono (D-029).
+- Movimientos sugeridos a partir de los avisos del banco, para confirmar con un toque desde
+  Inicio. Nu está verificado; otras apps se leen de forma genérica (D-027).
+- Pestaña Mercado, con sesión: tipos de cambio con alertas, CETES, días inhábiles y catálogo de
+  tarjetas comparado con tu propio uso, calculado en el teléfono (D-025). El catálogo tiene
+  búsqueda por voz ("tarjetas de crédito sin anualidad") y un asistente para preguntarle.
+- Entrar con una cuenta de GitHub.
+- Banco, CLABE y terminación en las cuentas; operaciones (+ − × ÷) en el campo del monto;
+  "Deshacer" al eliminar un movimiento y "Repetir hoy" al editarlo.
+- Análisis: periodo "Hoy" y "+ Agregar cuenta" al registrar un pago desde ahí.
+- Tutorial del primer día como un cuaderno de 11 hojas: explica cada pestaña, ayuda a dar de alta
+  cuentas, pagos fijos y tarjetas, y cierra con tu Disponible real (D-033). En pagos fijos,
+  "Quincena", "Renta", "CFE" e "Internet" abren la hoja ya con nombre y frecuencia.
 
 ### Documentación
 
@@ -34,6 +44,16 @@ las versiones siguen [Versionado Semántico 2.0.0](https://semver.org/lang/es/).
 
 ### Cambiado
 
+- Hay una sola versión de la app, con cuenta opcional; la distribución `privada` ya no se
+  publica (D-026).
+- No se puede gastar, transferir ni pagar más de lo que hay en la cuenta o en la línea de la
+  tarjeta. El saldo se revisa al momento de guardar.
+- Gráficas propias en Análisis: saldo, flujo, categorías con un color fijo cada una y patrimonio
+  (D-031).
+- Un gasto o ingreso se elimina rasgando su ticket; con un toque también se puede (D-032).
+- Movimiento propio en toda la app: el dinero que sale se va por la derecha y el que entra llega
+  por la izquierda (D-030).
+- Perfil: tarjeta de la cuenta, estado del respaldo, los avisos y los bancos, y ajustes agrupados.
 - El modo discreto oculta los montos en todas las pestañas, con el ojo también en Análisis y
   Metas. En Inicio, doble toque sobre el disponible lo activa o lo quita.
 - El bloqueo pide la huella o el PIN en una hoja encima del logo, sin salir de Kren; el punto
@@ -45,9 +65,20 @@ las versiones siguen [Versionado Semántico 2.0.0](https://semver.org/lang/es/).
 - Las 5 pestañas tienen el mismo encabezado y ancho máximo; Mercado usa el selector deslizante
   de la app y botones con el mismo contorno. Un botón principal deshabilitado se ve gris claro
   con texto oscuro. El UID de la cuenta pasa de Perfil a Acerca de, con botón para copiarlo.
-- Inicio: el botón "Registrar" es ahora un círculo con +. Si el teléfono puede dictar sin red,
-  ofrece "Por voz" (la hoja abre escuchando) o "Escribir"; si no, abre la hoja directo.
-- Permiso `RECORD_AUDIO` en las dos distribuciones, pedido solo al tocar el micrófono.
+- Inicio: el botón "Registrar" es ahora un círculo con + que abre la hoja en un toque. Si el
+  teléfono puede dictar sin red, encima hay un micrófono que la abre escuchando.
+- Permiso `RECORD_AUDIO`, pedido solo al tocar el micrófono.
+
+### Corregido
+
+- Girar el teléfono ya no cancela una restauración, "Borrar datos" ni la lectura de un ticket, ni
+  borra lo escrito en el catálogo o la conversación con el asistente.
+- Restaurar un respaldo olvida la última cuenta usada, la cuenta de cada banco y los ajustes de
+  días inhábiles: podían apuntar a una cuenta distinta.
+- Dos gastos guardados seguidos ya no pueden usar el mismo dinero.
+- Ningún formulario se cierra ni se edita mientras guarda: si falla, el aviso siempre se ve.
+- "Borrar datos" también limpia la lectura de bancos y las palabras del dictado.
+- El porcentaje global de los topes ya no dice 100 % cuando todavía queda dinero.
 
 ## [1.0.0] - 2026-11-26
 

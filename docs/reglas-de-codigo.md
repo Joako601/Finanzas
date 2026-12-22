@@ -137,8 +137,9 @@ Todas corren con `./gradlew check`:
 | `verificarPermisos*` | Permisos fuera de la lista (D-026) | `app/build.gradle.kts` |
 
 **Los límites de `verificarCodigo` son un trinquete:** son el máximo que hoy tiene el código
-(`CalculadorAnalisis` marca el de clase; `MovimientosViewModel`, el de funciones públicas; `GraficoLiquidez`, el de
-función; `PantallaAnalisis.kt`, el de archivo).
+(`CalculadorAnalisis` marca el de clase; `MovimientosViewModel`, el de funciones públicas;
+`PantallaAnalisis.kt`, el de archivo). El de función quedó holgado: la más larga es
+`SplashAnimadoKren`, con 273 líneas, y falta bajarlo.
 Cuando se parte una clase o función grande, se **bajan** al nuevo máximo. Subirlos requiere
 una decisión `D-0xx` en `docs/decisiones.md` que explique por qué esa clase no se puede partir.
 
@@ -170,6 +171,7 @@ Cosas que rompen estas reglas y todavía no se arreglan, en orden de riesgo:
    `CampoTerminacion`, `SelectorBanco`). Van en `ui/componentes`.
 3. **`RaizViewModel`** junta sesión, foto, uso propio de Mercado y alertas. Es chico, pero si
    crece se separa el uso propio.
-4. **Validar y volver a leer con `!!`** en 9 sitios: la validación debería devolver el valor ya
-   leído.
+4. **Validar y volver a leer con `!!`** en 7 funciones de `RecurrentesViewModel`,
+   `TarjetasViewModel`, `TopesViewModel` y `AhorroViewModel`, y en 4 de `Registro` y
+   `ServicioTarjetas`: la validación debería devolver el valor ya leído.
 5. **Dobles de prueba copiados**: `RepositorioLibro` falso en tres archivos de prueba de `:app`.

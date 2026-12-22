@@ -9,7 +9,7 @@ import de Android o de la JVM (D-004). Si algo no compila para JS, no pertenece 
 | Paquete | Contenido |
 |---|---|
 | `dinero` | `Dinero` (centavos en `Long`, nunca `Double`, D-003) y el cálculo de montos |
-| `libro` | `Cuenta`, `Movimiento`, `Asiento`, `Registro` (valida una captura en partida doble), `ServicioLibro` y el puerto `RepositorioLibro` |
+| `libro` | `Cuenta`, `Movimiento`, `Asiento`, `Registro` (valida una captura en partida doble), `ServicioLibro` (revisa los fondos y guarda en la misma transacción) y el puerto `RepositorioLibro` |
 | `tarjetas` | `Tarjeta`, `EstadoDeCuenta`, `CalendarioTarjeta` (corte y fecha límite), `CalendarioBancario` (días inhábiles), `CalculadoraMsi`, situación del ciclo |
 | `disponible` | `LineaDeTiempo`: el saldo proyectado de 30 días y el disponible real (D-017) |
 | `recurrentes` | Pagos y cobros fijos y su `Periodicidad` (D-016) |
@@ -17,7 +17,7 @@ import de Android o de la JVM (D-004). Si algo no compila para JS, no pertenece 
 | `metas` | Metas de ahorro y topes por categoría |
 | `analisis` | Flujo del mes, gasto por categoría, liquidez y patrimonio |
 | `aviso` | `LectorAvisos`: convierte la notificación de un banco en una sugerencia (D-027) |
-| `escaneo` | `unirRenglones` y `leerQrCfdi`: texto y QR de un ticket o factura (D-029) |
+| `escaneo` | `leerComprobante`: monto, fecha y comercio de un ticket; `leerQrCfdi`: total y RFC del QR de una factura (D-029) |
 | `voz` | `interpretarMovimiento`: "gasté 150 en comida" a una captura |
 | `mercado` | Comparaciones contra CETES, comparador de tarjetas y alertas de tipo de cambio (D-025) |
 | `exportacion` | CSV del libro |

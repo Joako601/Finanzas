@@ -46,7 +46,7 @@ catálogo y Mercado, y una regla del build impide que el código de red llegue a
 | Área | Qué hace |
 |---|---|
 | **Movimientos** | Gastos, ingresos y transferencias entre cuentas propias, en partida doble. Búsqueda y filtros por tipo, cuenta y categoría. |
-| **Captura sin teclear** | Sugerencias a partir de los avisos del banco (Nu verificado), dictado procesado en el teléfono ("gasté 150 en comida") y, en desarrollo, escaneo de tickets y facturas. Nada se guarda sin confirmar. |
+| **Captura sin teclear** | Sugerencias a partir de los avisos del banco (Nu verificado), dictado procesado en el teléfono ("gasté 150 en comida") y foto del ticket, que llena monto, fecha y comercio. Nada se guarda sin confirmar. |
 | **Tarjetas de crédito** | Fechas de corte y de pago, captura del estado de cuenta (pago para no generar intereses y pago mínimo), saldo a favor y predicción del siguiente ciclo con su margen de error. |
 | **Meses sin intereses** | Compras a 3, 6, 9, 12, 18 o 24 meses, con la mensualidad repartida en cada corte. |
 | **Disponible real** | El saldo más bajo que tendrás en los próximos 30 días, después de pagos fijos, tarjetas y metas. Incluye una línea de tiempo día por día. |
@@ -55,7 +55,7 @@ catálogo y Mercado, y una regla del build impide que el código de red llegue a
 | **Análisis** | Flujo del mes, gasto por categoría, curva de liquidez y patrimonio neto, comparados con el periodo anterior. |
 | **Metas y topes** | Metas de ahorro con historial de aportes y topes de gasto por categoría, con aviso desde el 80 %. |
 | **Respaldo** | Respaldo cifrado con tu contraseña (PBKDF2 + AES-GCM), restauración en una sola transacción y exportación a CSV. |
-| **Mercado** (con cuenta) | Tipos de cambio, CETES, días inhábiles y un catálogo de tarjetas comparado con tu propio uso, calculado en el teléfono. |
+| **Mercado** (con cuenta: correo, Google o GitHub) | Tipos de cambio, CETES, días inhábiles y un catálogo de tarjetas comparado con tu propio uso, calculado en el teléfono. |
 | **Privacidad** | Modo discreto que oculta los montos, desbloqueo con huella o PIN, pantallas protegidas contra capturas y opción de borrar todos los datos. Qué sale del teléfono y qué no está en [privacidad.md](docs/privacidad.md). |
 
 ## Principios de diseño

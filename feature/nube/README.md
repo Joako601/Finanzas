@@ -9,8 +9,8 @@ leer el libro (D-020, D-026). La guardia de dependencias lo comprueba en cada `c
 | Paquete | Contenido |
 |---|---|
 | `sesion` | `RepositorioSesion` con Firebase Auth (y su versión falsa para pruebas) |
-| `login`, `registro`, `recuperar` | Pantallas de acceso en dos pasos, Google con Credential Manager |
-| `red` | `ClienteHttpBackend` con `HttpURLConnection`: token de Firebase, tiempos límite, sin redirecciones |
+| `login`, `registro`, `recuperar` | Pantallas de acceso en dos pasos: correo, Google con Credential Manager y GitHub en la página que abre Firebase |
+| `red` | `ClienteHttpBackend` con `HttpURLConnection`: token de Firebase, tiempos límite, sin redirecciones. `ImagenRemota` y `descargarImagen`: imágenes por `https` con Coil, sin token |
 | `mercado` | Pestaña Mercado: caché en `noBackupFilesDir`, alertas locales, comparador (D-025) |
 | `divisas`, `catalogo` | Tipos de cambio y productos financieros; administración del catálogo para cuentas admin |
 | `asistente` | Preguntas al backend, que responde con Gemini; la llave no está en la app |

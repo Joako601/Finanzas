@@ -11,10 +11,11 @@ aquí: se llaman en [`:core:domain`](../core/domain/README.md).
 | `FinanzasApp`, `Contenedor` | Arranque y composición manual de dependencias (D-007) |
 | `MainActivity`, `ContenidoApp`, `RaizViewModel` | Splash, bloqueo con `BiometricPrompt` (D-028) y raíz de la navegación |
 | `ui/navegacion` | Barra inferior y contenedor de pestañas, con estado propio (D-008) |
-| `ui/movimientos` | Inicio: lista, hoja de captura, bienvenida, cuentas, transferencias, avisos del banco |
-| `ui/tarjetas`, `ui/disponible`, `ui/analisis`, `ui/metas`, `ui/recurrentes` | Una carpeta por área, cada una con su ViewModel |
+| `ui/Formulario.kt` | Una sola forma de guardar hojas y diálogos: "guardando", "no se pudo guardar" y no cerrarse a la mitad |
+| `ui/movimientos` | Inicio: lista, hoja de captura, tutorial (D-033), cuentas, transferencias, búsqueda y avisos del banco. `DialogosDePagos` también lo usa Análisis |
+| `ui/tarjetas`, `ui/disponible`, `ui/analisis`, `ui/metas`, `ui/recurrentes` | Una carpeta por área, con un ViewModel por pantalla o flujo |
 | `ui/perfil`, `ui/respaldo` | Ajustes, privacidad, categorías, respaldo cifrado y CSV |
-| `ui/escaneo` | `rememberEscaner`: ML Kit (documento, texto, QR) y entrega de renglones al dominio (D-029) |
+| `ui/escaneo` | `rememberEscaner` y `EscaneoViewModel`: ML Kit lee la foto (documento, texto, QR) y el dominio la interpreta (D-029) |
 | `ui/componentes`, `ui/tema` | Componentes compartidos e identidad visual propia (D-014) |
 | `recordatorios` | `Programador`, receptores de alarma y de reinicio (D-015) |
 | `lectura` | `ServicioLecturaBancos` (`NotificationListenerService`) y sus preferencias (D-027) |
@@ -40,7 +41,10 @@ Las reglas de clase y capa (qué va en un ViewModel y qué en el dominio) están
 
 ## Pruebas
 
+Las pruebas usan el tipo de build `pruebas` (`testBuildType`), también en la JVM: `testDebugUnitTest`
+no existe en este módulo.
+
 ```bash
-./gradlew :app:testDebugUnitTest                # ViewModels en la JVM
+./gradlew :app:testPruebasUnitTest              # ViewModels en la JVM
 ./gradlew :app:connectedPruebasAndroidTest      # UI y accesibilidad en un teléfono
 ```

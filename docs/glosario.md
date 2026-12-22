@@ -39,7 +39,7 @@ código y las decisiones sin conocer la banca mexicana.
 | **Disponible real** | El saldo más bajo que tendrá el usuario en los próximos 30 días, después de pagos fijos, tarjetas y metas (D-017). | `LineaDeTiempo` |
 | **Línea de tiempo** | El saldo proyectado día por día que produce el disponible real. | `LineaDeTiempo` |
 | **Pago o cobro fijo** | Plantilla de un movimiento que se repite (renta, quincena, Netflix) y se registra con un toque (D-016). | `Recurrente` |
-| **Tope** | Límite mensual de gasto en una categoría, con aviso desde el 80 % (D-022). | `tope_categoria` |
+| **Tope** | Límite mensual de gasto en una categoría, con aviso desde el 80 % (D-024). | `tope_categoria` |
 | **Meta** | Ahorro con objetivo y fecha; puede reservar parte del disponible. | `meta_ahorro`, `aporte_meta` |
 | **Aviso pendiente** | Movimiento sugerido a partir de la notificación de un banco; espera confirmación (D-027). | `aviso_pendiente`, `AvisoPendiente` |
 | **Verificado** | Un aviso cuyo formato se comprobó con avisos reales (hoy, Nu). | `AvisoBancario.verificado` |
