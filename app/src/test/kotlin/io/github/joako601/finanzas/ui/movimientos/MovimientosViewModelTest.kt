@@ -1,5 +1,6 @@
 package io.github.joako601.finanzas.ui.movimientos
 
+import io.github.joako601.finanzas.core.domain.metas.AvisoTope
 import io.github.joako601.finanzas.core.domain.aviso.AvisoBancario
 import io.github.joako601.finanzas.core.domain.aviso.AvisoPendiente
 import io.github.joako601.finanzas.core.domain.aviso.LectorAvisos
