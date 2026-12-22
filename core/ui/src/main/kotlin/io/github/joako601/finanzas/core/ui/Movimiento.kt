@@ -1,4 +1,4 @@
-package io.github.joako601.finanzas.nube.componentes
+package io.github.joako601.finanzas.core.ui
 
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.layout.positionOnScreen

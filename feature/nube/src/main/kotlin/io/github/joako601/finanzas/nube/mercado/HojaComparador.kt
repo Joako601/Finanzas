@@ -26,8 +26,8 @@ import io.github.joako601.finanzas.core.domain.mercado.ProductoTarjeta
 import io.github.joako601.finanzas.core.domain.mercado.UsoPropio
 import io.github.joako601.finanzas.nube.R
 import io.github.joako601.finanzas.nube.catalogo.ProductoFinanciero
-import io.github.joako601.finanzas.nube.componentes.ColoresSemanticosNube
-import io.github.joako601.finanzas.nube.componentes.MONTO_OCULTO
+import io.github.joako601.finanzas.core.ui.ColoresSemanticos
+import io.github.joako601.finanzas.core.ui.MONTO_OCULTO
 import java.util.Locale
 
 /**
@@ -117,7 +117,7 @@ private fun FilaComparador(fila: FilaComparacion, monto: (Dinero) -> String) {
         }
         fila.diferenciaAnual?.let { dif ->
             val (texto, color) = when {
-                dif.centavos < 0 -> stringResource(R.string.comparador_mas_barata, monto(-dif)) to ColoresSemanticosNube.exito()
+                dif.centavos < 0 -> stringResource(R.string.comparador_mas_barata, monto(-dif)) to ColoresSemanticos.exito()
                 dif.centavos > 0 -> stringResource(R.string.comparador_mas_cara, monto(dif)) to MaterialTheme.colorScheme.error
                 else -> stringResource(R.string.comparador_igual) to MaterialTheme.colorScheme.onSurfaceVariant
             }

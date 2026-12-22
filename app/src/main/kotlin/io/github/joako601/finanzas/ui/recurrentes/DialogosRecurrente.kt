@@ -20,13 +20,13 @@ import io.github.joako601.finanzas.core.domain.libro.ErrorRegistro
 import io.github.joako601.finanzas.core.domain.recurrentes.ErrorRecurrente
 import io.github.joako601.finanzas.ui.componentes.HojaFormulario
 import io.github.joako601.finanzas.ui.componentes.Campo
-import io.github.joako601.finanzas.nube.componentes.SelectorSegmentadoSeda
+import io.github.joako601.finanzas.core.ui.SelectorSegmentadoSeda
 import io.github.joako601.finanzas.ui.componentes.ErrorAlGuardar
 import io.github.joako601.finanzas.ui.componentes.SelectorFecha
 import io.github.joako601.finanzas.ui.componentes.TECLADO_MONTO
 import io.github.joako601.finanzas.ui.componentes.limpiarMonto
-import io.github.joako601.finanzas.ui.movimientos.ERRORES_MONTO
-import io.github.joako601.finanzas.ui.movimientos.textoError
+import io.github.joako601.finanzas.ui.componentes.ERRORES_MONTO
+import io.github.joako601.finanzas.ui.componentes.textoError
 import io.github.joako601.finanzas.ui.componentes.DialogoConfirmarEliminar
 
 /** Alta o edición de un pago o ingreso fijo. */

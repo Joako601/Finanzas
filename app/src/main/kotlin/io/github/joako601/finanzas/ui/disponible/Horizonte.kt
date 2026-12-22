@@ -49,7 +49,7 @@ import androidx.compose.ui.util.lerp
 import io.github.joako601.finanzas.R
 import io.github.joako601.finanzas.core.domain.dinero.pesoFrenteA
 import io.github.joako601.finanzas.core.domain.disponible.LineaDeTiempo
-import io.github.joako601.finanzas.nube.componentes.segunPeso
+import io.github.joako601.finanzas.core.ui.segunPeso
 import io.github.joako601.finanzas.ui.componentes.EstadoSplashKren
 import io.github.joako601.finanzas.ui.componentes.LocalMontosOcultos
 import io.github.joako601.finanzas.ui.componentes.enPantalla

@@ -22,7 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import io.github.joako601.finanzas.nube.componentes.BotonPrincipal
+import io.github.joako601.finanzas.core.ui.BotonPrincipal
 
 /**
  * Hoja inferior para un formulario largo, con el mismo esqueleto que `HojaCaptura`: se abre

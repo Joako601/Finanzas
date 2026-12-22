@@ -1,4 +1,4 @@
-package io.github.joako601.finanzas.ui.analisis
+package io.github.joako601.finanzas.ui.componentes
 
 import androidx.annotation.DrawableRes
 import androidx.compose.material3.MaterialTheme

@@ -1,4 +1,4 @@
-package io.github.joako601.finanzas.nube.componentes
+package io.github.joako601.finanzas.core.ui
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween

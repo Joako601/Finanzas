@@ -16,9 +16,9 @@ import io.github.joako601.finanzas.core.domain.libro.ErrorCategoria
 import io.github.joako601.finanzas.core.domain.libro.RepositorioLibro
 import io.github.joako601.finanzas.core.domain.libro.ServicioLibro
 import io.github.joako601.finanzas.core.domain.libro.TipoCuenta
-import io.github.joako601.finanzas.ui.movimientos.PalabrasDictado
-import io.github.joako601.finanzas.ui.movimientos.PreferenciaPalabrasDictado
-import io.github.joako601.finanzas.ui.movimientos.limpiarPalabra
+import io.github.joako601.finanzas.ui.dictado.PalabrasDictado
+import io.github.joako601.finanzas.ui.dictado.PreferenciaPalabrasDictado
+import io.github.joako601.finanzas.ui.dictado.limpiarPalabra
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow

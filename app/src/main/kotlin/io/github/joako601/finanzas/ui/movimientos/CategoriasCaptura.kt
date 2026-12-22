@@ -47,11 +47,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
+import io.github.joako601.finanzas.ui.componentes.textoError
 import io.github.joako601.finanzas.R
 import io.github.joako601.finanzas.core.domain.libro.Cuenta
 import io.github.joako601.finanzas.core.domain.libro.CuentaId
 import io.github.joako601.finanzas.core.domain.libro.ErrorRegistro
-import io.github.joako601.finanzas.nube.componentes.toqueTactil
+import io.github.joako601.finanzas.core.ui.toqueTactil
 import io.github.joako601.finanzas.ui.componentes.iconoDeCategoria
 import io.github.joako601.finanzas.ui.tema.TemaFinanzas
 import kotlinx.coroutines.coroutineScope

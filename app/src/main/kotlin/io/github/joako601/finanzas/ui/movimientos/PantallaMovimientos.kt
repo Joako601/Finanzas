@@ -1,5 +1,7 @@
 package io.github.joako601.finanzas.ui.movimientos
 
+import io.github.joako601.finanzas.ui.cuentas.CuentasViewModel
+import io.github.joako601.finanzas.ui.cuentas.SaldoCuenta
 import io.github.joako601.finanzas.ui.componentes.disponibleCompartido
 import io.github.joako601.finanzas.ui.componentes.tarjetaCompartida
 import kotlinx.datetime.plus
@@ -94,8 +96,8 @@ import io.github.joako601.finanzas.core.domain.libro.Registro
 import io.github.joako601.finanzas.core.domain.libro.TipoCuenta
 import io.github.joako601.finanzas.core.domain.metas.DesgloseDisponibleMetas
 import io.github.joako601.finanzas.core.voz.dictadoDisponible
-import io.github.joako601.finanzas.nube.componentes.CargandoKren
-import io.github.joako601.finanzas.nube.componentes.AnimacionLottie
+import io.github.joako601.finanzas.core.ui.CargandoKren
+import io.github.joako601.finanzas.core.ui.AnimacionLottie
 import io.github.joako601.finanzas.ui.componentes.IconoEnCirculo
 import io.github.joako601.finanzas.ui.componentes.BotonModoDiscreto
 import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas

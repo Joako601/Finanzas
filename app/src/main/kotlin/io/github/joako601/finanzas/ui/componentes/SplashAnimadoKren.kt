@@ -60,7 +60,7 @@ import androidx.compose.ui.util.lerp
 import io.github.joako601.finanzas.R
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadas
+import io.github.joako601.finanzas.core.ui.rememberAnimacionesDesactivadas
 
 private val FondoSplashKren = Color(0xFF111111)
 private val TextoSplashKren = Color(0xFFF5F5F7)

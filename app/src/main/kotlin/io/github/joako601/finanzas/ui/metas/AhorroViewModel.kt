@@ -25,7 +25,7 @@ import io.github.joako601.finanzas.core.domain.metas.ResumenMetasAhorro
 import io.github.joako601.finanzas.core.domain.metas.ServicioMetas
 import io.github.joako601.finanzas.ui.componentes.limpiarMonto
 import io.github.joako601.finanzas.ui.hoy
-import io.github.joako601.finanzas.ui.movimientos.textoEditable
+import io.github.joako601.finanzas.ui.componentes.textoEditable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow

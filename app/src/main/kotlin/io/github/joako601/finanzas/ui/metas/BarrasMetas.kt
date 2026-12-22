@@ -42,7 +42,7 @@ import io.github.joako601.finanzas.R
 import io.github.joako601.finanzas.core.domain.dinero.pesoDeFraccion
 import io.github.joako601.finanzas.core.domain.metas.EstadoMetaAhorro
 import io.github.joako601.finanzas.core.domain.metas.EstadoRitmoTope
-import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadas
+import io.github.joako601.finanzas.core.ui.rememberAnimacionesDesactivadas
 import io.github.joako601.finanzas.ui.tema.TemaFinanzas
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay

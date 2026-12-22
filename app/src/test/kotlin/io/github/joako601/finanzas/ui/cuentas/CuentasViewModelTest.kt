@@ -1,5 +1,7 @@
-package io.github.joako601.finanzas.ui.movimientos
+package io.github.joako601.finanzas.ui.cuentas
 
+import io.github.joako601.finanzas.ui.movimientos.DePrueba
+import io.github.joako601.finanzas.ui.movimientos.MovimientosViewModel
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
 import io.github.joako601.finanzas.core.domain.libro.CuentaId
 import io.github.joako601.finanzas.core.domain.libro.Registro

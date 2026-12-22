@@ -1,6 +1,6 @@
-package io.github.joako601.finanzas.ui.movimientos
+package io.github.joako601.finanzas.ui.cuentas
 
-import io.github.joako601.finanzas.nube.componentes.llegaDelDedo
+import io.github.joako601.finanzas.core.ui.llegaDelDedo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow

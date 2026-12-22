@@ -6,7 +6,7 @@
 // - :core:domain y :core:data: que su classpath de ejecución (lo que llega al APK) no tenga
 //   NINGUNA librería de red o de nube, ni el módulo :feature:nube. La red vive solo en
 //   :feature:nube; :app los junta (D-026).
-// - :core:voz: lo mismo, y además sin :core:data (la usa :feature:nube).
+// - :core:ui y :core:voz: lo mismo, y además sin :core:data (las usa :feature:nube).
 // - :feature:nube: que no dependa de :core:data, ni directo ni de rebote. Así el código
 //   que habla con Firebase no puede abrir la base de Room del usuario.
 //
@@ -65,7 +65,7 @@ val politica: Politica = when (project.path) {
         gruposProhibidos = gruposDeRed,
         proyectosProhibidos = listOf(":feature:nube"),
     )
-    ":core:voz" -> Politica(
+    ":core:ui", ":core:voz" -> Politica(
         // Sin red, y sin la base para que :feature:nube no la alcance de rebote.
         vigila = { it.endsWith("RuntimeClasspath") && sinTest(it) },
         gruposProhibidos = gruposDeRed,

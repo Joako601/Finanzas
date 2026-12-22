@@ -1,6 +1,6 @@
 package io.github.joako601.finanzas.nube.catalogo
 
-import io.github.joako601.finanzas.nube.componentes.llegaDelDedo
+import io.github.joako601.finanzas.core.ui.llegaDelDedo
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -59,8 +59,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.joako601.finanzas.nube.R
-import io.github.joako601.finanzas.nube.componentes.CargandoKren
-import io.github.joako601.finanzas.nube.componentes.toqueTactil
+import io.github.joako601.finanzas.core.ui.CargandoKren
+import io.github.joako601.finanzas.core.ui.toqueTactil
 import io.github.joako601.finanzas.nube.mercado.TextoSecundario
 import io.github.joako601.finanzas.nube.mercado.coincideBusqueda
 import io.github.joako601.finanzas.nube.mercado.tnum

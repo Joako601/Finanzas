@@ -25,7 +25,7 @@ import io.github.joako601.finanzas.core.domain.metas.SugerenciaTope
 import io.github.joako601.finanzas.ui.componentes.limpiarMonto
 import io.github.joako601.finanzas.ui.diasDesde
 import io.github.joako601.finanzas.ui.hoy
-import io.github.joako601.finanzas.ui.movimientos.textoEditable
+import io.github.joako601.finanzas.ui.componentes.textoEditable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted

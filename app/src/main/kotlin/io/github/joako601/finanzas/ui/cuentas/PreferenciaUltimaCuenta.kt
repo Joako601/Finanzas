@@ -1,4 +1,4 @@
-package io.github.joako601.finanzas.ui.movimientos
+package io.github.joako601.finanzas.ui.cuentas
 
 import io.github.joako601.finanzas.ArchivosPreferencias
 import android.content.Context

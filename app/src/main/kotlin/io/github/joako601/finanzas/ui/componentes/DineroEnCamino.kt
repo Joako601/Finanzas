@@ -67,8 +67,8 @@ import io.github.joako601.finanzas.core.domain.dinero.pesoFrenteA
 import io.github.joako601.finanzas.core.domain.libro.ClaseRegistro
 import io.github.joako601.finanzas.core.domain.libro.Cuenta
 import io.github.joako601.finanzas.core.domain.libro.MovimientoId
-import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadas
-import io.github.joako601.finanzas.nube.componentes.segunPeso
+import io.github.joako601.finanzas.core.ui.rememberAnimacionesDesactivadas
+import io.github.joako601.finanzas.core.ui.segunPeso
 import io.github.joako601.finanzas.ui.tema.TemaFinanzas
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope

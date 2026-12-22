@@ -7,7 +7,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.key
 import kotlinx.datetime.daysUntil
-import io.github.joako601.finanzas.nube.componentes.rememberTinta
+import io.github.joako601.finanzas.core.ui.rememberTinta
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -55,8 +55,8 @@ import io.github.joako601.finanzas.ui.inicioDeSemana
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
-import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadas
-import io.github.joako601.finanzas.nube.componentes.toqueTactil
+import io.github.joako601.finanzas.core.ui.rememberAnimacionesDesactivadas
+import io.github.joako601.finanzas.core.ui.toqueTactil
 
 /**
  * "‹ Diciembre ›" sobre la semana de lunes a domingo; el día elegido va en negro.

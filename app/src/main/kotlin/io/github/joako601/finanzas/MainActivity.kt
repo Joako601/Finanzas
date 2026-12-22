@@ -1,6 +1,6 @@
 package io.github.joako601.finanzas
 
-import io.github.joako601.finanzas.nube.componentes.UltimoToque
+import io.github.joako601.finanzas.core.ui.UltimoToque
 import androidx.compose.ui.geometry.Offset
 import android.view.MotionEvent
 import android.app.KeyguardManager
@@ -35,7 +35,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import io.github.joako601.finanzas.ui.componentes.EstadoSplashKren
 import io.github.joako601.finanzas.ui.componentes.SplashAnimadoKren
-import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadas
+import io.github.joako601.finanzas.core.ui.rememberAnimacionesDesactivadas
 import io.github.joako601.finanzas.ui.perfil.PreferenciasPrivacidad
 import io.github.joako601.finanzas.ui.perfil.aplicarPantallaSegura
 import io.github.joako601.finanzas.ui.perfil.dispositivoSeguro

@@ -55,7 +55,7 @@ import io.github.joako601.finanzas.recordatorios.invitacionAvisosDescartada
 import io.github.joako601.finanzas.recordatorios.marcarPermisoAvisosPedido
 import io.github.joako601.finanzas.recordatorios.notificacionesActivas
 import io.github.joako601.finanzas.recordatorios.puedePedirDialogoPermisoAvisos
-import io.github.joako601.finanzas.nube.componentes.BotonPrincipal
+import io.github.joako601.finanzas.core.ui.BotonPrincipal
 import io.github.joako601.finanzas.ui.componentes.EstadoSplashKren
 import io.github.joako601.finanzas.ui.tema.TemaFinanzas
 import kotlinx.coroutines.delay

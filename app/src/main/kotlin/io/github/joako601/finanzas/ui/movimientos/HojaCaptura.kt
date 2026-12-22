@@ -1,5 +1,8 @@
 package io.github.joako601.finanzas.ui.movimientos
 
+import io.github.joako601.finanzas.ui.componentes.ERRORES_MONTO
+import io.github.joako601.finanzas.ui.componentes.textoEditable
+import io.github.joako601.finanzas.ui.componentes.textoError
 import io.github.joako601.finanzas.ui.componentes.rememberEstadoHoja
 import kotlinx.coroutines.CoroutineStart
 import io.github.joako601.finanzas.ui.componentes.rectoEnPantalla
@@ -103,12 +106,12 @@ import io.github.joako601.finanzas.core.voz.AvisoDictado
 import io.github.joako601.finanzas.core.voz.BotonMicrofono
 import io.github.joako601.finanzas.core.voz.EstadoDictado
 import io.github.joako601.finanzas.core.voz.rememberDictadoLocal
-import io.github.joako601.finanzas.nube.componentes.BotonPrincipal
+import io.github.joako601.finanzas.core.ui.BotonPrincipal
 import io.github.joako601.finanzas.ui.escaneo.Lectura
 import io.github.joako601.finanzas.ui.escaneo.rememberEscaner
 import io.github.joako601.finanzas.ui.componentes.CalendarioSemana
 import io.github.joako601.finanzas.ui.componentes.enPantalla
-import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadas
+import io.github.joako601.finanzas.core.ui.rememberAnimacionesDesactivadas
 import io.github.joako601.finanzas.ui.tarjetas.comoPorcentaje
 import io.github.joako601.finanzas.ui.tema.TemaFinanzas
 import kotlinx.datetime.LocalDate
@@ -594,37 +597,6 @@ private fun Seccion(
         }
     }
 }
-
-/**
- * Texto de un error de captura; también lo usa el registro de pagos fijos.
- * [disponible] solo se usa con [ErrorRegistro.SIN_FONDOS], para decir cuánto alcanza.
- */
-/** Los errores que se muestran debajo del campo de monto. */
-val ERRORES_MONTO = setOf(ErrorRegistro.MONTO_VACIO, ErrorRegistro.MONTO_INVALIDO, ErrorRegistro.MONTO_CERO, ErrorRegistro.SIN_FONDOS)
-
-@Composable
-fun textoError(error: ErrorRegistro, disponible: Dinero? = null): String =
-    if (error == ErrorRegistro.SIN_FONDOS && disponible != null) {
-        stringResource(R.string.error_sin_fondos_cuanto, disponible.enPantalla())
-    } else {
-        textoErrorFijo(error)
-    }
-
-@Composable
-private fun textoErrorFijo(error: ErrorRegistro): String = stringResource(
-    when (error) {
-        ErrorRegistro.MONTO_VACIO -> R.string.error_monto_vacio
-        ErrorRegistro.MONTO_INVALIDO -> R.string.error_monto_invalido
-        ErrorRegistro.MONTO_CERO -> R.string.error_monto_cero
-        ErrorRegistro.SIN_CUENTA -> R.string.error_sin_cuenta
-        ErrorRegistro.SIN_CATEGORIA -> R.string.error_sin_categoria
-        ErrorRegistro.CATEGORIA_NO_CORRESPONDE -> R.string.error_categoria_no_corresponde
-        ErrorRegistro.NOTA_DEMASIADO_LARGA -> R.string.error_nota_larga
-        ErrorRegistro.SIN_DESTINO -> R.string.error_sin_destino
-        ErrorRegistro.MISMA_CUENTA -> R.string.error_misma_cuenta
-        ErrorRegistro.SIN_FONDOS -> R.string.error_sin_fondos
-    },
-)
 
 /** Cuánto rinde aprox. el dinero que no se paga de contado si se queda en CETES (función 4). */
 @Composable

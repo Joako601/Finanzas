@@ -4,11 +4,9 @@ import android.content.Context
 import io.github.joako601.finanzas.nube.catalogo.RepositorioAdminCatalogo
 import io.github.joako601.finanzas.nube.asistente.RepositorioAsistente
 import io.github.joako601.finanzas.nube.catalogo.RepositorioCatalogo
-import io.github.joako601.finanzas.nube.catalogo.RepositorioCatalogoFalso
 import io.github.joako601.finanzas.nube.catalogo.RepositorioCatalogoRemoto
 import io.github.joako601.finanzas.nube.catalogo.ResultadoCatalogo
 import io.github.joako601.finanzas.nube.divisas.RepositorioDivisas
-import io.github.joako601.finanzas.nube.divisas.RepositorioDivisasFalso
 import io.github.joako601.finanzas.nube.divisas.RepositorioDivisasRemoto
 import io.github.joako601.finanzas.nube.divisas.ResultadoDivisasActuales
 import io.github.joako601.finanzas.nube.red.ClienteHttpBackend
@@ -20,7 +18,6 @@ import io.github.joako601.finanzas.nube.mercado.AlertasLocales
 import io.github.joako601.finanzas.nube.mercado.CacheMercado
 import io.github.joako601.finanzas.nube.mercado.EstadoMercado
 import io.github.joako601.finanzas.nube.mercado.FuenteMercado
-import io.github.joako601.finanzas.nube.mercado.FuenteMercadoFalsa
 import io.github.joako601.finanzas.nube.mercado.FuenteMercadoRemota
 import io.github.joako601.finanzas.nube.mercado.MonitorConexion
 import io.github.joako601.finanzas.nube.mercado.RepositorioMercado
@@ -55,9 +52,8 @@ class ContenedorNube(private val context: Context) {
 
     val repositorioCatalogo: RepositorioCatalogo = when {
         clienteHttpBackend != null -> RepositorioCatalogoRemoto(clienteHttpBackend)
-        BuildConfig.DEBUG -> RepositorioCatalogoFalso()
-        // En release nunca servimos datos ficticios silenciosamente si falta backend.baseUrl.release.
-        else -> RepositorioCatalogoNoConfigurado
+        // En release Demo está vacío: nunca servimos datos ficticios si falta backend.baseUrl.release.
+        else -> Demo.catalogo() ?: RepositorioCatalogoNoConfigurado
     }
 
     /** Alta, edición y borrado del catálogo; solo responde a cuentas ADMIN. */
@@ -68,8 +64,7 @@ class ContenedorNube(private val context: Context) {
 
     val repositorioDivisas: RepositorioDivisas = when {
         clienteHttpBackend != null -> RepositorioDivisasRemoto(clienteHttpBackend)
-        BuildConfig.DEBUG -> RepositorioDivisasFalso()
-        else -> RepositorioDivisasNoConfigurado
+        else -> Demo.divisas() ?: RepositorioDivisasNoConfigurado
     }
 
     private val alcance = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -80,8 +75,7 @@ class ContenedorNube(private val context: Context) {
     val repositorioMercado: RepositorioMercado = RepositorioMercado(
         fuente = when {
             clienteHttpBackend != null -> FuenteMercadoRemota(clienteHttpBackend, repositorioDivisas, repositorioCatalogo)
-            BuildConfig.DEBUG -> FuenteMercadoFalsa(repositorioDivisas, repositorioCatalogo)
-            else -> FuenteMercado { ResultadoFuente.ErrorServidor }
+            else -> Demo.mercado(repositorioDivisas, repositorioCatalogo) ?: FuenteMercado { ResultadoFuente.ErrorServidor }
         },
         cache = CacheMercado(File(context.noBackupFilesDir, "mercado")),
         alertas = AlertasLocales(File(context.noBackupFilesDir, "mercado")),

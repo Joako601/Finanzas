@@ -37,8 +37,8 @@ import io.github.joako601.finanzas.core.domain.metas.AnalisisMetaAhorro
 import io.github.joako601.finanzas.core.domain.metas.EstadoMetaAhorro
 import io.github.joako601.finanzas.core.domain.metas.MetaAhorroId
 import io.github.joako601.finanzas.core.domain.metas.ResumenMetasAhorro
-import io.github.joako601.finanzas.nube.componentes.BotonPrincipal
-import io.github.joako601.finanzas.nube.componentes.BotonSecundario
+import io.github.joako601.finanzas.core.ui.BotonPrincipal
+import io.github.joako601.finanzas.core.ui.BotonSecundario
 import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas
 import io.github.joako601.finanzas.ui.componentes.TextoMontoAnimado
 import io.github.joako601.finanzas.ui.tema.TemaFinanzas
@@ -299,31 +299,19 @@ private fun TarjetaMetaAhorro(
                 InsigniaEstadoMeta(estado = analisis.estado, archivada = meta.archivada)
             }
 
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-                itemVerticalAlignment = Alignment.Bottom,
-            ) {
-                TextoMontoAnimado(
-                    monto = meta.apartado,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = if (!meta.archivada && analisis.estado == EstadoMetaAhorro.COMPLETADA) {
-                        TemaFinanzas.colores.ingreso
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
-                )
-                TextoDiscreto(
-                    text = stringResource(
-                        R.string.metas_ahorro_de_objetivo_pct,
-                        meta.objetivo.enPantalla(),
-                        analisis.porcentajeEntero,
-                    ),
-                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            FilaAvance(
+                monto = meta.apartado,
+                detalle = stringResource(
+                    R.string.metas_ahorro_de_objetivo_pct,
+                    meta.objetivo.enPantalla(),
+                    analisis.porcentajeEntero,
+                ),
+                color = if (!meta.archivada && analisis.estado == EstadoMetaAhorro.COMPLETADA) {
+                    TemaFinanzas.colores.ingreso
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
+            )
 
             BarraProgresoMeta(
                 fraccion = analisis.fraccionAvance,

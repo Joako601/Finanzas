@@ -1,4 +1,4 @@
-package io.github.joako601.finanzas.ui.analisis
+package io.github.joako601.finanzas.ui.componentes
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -31,8 +31,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import io.github.joako601.finanzas.R
 import io.github.joako601.finanzas.core.domain.analisis.GastoCategoria
-import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadas
-import io.github.joako601.finanzas.ui.componentes.iconoDeCategoria
+import io.github.joako601.finanzas.core.ui.rememberAnimacionesDesactivadas
 import androidx.compose.ui.res.stringResource
 import kotlin.math.PI
 import kotlin.math.sin

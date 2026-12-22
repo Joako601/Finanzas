@@ -1,4 +1,4 @@
-package io.github.joako601.finanzas.nube
+package io.github.joako601.finanzas.ui.componentes
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -8,25 +8,24 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Valida en la JVM que todos los archivos Lottie de `:feature:nube` (`res/raw/anim_*.json`)
+ * Valida en la JVM que todos los archivos Lottie de `:app` y `:feature:nube` (`res/raw/anim_*.json`)
  * sean JSON bien formados y cumplan los campos mínimos de Bodymovin.
  */
-class AnimacionesLottieNubeTest {
-
-    private val esperados = setOf(
-        "anim_registro_exito.json",
-        "anim_correo_enviado.json",
-        "anim_login_exito.json",
-        "anim_login_error.json",
-    )
+class AnimacionesLottieTest {
 
     @Test
-    fun todos_los_archivos_lottie_de_nube_son_validos() {
-        val carpetaRaw = listOf(
-            File("src/main/res/raw"),
-            File("feature/nube/src/main/res/raw"),
-        ).firstOrNull { it.isDirectory }
-        assertNotNull("No se encontró la carpeta src/main/res/raw de :feature:nube", carpetaRaw)
+    fun los_de_app_son_validos() = validar("app", setOf("anim_finanzas_vacio.json", "anim_respaldo_exito.json"))
+
+    @Test
+    fun los_de_nube_son_validos() = validar(
+        "feature/nube",
+        setOf("anim_registro_exito.json", "anim_correo_enviado.json", "anim_login_exito.json", "anim_login_error.json"),
+    )
+
+    private fun validar(modulo: String, esperados: Set<String>) {
+        // La prueba corre dentro de app/ (Gradle) o en la raíz (Android Studio).
+        val carpetaRaw = listOf(File("../$modulo/src/main/res/raw"), File("$modulo/src/main/res/raw")).firstOrNull { it.isDirectory }
+        assertNotNull("No se encontró la carpeta src/main/res/raw de $modulo", carpetaRaw)
 
         val archivos = carpetaRaw!!.listFiles { f -> f.isFile && f.name.startsWith("anim_") && f.name.endsWith(".json") }
             ?.sortedBy { it.name }
@@ -36,7 +35,7 @@ class AnimacionesLottieNubeTest {
 
         archivos.forEach { archivo ->
             val contenido = archivo.readText(Charsets.UTF_8)
-            val raiz = AnalizadorJsonEstricto(contenido).parsearObjeto()
+            val raiz = AnalizadorJson(contenido).parsearObjeto()
             validarDocumentoBodymovin(archivo.name, raiz)
         }
     }
@@ -88,7 +87,7 @@ class AnimacionesLottieNubeTest {
 }
 
 /** Analizador JSON estricto sin dependencias de Android para pruebas JVM. */
-private class AnalizadorJsonEstricto(private val texto: String) {
+private class AnalizadorJson(private val texto: String) {
     private var pos = 0
 
     fun parsearObjeto(): Map<String, Any?> {

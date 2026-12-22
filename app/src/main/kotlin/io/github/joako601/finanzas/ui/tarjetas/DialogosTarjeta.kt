@@ -60,8 +60,8 @@ import io.github.joako601.finanzas.core.domain.tarjetas.ErrorTarjeta
 import io.github.joako601.finanzas.core.domain.tarjetas.SimulacionPagoTarjeta
 import io.github.joako601.finanzas.ui.componentes.HojaFormulario
 import io.github.joako601.finanzas.ui.componentes.enPantalla
-import io.github.joako601.finanzas.nube.componentes.BotonPrincipal
-import io.github.joako601.finanzas.nube.componentes.BotonSecundario
+import io.github.joako601.finanzas.core.ui.BotonPrincipal
+import io.github.joako601.finanzas.core.ui.BotonSecundario
 import io.github.joako601.finanzas.ui.componentes.Campo
 import io.github.joako601.finanzas.ui.componentes.ErrorAlGuardar
 import io.github.joako601.finanzas.ui.componentes.SelectorFecha
@@ -69,11 +69,11 @@ import io.github.joako601.finanzas.ui.componentes.TECLADO_MONTO
 import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas
 import io.github.joako601.finanzas.ui.componentes.limpiarMonto
 import io.github.joako601.finanzas.ui.formatoCorto
-import io.github.joako601.finanzas.ui.movimientos.CampoTerminacion
-import io.github.joako601.finanzas.ui.movimientos.ConfirmarArchivar
-import io.github.joako601.finanzas.ui.movimientos.ERRORES_MONTO
-import io.github.joako601.finanzas.ui.movimientos.SelectorBanco
-import io.github.joako601.finanzas.ui.movimientos.textoEditable
+import io.github.joako601.finanzas.ui.cuentas.CampoTerminacion
+import io.github.joako601.finanzas.ui.cuentas.ConfirmarArchivar
+import io.github.joako601.finanzas.ui.componentes.ERRORES_MONTO
+import io.github.joako601.finanzas.ui.cuentas.SelectorBanco
+import io.github.joako601.finanzas.ui.componentes.textoEditable
 import io.github.joako601.finanzas.ui.tema.TemaFinanzas
 import kotlinx.coroutines.launch
 import io.github.joako601.finanzas.ui.componentes.DialogoConfirmarEliminar

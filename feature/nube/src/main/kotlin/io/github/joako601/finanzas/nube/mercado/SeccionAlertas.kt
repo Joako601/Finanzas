@@ -13,7 +13,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import io.github.joako601.finanzas.nube.componentes.SelectorSegmentadoSeda
+import io.github.joako601.finanzas.core.ui.SelectorSegmentadoSeda
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,8 +32,8 @@ import io.github.joako601.finanzas.core.domain.mercado.AlertaCambio
 import io.github.joako601.finanzas.core.domain.mercado.CondicionAlerta
 import io.github.joako601.finanzas.core.domain.mercado.EvaluacionAlertas
 import io.github.joako601.finanzas.nube.R
-import io.github.joako601.finanzas.nube.componentes.ColoresSemanticosNube
-import io.github.joako601.finanzas.nube.componentes.BotonSecundario
+import io.github.joako601.finanzas.core.ui.ColoresSemanticos
+import io.github.joako601.finanzas.core.ui.BotonSecundario
 import io.github.joako601.finanzas.nube.divisas.TipoCambio
 import io.github.joako601.finanzas.nube.divisas.formatearTasaDivisa
 import kotlinx.coroutines.Dispatchers
@@ -151,7 +151,7 @@ private fun FilaAlerta(alerta: AlertaCambio, onQuitar: () -> Unit) {
                 Text(
                     stringResource(R.string.mercado_alerta_cumplida),
                     style = MaterialTheme.typography.bodySmall,
-                    color = ColoresSemanticosNube.exito(),
+                    color = ColoresSemanticos.exito(),
                 )
             } else {
                 TextoSecundario(stringResource(R.string.mercado_alerta_esperando))

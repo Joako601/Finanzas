@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
 import io.github.joako601.finanzas.ui.tema.TemaFinanzas
-import io.github.joako601.finanzas.nube.componentes.MONTO_OCULTO
+import io.github.joako601.finanzas.core.ui.MONTO_OCULTO
 
 /**
  * Tarjeta blanca (gris carbón en modo oscuro) sin elevación y con borde sutil de 1 dp:

@@ -1,8 +1,13 @@
 package io.github.joako601.finanzas.ui.analisis
 
+import io.github.joako601.finanzas.core.ui.PaginaKren
+import io.github.joako601.finanzas.ui.componentes.CienPuntos
+import io.github.joako601.finanzas.ui.componentes.PUNTOS_LIBRES
+import io.github.joako601.finanzas.ui.componentes.colorDeFila
+import io.github.joako601.finanzas.ui.componentes.puntosPorCategoria
 import io.github.joako601.finanzas.ui.movimientos.DialogosDePagos
 import io.github.joako601.finanzas.ui.movimientos.DialogoDeCuenta
-import io.github.joako601.finanzas.ui.movimientos.CuentasViewModel
+import io.github.joako601.finanzas.ui.cuentas.CuentasViewModel
 import io.github.joako601.finanzas.core.domain.analisis.CierrePatrimonio
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.rememberUpdatedState
@@ -36,13 +41,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -91,11 +93,11 @@ import io.github.joako601.finanzas.core.domain.disponible.TipoEvento
 import io.github.joako601.finanzas.core.domain.libro.CuentaId
 import io.github.joako601.finanzas.core.domain.libro.MovimientoId
 import io.github.joako601.finanzas.ui.componentes.IconoEnCirculo
-import io.github.joako601.finanzas.nube.componentes.SelectorSegmentadoSeda
+import io.github.joako601.finanzas.core.ui.SelectorSegmentadoSeda
 import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas
 import io.github.joako601.finanzas.ui.componentes.TextoMontoAnimado
 import io.github.joako601.finanzas.ui.componentes.iconoDeCategoria
-import io.github.joako601.finanzas.nube.componentes.toqueTactil
+import io.github.joako601.finanzas.core.ui.toqueTactil
 import io.github.joako601.finanzas.ui.disponible.HojaLineaDeTiempo
 import io.github.joako601.finanzas.ui.formatoDiaCorto
 import io.github.joako601.finanzas.ui.recurrentes.RecurrentesViewModel
@@ -186,77 +188,57 @@ fun ContenidoAnalisis(
             )
         },
     ) { margenes ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = margenes.calculateTopPadding())
-                .consumeWindowInsets(margenes),
-            contentAlignment = Alignment.TopCenter,
-        ) {
-            Column(
-                modifier = Modifier
-                    .widthIn(max = 480.dp)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(
-                        start = 20.dp,
-                        end = 20.dp,
-                        top = 12.dp,
-                        bottom = margenes.calculateBottomPadding() + margenInferiorExtra + 32.dp,
-                    ),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                if (!estado.cargando && (!estado.tieneCuentasDeDinero || linea == null || corte == null)) {
-                    TarjetaFinanzas(modifier = Modifier.fillMaxWidth()) {
-                        Text(
-                            text = stringResource(R.string.sin_cuentas_para_disponible),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(20.dp),
-                        )
-                    }
-                } else if (linea != null && corte != null) {
-                    SelectorPeriodoAnalisis(
-                        seleccionado = periodoSeleccionado,
-                        onSeleccionar = { nuevo ->
-                            if (nuevo != periodoSeleccionado) {
-                                indiceInspeccionado = null
-                                periodoSeleccionado = nuevo
-                            }
-                        },
+        PaginaKren(margenes, arriba = 12.dp, abajo = margenInferiorExtra + 32.dp, separacion = 16.dp) {
+            if (!estado.cargando && (!estado.tieneCuentasDeDinero || linea == null || corte == null)) {
+                TarjetaFinanzas(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = stringResource(R.string.sin_cuentas_para_disponible),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(20.dp),
                     )
-
-                    if (periodoSeleccionado == PeriodoAnalisis.MES) {
-                        SelectorMes(
-                            mes = corte.desde,
-                            puedeAvanzar = estado.mesDesplazamiento < 0,
-                            onMover = onMoverMes,
-                        )
-                    }
-
-                    TarjetaPulsoLiquidez(
-                        corte = corte,
-                        linea = linea,
-                        indiceInspeccionado = indiceInspeccionado,
-                        onInspeccionarIndice = { indiceInspeccionado = it },
-                        onVerLineaDeTiempo = onVerLineaDeTiempo,
-                    )
-
-                    TarjetaFlujoPeriodo(
-                        periodo = periodoSeleccionado,
-                        corte = corte,
-                        hoy = linea.hoy,
-                    )
-
-                    TarjetaGastosPorCategoria(
-                        dineroQueTenias = corte.dineroQueTenias,
-                        categorias = corte.categorias,
-                        todas = corte.todasLasCategorias,
-                        onVerCategoria = { categoriaAbierta = it },
-                    )
-
-                    TarjetaPatrimonio(corte.patrimonio, corte.patrimonioMensual)
                 }
+            } else if (linea != null && corte != null) {
+                SelectorPeriodoAnalisis(
+                    seleccionado = periodoSeleccionado,
+                    onSeleccionar = { nuevo ->
+                        if (nuevo != periodoSeleccionado) {
+                            indiceInspeccionado = null
+                            periodoSeleccionado = nuevo
+                        }
+                    },
+                )
+
+                if (periodoSeleccionado == PeriodoAnalisis.MES) {
+                    SelectorMes(
+                        mes = corte.desde,
+                        puedeAvanzar = estado.mesDesplazamiento < 0,
+                        onMover = onMoverMes,
+                    )
+                }
+
+                TarjetaPulsoLiquidez(
+                    corte = corte,
+                    linea = linea,
+                    indiceInspeccionado = indiceInspeccionado,
+                    onInspeccionarIndice = { indiceInspeccionado = it },
+                    onVerLineaDeTiempo = onVerLineaDeTiempo,
+                )
+
+                TarjetaFlujoPeriodo(
+                    periodo = periodoSeleccionado,
+                    corte = corte,
+                    hoy = linea.hoy,
+                )
+
+                TarjetaGastosPorCategoria(
+                    dineroQueTenias = corte.dineroQueTenias,
+                    categorias = corte.categorias,
+                    todas = corte.todasLasCategorias,
+                    onVerCategoria = { categoriaAbierta = it },
+                )
+
+                TarjetaPatrimonio(corte.patrimonio, corte.patrimonioMensual)
             }
         }
     }

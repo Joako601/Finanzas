@@ -1,5 +1,6 @@
-package io.github.joako601.finanzas.ui.movimientos
+package io.github.joako601.finanzas.ui.cuentas
 
+import io.github.joako601.finanzas.ui.componentes.textoEditable
 import io.github.joako601.finanzas.ui.intentar
 import io.github.joako601.finanzas.ui.guardar
 import io.github.joako601.finanzas.ui.cerrar

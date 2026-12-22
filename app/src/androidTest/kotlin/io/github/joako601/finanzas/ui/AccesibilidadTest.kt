@@ -26,7 +26,7 @@ import io.github.joako601.finanzas.ui.movimientos.AccionesTarjetas
 import io.github.joako601.finanzas.ui.movimientos.ContenidoMovimientos
 import io.github.joako601.finanzas.ui.movimientos.DiaDeMovimientos
 import io.github.joako601.finanzas.ui.movimientos.EstadoMovimientos
-import io.github.joako601.finanzas.ui.movimientos.SaldoCuenta
+import io.github.joako601.finanzas.ui.cuentas.SaldoCuenta
 import io.github.joako601.finanzas.ui.recurrentes.EstadoRecurrentes
 import io.github.joako601.finanzas.ui.tarjetas.EstadoTarjetas
 import io.github.joako601.finanzas.ui.tema.TemaFinanzas

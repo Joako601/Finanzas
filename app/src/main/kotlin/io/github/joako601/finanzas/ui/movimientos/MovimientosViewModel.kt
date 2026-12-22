@@ -1,5 +1,10 @@
 package io.github.joako601.finanzas.ui.movimientos
 
+import io.github.joako601.finanzas.ui.componentes.textoEditable
+import io.github.joako601.finanzas.ui.cuentas.UltimaCuentaUsada
+import io.github.joako601.finanzas.ui.cuentas.estadoCuentas
+import io.github.joako601.finanzas.ui.dictado.PalabrasDictado
+import io.github.joako601.finanzas.ui.dictado.PreferenciaPalabrasDictado
 import io.github.joako601.finanzas.ui.intentar
 import io.github.joako601.finanzas.ui.guardar
 import io.github.joako601.finanzas.ui.cerrar
@@ -395,13 +400,6 @@ internal fun montoDeCaptura(texto: String): Dinero? = evaluarMonto(texto)?.takeI
 
 /** El resultado de una cuenta ("940÷4" → "235") si da más de cero; si no, el texto tal cual. */
 internal fun montoCalculado(texto: String): String = montoDeCaptura(texto)?.textoEditable() ?: texto
-
-/** "1234.50", o "100" si no tiene centavos: lo que el usuario escribiría en el campo de monto. */
-internal fun Dinero.textoEditable(): String {
-    val absoluto = absoluto().centavos
-    val centavos = absoluto % 100
-    return if (centavos == 0L) "${absoluto / 100}" else "${absoluto / 100}.${centavos.toString().padStart(2, '0')}"
-}
 
 /** Día local de un instante en milisegundos (la hora de un aviso). */
 private fun fechaLocal(millis: Long): LocalDate =

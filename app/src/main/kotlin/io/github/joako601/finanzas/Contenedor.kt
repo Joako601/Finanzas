@@ -28,8 +28,8 @@ import io.github.joako601.finanzas.mercado.AjustesInhabiles
 import io.github.joako601.finanzas.mercado.DatosPublicos
 import io.github.joako601.finanzas.recordatorios.Avisos
 import io.github.joako601.finanzas.recordatorios.Programador
-import io.github.joako601.finanzas.ui.movimientos.PreferenciaUltimaCuenta
-import io.github.joako601.finanzas.ui.movimientos.UltimaCuentaUsada
+import io.github.joako601.finanzas.ui.cuentas.PreferenciaUltimaCuenta
+import io.github.joako601.finanzas.ui.cuentas.UltimaCuentaUsada
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope

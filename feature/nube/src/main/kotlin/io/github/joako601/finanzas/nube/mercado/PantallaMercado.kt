@@ -4,7 +4,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,13 +21,11 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -37,13 +34,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import io.github.joako601.finanzas.nube.componentes.SelectorSegmentadoSeda
+import io.github.joako601.finanzas.core.ui.BotonPrincipal
+import io.github.joako601.finanzas.core.ui.SelectorSegmentadoSeda
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -78,11 +75,10 @@ import io.github.joako601.finanzas.nube.asistente.HojaAsistente
 import io.github.joako601.finanzas.nube.catalogo.AdminCatalogoViewModel
 import io.github.joako601.finanzas.nube.catalogo.PantallaAdminCatalogo
 import io.github.joako601.finanzas.nube.catalogo.TarjetaProductoFinanciero
-import io.github.joako601.finanzas.nube.componentes.CargandoKren
-import io.github.joako601.finanzas.nube.componentes.BotonSecundario
-import io.github.joako601.finanzas.nube.componentes.ColoresSemanticosNube
+import io.github.joako601.finanzas.core.ui.CargandoKren
+import io.github.joako601.finanzas.core.ui.BotonSecundario
+import io.github.joako601.finanzas.core.ui.ColoresSemanticos
 import io.github.joako601.finanzas.nube.componentes.IconoAlerta
-import io.github.joako601.finanzas.nube.componentes.toqueTactil
 import io.github.joako601.finanzas.nube.divisas.TipoCambio
 import io.github.joako601.finanzas.nube.divisas.formatearMontoDivisa
 import io.github.joako601.finanzas.nube.divisas.formatearTasaDivisa
@@ -316,28 +312,12 @@ private fun TarjetaServidorCaido(actualizando: Boolean, onReintentar: () -> Unit
                 )
             }
             Spacer(Modifier.height(24.dp))
-            val interaccion = remember { MutableInteractionSource() }
-            Button(
+            BotonPrincipal(
+                texto = stringResource(if (actualizando) R.string.mercado_reintentando else R.string.mercado_reintentar),
                 onClick = onReintentar,
-                enabled = !actualizando,
-                interactionSource = interaccion,
-                shape = MaterialTheme.shapes.small,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 52.dp)
-                    .toqueTactil(interaccion),
-            ) {
-                IconoReintentar(actualizando)
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    stringResource(if (actualizando) R.string.mercado_reintentando else R.string.mercado_reintentar),
-                    style = MaterialTheme.typography.labelLarge,
-                )
-            }
+                habilitado = !actualizando,
+                icono = { IconoReintentar(actualizando) },
+            )
         }
     }
 }
@@ -376,26 +356,12 @@ private fun TarjetaServidorCaidoConDatos(antiguedad: String, actualizando: Boole
                     )
                 }
             }
-            val interaccion = remember { MutableInteractionSource() }
-            OutlinedButton(
+            BotonSecundario(
+                texto = stringResource(if (actualizando) R.string.mercado_reintentando else R.string.mercado_reintentar),
                 onClick = onReintentar,
-                enabled = !actualizando,
-                interactionSource = interaccion,
-                shape = MaterialTheme.shapes.small,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 52.dp)
-                    .toqueTactil(interaccion),
-            ) {
-                IconoReintentar(actualizando)
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    stringResource(if (actualizando) R.string.mercado_reintentando else R.string.mercado_reintentar),
-                    style = MaterialTheme.typography.labelLarge,
-                )
-            }
+                habilitado = !actualizando,
+                icono = { IconoReintentar(actualizando) },
+            )
         }
     }
 }
@@ -442,9 +408,9 @@ private fun AvisoEstado(estado: EstadoMercado.Datos, ahora: Long, onIniciarSesio
     }
     val (texto, color) = when {
         estado.sesionExpirada -> stringResource(R.string.mercado_sesion_expirada) to MaterialTheme.colorScheme.error
-        !estado.conectado -> stringResource(R.string.mercado_sin_conexion, antiguedad) to ColoresSemanticosNube.aviso()
+        !estado.conectado -> stringResource(R.string.mercado_sin_conexion, antiguedad) to ColoresSemanticos.aviso()
         ahora - estado.datos.recibidoEn > DIA_MS ->
-            stringResource(R.string.mercado_datos_viejos, antiguedad) to ColoresSemanticosNube.aviso()
+            stringResource(R.string.mercado_datos_viejos, antiguedad) to ColoresSemanticos.aviso()
         else -> return
     }
     Surface(

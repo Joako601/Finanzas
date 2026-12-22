@@ -35,6 +35,7 @@ rootProject.name = "Finanzas"
 include(":app")
 include(":core:domain")
 include(":core:data")
+include(":core:ui")
 include(":core:voz")
 include(":feature:nube")
 

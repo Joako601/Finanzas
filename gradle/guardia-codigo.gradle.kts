@@ -6,6 +6,7 @@
 // - Imports sin uso: el compilador de Kotlin no avisa de ellos.
 // - Clases que crecen hasta ser "god classes": líneas del cuerpo y funciones públicas.
 // - Funciones y archivos demasiado largos.
+// - Paquetes de `ui/` que se importan en círculo: así ninguno puede salir a su propio módulo.
 //
 // Los límites son un trinquete: el máximo que hoy tiene el código, para que nada crezca
 // más. Al partir una clase o función grande, se bajan; nunca se suben sin una decisión
@@ -18,8 +19,8 @@
 object LimitesCodigo {
     const val LINEAS_CLASE = 373
     const val FUNCIONES_PUBLICAS_CLASE = 20
-    const val LINEAS_FUNCION = 305
-    const val LINEAS_ARCHIVO = 1092
+    const val LINEAS_FUNCION = 273
+    const val LINEAS_ARCHIVO = 1074
 }
 
 /** Nombres que Kotlin usa sin escribirlos (delegados y operadores): su import no se ve en el texto. */
@@ -46,16 +47,24 @@ abstract class VerificarCodigoTask : DefaultTask() {
     @TaskAction
     fun verificar() {
         val faltas = mutableListOf<String>()
+        val importa = mutableMapOf<String, MutableSet<String>>()
         fuentes.asFileTree.matching { include("**/*.kt") }.files.sortedBy { it.path }.forEach { archivo ->
             val ruta = archivo.path.removePrefix(raiz.get() + "/")
             val texto = archivo.readText()
             val codigo = sinComentariosNiCadenas(texto, conservarCadenas = false)
             faltas += importsSinUso(ruta, texto, sinComentariosNiCadenas(texto, conservarCadenas = true))
+            Regex("""^package ([\w.]+\.ui)\.(\w+)""", RegexOption.MULTILINE).find(texto)?.let { p ->
+                val (ui, propio) = p.destructured
+                Regex("""^import ${Regex.escape(ui)}\.([a-z]\w*)\.""", RegexOption.MULTILINE).findAll(texto)
+                    .map { it.groupValues[1] }.filter { it != propio }
+                    .toCollection(importa.getOrPut(propio) { mutableSetOf() })
+            }
             val lineas = texto.count { it == '\n' }
             if (lineas > LimitesCodigo.LINEAS_ARCHIVO) faltas += "$ruta: $lineas líneas (máximo ${LimitesCodigo.LINEAS_ARCHIVO})"
             faltas += clasesGrandes(ruta, codigo)
             faltas += funcionesLargas(ruta, codigo)
         }
+        faltas += circulos(importa)
         val salida = reporte.get().asFile
         salida.parentFile.mkdirs()
         salida.writeText(faltas.joinToString("\n"))
@@ -64,6 +73,21 @@ abstract class VerificarCodigoTask : DefaultTask() {
                 "Guardia de código (docs/reglas-de-codigo.md):\n" + faltas.joinToString("\n") { "  - $it" },
             )
         }
+    }
+
+    /** Los paquetes que llegan de vuelta a sí mismos siguiendo sus imports. */
+    private fun circulos(importa: Map<String, Set<String>>): List<String> {
+        fun alcanza(desde: String): Set<String> {
+            val vistos = mutableSetOf<String>()
+            val pendientes = ArrayDeque(importa[desde].orEmpty())
+            while (pendientes.isNotEmpty()) {
+                val actual = pendientes.removeFirst()
+                if (vistos.add(actual)) pendientes += importa[actual].orEmpty()
+            }
+            return vistos
+        }
+        val enCirculo = importa.keys.filter { it in alcanza(it) }.sorted()
+        return if (enCirculo.isEmpty()) emptyList() else listOf("ui/: paquetes que se importan en círculo: ${enCirculo.joinToString()}")
     }
 
     private fun importsSinUso(ruta: String, texto: String, codigo: String): List<String> {

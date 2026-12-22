@@ -6,8 +6,8 @@ import io.github.joako601.finanzas.ui.cerrar
 import io.github.joako601.finanzas.ui.editar
 import io.github.joako601.finanzas.ui.Formulario
 import io.github.joako601.finanzas.ui.componentes.RegistroGuardado
-import io.github.joako601.finanzas.ui.movimientos.PreferenciaPalabrasDictado
-import io.github.joako601.finanzas.ui.movimientos.PalabrasDictado
+import io.github.joako601.finanzas.ui.dictado.PreferenciaPalabrasDictado
+import io.github.joako601.finanzas.ui.dictado.PalabrasDictado
 import io.github.joako601.finanzas.core.domain.voz.interpretarMovimiento
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
@@ -34,7 +34,7 @@ import io.github.joako601.finanzas.core.domain.recurrentes.ServicioRecurrentes
 import io.github.joako601.finanzas.ui.componentes.limpiarMonto
 import io.github.joako601.finanzas.ui.diasDesde
 import io.github.joako601.finanzas.ui.hoy
-import io.github.joako601.finanzas.ui.movimientos.textoEditable
+import io.github.joako601.finanzas.ui.componentes.textoEditable
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async

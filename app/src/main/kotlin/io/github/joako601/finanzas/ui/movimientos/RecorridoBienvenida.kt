@@ -45,8 +45,8 @@ import io.github.joako601.finanzas.core.domain.analisis.GastoCategoria
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
 import io.github.joako601.finanzas.core.domain.metas.EstadoMetaAhorro
 import io.github.joako601.finanzas.core.domain.metas.EstadoRitmoTope
-import io.github.joako601.finanzas.ui.analisis.CienPuntos
-import io.github.joako601.finanzas.ui.analisis.colorDeFila
+import io.github.joako601.finanzas.ui.componentes.CienPuntos
+import io.github.joako601.finanzas.ui.componentes.colorDeFila
 import io.github.joako601.finanzas.ui.componentes.enPantalla
 import io.github.joako601.finanzas.ui.metas.BarraProgresoMeta
 import io.github.joako601.finanzas.ui.metas.BarraTopeConRitmo

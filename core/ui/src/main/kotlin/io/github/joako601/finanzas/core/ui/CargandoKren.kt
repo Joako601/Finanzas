@@ -1,4 +1,4 @@
-package io.github.joako601.finanzas.nube.componentes
+package io.github.joako601.finanzas.core.ui
 
 import androidx.compose.animation.core.EaseInOutSine
 import androidx.compose.animation.core.LinearEasing
@@ -25,7 +25,6 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import io.github.joako601.finanzas.nube.R
 
 /**
  * Indicador de carga de Kren para apartados completos: su punto verde al centro y sus dos
@@ -38,7 +37,7 @@ import io.github.joako601.finanzas.nube.R
 fun CargandoKren(
     modifier: Modifier = Modifier,
     tamano: Dp = 48.dp,
-    descripcion: String = stringResource(R.string.nube_cargando),
+    descripcion: String = stringResource(R.string.cargando_kren),
     color: Color = MaterialTheme.colorScheme.onSurface,
 ) {
     val quieto = rememberAnimacionesDesactivadas()
@@ -52,7 +51,7 @@ fun CargandoKren(
         label = "respiro",
     )
     val colorArcos = color
-    val colorPunto = ColoresSemanticosNube.exito()
+    val colorPunto = ColoresSemanticos.exito()
 
     Canvas(
         modifier
