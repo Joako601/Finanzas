@@ -8,8 +8,10 @@ import io.github.joako601.finanzas.core.domain.libro.Cuenta
 import io.github.joako601.finanzas.core.domain.libro.TipoCuenta
 import io.github.joako601.finanzas.core.domain.libro.CuentaId
 import io.github.joako601.finanzas.core.domain.libro.ErrorRegistro
+import io.github.joako601.finanzas.core.domain.libro.Movimiento
 import io.github.joako601.finanzas.core.domain.libro.MovimientoId
 import io.github.joako601.finanzas.core.domain.libro.MovimientoResumido
+import io.github.joako601.finanzas.core.domain.libro.resumir
 import io.github.joako601.finanzas.core.domain.metas.TopeCategoria
 import io.github.joako601.finanzas.core.domain.aviso.AvisoPendiente
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,8 +35,6 @@ data class EstadoMovimientos(
     val archivadas: List<SaldoCuenta> = emptyList(),
     /** Saldo de cada cuenta; en una tarjeta es negativo cuando se debe. */
     val saldos: Map<CuentaId, Dinero> = emptyMap(),
-    /** Línea de crédito de cada tarjeta, para no gastar más de lo disponible. */
-    val lineas: Map<CuentaId, Dinero> = emptyMap(),
     /** Categorías de gasto e ingreso archivadas, para reactivarlas desde Perfil. */
     val categoriasArchivadas: List<Cuenta> = emptyList(),
 )
@@ -169,6 +169,12 @@ fun estadoCuentas(cuentas: List<Cuenta>, saldos: Map<CuentaId, Dinero>): EstadoC
 
 data class DiaDeMovimientos(val fecha: LocalDate, val movimientos: List<MovimientoResumido>)
 
+/** El historial agrupado por día, en el orden en que llega. */
+fun diasDe(movimientos: List<Movimiento>, cuentas: Map<CuentaId, Cuenta>): List<DiaDeMovimientos> = movimientos
+    .map { it.resumir(cuentas) }
+    .groupBy { it.movimiento.fecha }
+    .map { (fecha, lista) -> DiaDeMovimientos(fecha, lista) }
+
 /** Categorías para [captura]; al editar, la archivada del movimiento sigue disponible. */
 fun EstadoMovimientos.categoriasPara(captura: Captura): List<Cuenta> = when (captura.clase) {
     ClaseRegistro.GASTO -> categoriasDeGasto + captura.archivadas.filter { it.tipo == TipoCuenta.GASTO }
@@ -209,6 +215,8 @@ data class Captura(
 
 /** Diálogo de transferencia entre cuentas propias abierto. */
 data class Transferencia(
+    /** Entre cuáles se puede mover; al editar, incluye las suyas aunque ya estén archivadas. */
+    val cuentas: List<Cuenta> = emptyList(),
     val montoTexto: String = "",
     val desdeId: CuentaId? = null,
     val haciaId: CuentaId? = null,
@@ -220,8 +228,10 @@ data class Transferencia(
     val errorAlGuardar: Boolean = false,
     val guardando: Boolean = false,
     val editando: MovimientoId? = null,
-    val archivadas: List<Cuenta> = emptyList(),
-)
+) {
+    val desde: Cuenta? get() = cuentas.firstOrNull { it.id == desdeId }
+    val hacia: Cuenta? get() = cuentas.firstOrNull { it.id == haciaId }
+}
 
 /** Diálogo de nueva cuenta o edición de cuenta existente abierto. */
 data class NuevaCuenta(

@@ -15,20 +15,11 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.joako601.finanzas.FinanzasApp
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
-import io.github.joako601.finanzas.core.domain.libro.ClaseMovimiento
-import io.github.joako601.finanzas.core.domain.libro.Cuenta
 import io.github.joako601.finanzas.core.domain.libro.CuentaId
-import io.github.joako601.finanzas.core.domain.libro.MovimientoId
-import io.github.joako601.finanzas.core.domain.libro.MovimientoResumido
-import io.github.joako601.finanzas.core.domain.libro.Movimiento
-import io.github.joako601.finanzas.core.domain.libro.Registro
 import io.github.joako601.finanzas.core.domain.libro.RepositorioLibro
-import io.github.joako601.finanzas.core.domain.libro.TipoCuenta
 import io.github.joako601.finanzas.core.domain.tarjetas.AnalisisTarjeta
 import io.github.joako601.finanzas.core.domain.tarjetas.AnalizadorTarjeta
 import io.github.joako601.finanzas.core.domain.tarjetas.CalendarioTarjeta
-import io.github.joako601.finanzas.core.domain.tarjetas.ErrorEstadoDeCuenta
-import io.github.joako601.finanzas.core.domain.tarjetas.EstadoDeCuenta
 import io.github.joako601.finanzas.core.domain.tarjetas.ErrorTarjeta
 import io.github.joako601.finanzas.core.domain.tarjetas.RepositorioTarjetas
 import io.github.joako601.finanzas.core.domain.tarjetas.ServicioTarjetas
@@ -76,10 +67,6 @@ data class EstadoTarjetas(
     /** `true` hasta la primera lectura de la base: Inicio no dibuja la sección vacía antes de tiempo. */
     val cargando: Boolean = true,
     val tarjetas: List<ResumenTarjeta> = emptyList(),
-    /** Cuentas desde las que se puede pagar una tarjeta (efectivo y débito). */
-    val cuentasParaPagar: List<Cuenta> = emptyList(),
-    /** Saldo actual en cada cuenta de efectivo o débito, archivadas incluidas (para corregir pagos viejos). */
-    val saldosCuentasParaPagar: Map<CuentaId, Dinero> = emptyMap(),
 )
 
 /** Diálogo de alta de tarjeta. Los campos son texto tal cual se escribe. */
@@ -113,60 +100,14 @@ data class EdicionTarjeta(
     val confirmandoArchivar: Boolean = false,
 )
 
-enum class ErrorPago {
-    MONTO_INVALIDO,
-    SIN_CUENTA,
-
-    /** El pago deja en negativo la cuenta de origen. */
-    SIN_FONDOS,
-}
-
-/** Diálogo de pago de tarjeta con análisis y simulación de intereses en vivo. */
-data class PagoTarjeta(
-    val tarjeta: Tarjeta,
-    val montoTexto: String,
-    val desdeId: CuentaId?,
-    val fecha: LocalDate,
-    val analisis: AnalisisTarjeta? = null,
-    val tasaAnualPorcentaje: Int = AnalizadorTarjeta.TASA_ANUAL_REFERENCIA_MEXICO,
-    val errores: Set<ErrorPago> = emptySet(),
-    val errorAlGuardar: Boolean = false,
-    val guardando: Boolean = false,
-    /** Pago ya guardado que se está corrigiendo; `null` si es un pago nuevo. */
-    val editando: MovimientoId? = null,
-    /** Nota del pago original, para no perderla al corregirlo. */
-    val nota: String = "",
-    /** Cuenta origen del pago que se corrige, si ya fue archivada: sigue siendo elegible. */
-    val origenArchivado: Cuenta? = null,
-    /** Pago que se corrige, para devolver lo que ya había salido de su cuenta. */
-    val anterior: Movimiento? = null,
-    /** Lo que alcanza en la cuenta de origen; solo viene con [ErrorPago.SIN_FONDOS]. */
-    val disponible: Dinero? = null,
-)
-
-/** Diálogo de captura de estado de cuenta. */
-data class CapturaEstadoDeCuenta(
-    val tarjeta: Tarjeta,
-    val fechaCorte: LocalDate,
-    val fechaLimite: LocalDate,
-    val fechaCorteOriginal: LocalDate? = null,
-    val pagoSinIntereses: String = "",
-    val pagoMinimo: String = "",
-    val errores: Set<ErrorEstadoDeCuenta> = emptySet(),
-    val errorAlGuardar: Boolean = false,
-    val guardando: Boolean = false,
-    /** Al editar un estado guardado: el diálogo muestra la confirmación de eliminarlo. */
-    val confirmandoEliminar: Boolean = false,
-)
-
 /**
- * ViewModel de la sección de tarjetas. Convive en la misma pantalla con
- * MovimientosViewModel; cada uno se encarga de su parte y ambos leen la misma base,
- * así que un pago registrado aquí aparece solo en la lista de movimientos.
+ * Las tarjetas y su alta, edición y detalle. Pagar ([PagoTarjetaViewModel]) y capturar el
+ * estado de cuenta ([EstadoDeCuentaViewModel]) van aparte; todos leen la misma base, así que
+ * lo que uno guarda aparece solo en los demás.
  */
 class TarjetasViewModel(
     private val libro: RepositorioLibro,
-    private val repositorioTarjetas: RepositorioTarjetas,
+    repositorioTarjetas: RepositorioTarjetas,
     private val servicio: ServicioTarjetas,
     private val fechaDeHoy: () -> LocalDate,
     calendario: Flow<CalendarioBancario> = flowOf(CalendarioBancario.NINGUNO),
@@ -187,8 +128,6 @@ class TarjetasViewModel(
         val porId = cuentas.associateBy { it.id }
         val pagos = pagosATarjetas(movimientos, porId)
         val compras = comprasAMeses(movimientos, porId, tarjetas).filter { it.activaAl(hoy) }
-        val cuentasActivas = cuentas.filter { it.tipo == TipoCuenta.ACTIVO && !it.archivada }
-        val saldosActivas = cuentas.filter { it.tipo == TipoCuenta.ACTIVO }.associate { it.id to (saldos[it.id] ?: Dinero.CERO) }
 
         EstadoTarjetas(
             cargando = false,
@@ -215,8 +154,6 @@ class TarjetasViewModel(
                     },
                 )
             },
-            cuentasParaPagar = cuentasActivas,
-            saldosCuentasParaPagar = saldosActivas,
         )
     }
         .flowOn(Dispatchers.Default)
@@ -230,12 +167,6 @@ class TarjetasViewModel(
 
     private val _detalleTarjetaId = MutableStateFlow<CuentaId?>(null)
     val detalleTarjetaId: StateFlow<CuentaId?> = _detalleTarjetaId.asStateFlow()
-
-    private val _pago = MutableStateFlow<PagoTarjeta?>(null)
-    val pago: StateFlow<PagoTarjeta?> = _pago.asStateFlow()
-
-    private val _captura = MutableStateFlow<CapturaEstadoDeCuenta?>(null)
-    val captura: StateFlow<CapturaEstadoDeCuenta?> = _captura.asStateFlow()
 
     // ---- Detalle y Edición ----
 
@@ -362,214 +293,6 @@ class TarjetasViewModel(
                 throw e
             } catch (e: Exception) {
                 _nuevaTarjeta.update { it?.copy(guardando = false, errorAlGuardar = true) }
-            }
-        }
-    }
-
-    // ---- Pago ----
-
-    /**
-     * Abre el pago. Sugiere [montoSugerido] si se indica (por ejemplo, desde la línea de
-     * tiempo: un estado vencido o el estimado sin estado de cuenta); si no, lo que falta
-     * para no generar intereses del estado vigente o vencido, o la deuda total si está en ciclo.
-     */
-    fun abrirPago(resumen: ResumenTarjeta, montoSugerido: Dinero? = null) {
-        val exigibleCiclo = resumen.analisis.progresoCiclo?.restanteSinIntereses
-        val sugerido = montoSugerido
-            ?: exigibleCiclo?.takeIf { it.esPositivo }
-            ?: resumen.analisis.desglose.deudaTotal.takeIf { it.esPositivo }
-        val tasa = resumen.tarjeta.tasaAnual ?: AnalizadorTarjeta.TASA_ANUAL_REFERENCIA_MEXICO
-
-        // Preseleccionar la primera cuenta cuyo saldo cubra el pago, o la primera cuenta disponible.
-        val cuentas = estado.value.cuentasParaPagar
-        val saldos = estado.value.saldosCuentasParaPagar
-        val cuentaPreferida = if (sugerido != null) {
-            cuentas.firstOrNull { (saldos[it.id] ?: Dinero.CERO) >= sugerido } ?: cuentas.firstOrNull()
-        } else {
-            cuentas.firstOrNull()
-        }
-
-        _pago.value = PagoTarjeta(
-            tarjeta = resumen.tarjeta,
-            montoTexto = sugerido?.textoEditable().orEmpty(),
-            desdeId = cuentaPreferida?.id,
-            fecha = fechaDeHoy(),
-            analisis = resumen.analisis,
-            tasaAnualPorcentaje = tasa,
-        )
-    }
-
-    /**
-     * Abre un pago a tarjeta ya registrado para corregir monto, cuenta o fecha. Sin el análisis
-     * de la tarjeta: la deuda actual ya descuenta este pago y sus sugerencias confundirían.
-     */
-    fun abrirEdicionPago(resumen: MovimientoResumido) {
-        val id = resumen.movimiento.id ?: return
-        if (resumen.clase != ClaseMovimiento.PAGO_TARJETA) return
-        val tarjeta = estado.value.tarjetas.firstOrNull { it.tarjeta.cuenta.id == resumen.contraparte?.id }?.tarjeta ?: return
-        _pago.value = PagoTarjeta(
-            tarjeta = tarjeta,
-            montoTexto = resumen.monto.textoEditable(),
-            desdeId = resumen.cuenta?.id,
-            fecha = resumen.movimiento.fecha,
-            editando = id,
-            nota = resumen.movimiento.descripcion,
-            origenArchivado = resumen.cuenta?.takeIf { it.archivada },
-            anterior = resumen.movimiento,
-        )
-    }
-
-    fun cerrarPago() {
-        _pago.value = null
-    }
-
-    /** Selecciona explícitamente una cuenta recién creada desde "+ Agregar cuenta" mientras el diálogo de pago está abierto. */
-    fun seleccionarCuentaPago(id: CuentaId) {
-        _pago.update { actual ->
-            actual?.copy(desdeId = id, errores = actual.errores - ErrorPago.SIN_CUENTA)
-        }
-    }
-
-    fun editarPago(cambio: PagoTarjeta.() -> PagoTarjeta) {
-        val antes = _pago.value ?: return
-        val despues = antes.cambio().copy(errores = emptySet(), errorAlGuardar = false)
-        _pago.value = despues
-        // La tasa elegida queda guardada en la tarjeta (v7) para la próxima simulación.
-        if (despues.tasaAnualPorcentaje != antes.tasaAnualPorcentaje) {
-            viewModelScope.launch {
-                try {
-                    repositorioTarjetas.guardarTasaAnual(despues.tarjeta.id, despues.tasaAnualPorcentaje)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    // Sin dinero de por medio: la simulación sigue con la tasa elegida; solo no se recuerda.
-                }
-            }
-        }
-    }
-
-    fun guardarPago() {
-        val actual = _pago.value ?: return
-        if (actual.guardando) return
-        val monto = Dinero.parsear(actual.montoTexto)?.takeIf { it.esPositivo }
-        val desde = (estado.value.cuentasParaPagar + listOfNotNull(actual.origenArchivado)).firstOrNull { it.id == actual.desdeId }
-        // shortcut: usa los saldos en memoria, no una transacción; basta con una sola persona usando la app.
-        val disponible = desde?.let { Registro.disponibleEn(it, estado.value.saldosCuentasParaPagar[it.id] ?: Dinero.CERO, null, actual.anterior) }
-        val errores = buildSet {
-            if (monto == null) add(ErrorPago.MONTO_INVALIDO)
-            if (desde == null) add(ErrorPago.SIN_CUENTA)
-            if (monto != null && disponible != null && monto > disponible) add(ErrorPago.SIN_FONDOS)
-        }
-        if (errores.isNotEmpty()) {
-            _pago.value = actual.copy(errores = errores, disponible = disponible)
-            return
-        }
-        _pago.value = actual.copy(guardando = true)
-        viewModelScope.launch {
-            try {
-                val movimiento = Registro.pagoDeTarjeta(actual.fecha, monto!!, desde!!, actual.tarjeta.cuenta, actual.nota)
-                if (actual.editando == null) libro.registrar(movimiento) else libro.actualizar(movimiento.copy(id = actual.editando))
-                _pago.value = null
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _pago.update { it?.copy(guardando = false, errorAlGuardar = true) }
-            }
-        }
-    }
-
-    // ---- Estado de cuenta ----
-
-    fun abrirCaptura(resumen: ResumenTarjeta) {
-        val hoy = fechaDeHoy()
-        val ultimoCorte = CalendarioTarjeta.ultimoCorteHasta(resumen.tarjeta, hoy)
-        val estadoEditable = when (val s = resumen.situacion) {
-            is SituacionTarjeta.CapturaPendiente -> null
-            is SituacionTarjeta.PagoPendiente -> s.estado
-            is SituacionTarjeta.Pagado -> s.estado
-            is SituacionTarjeta.EnCiclo -> resumen.analisis.vencidoPendiente?.estado
-                ?.takeIf { it.fechaCorte >= ultimoCorte }
-        }
-        val (corte, limite) = when (val s = resumen.situacion) {
-            is SituacionTarjeta.CapturaPendiente -> s.cortePredicho to s.limitePredicho
-            else -> if (estadoEditable != null) {
-                estadoEditable.fechaCorte to estadoEditable.fechaLimite
-            } else {
-                ultimoCorte to CalendarioTarjeta.limiteParaCorte(resumen.tarjeta, ultimoCorte)
-            }
-        }
-        _captura.value = CapturaEstadoDeCuenta(
-            tarjeta = resumen.tarjeta,
-            fechaCorte = corte,
-            fechaLimite = limite,
-            fechaCorteOriginal = estadoEditable?.fechaCorte,
-            pagoSinIntereses = estadoEditable?.pagoSinIntereses?.textoEditable().orEmpty(),
-            pagoMinimo = estadoEditable?.pagoMinimo?.textoEditable().orEmpty(),
-        )
-    }
-
-    /** Corregir un estado de cuenta ya capturado, aunque no sea el último (desde el historial). */
-    fun abrirEdicionEstado(tarjeta: Tarjeta, estado: EstadoDeCuenta) {
-        _captura.value = CapturaEstadoDeCuenta(
-            tarjeta = tarjeta,
-            fechaCorte = estado.fechaCorte,
-            fechaLimite = estado.fechaLimite,
-            fechaCorteOriginal = estado.fechaCorte,
-            pagoSinIntereses = estado.pagoSinIntereses.textoEditable(),
-            pagoMinimo = estado.pagoMinimo.textoEditable(),
-        )
-    }
-
-    fun cerrarCaptura() {
-        _captura.value = null
-    }
-
-    fun pedirEliminarEstado() = _captura.update {
-        if (it?.fechaCorteOriginal == null || it.guardando) it else it.copy(confirmandoEliminar = true, errorAlGuardar = false)
-    }
-
-    fun cancelarEliminarEstado() = _captura.update { it?.copy(confirmandoEliminar = false) }
-
-    /** Borra un estado de cuenta capturado por error. Compras y pagos no cambian. */
-    fun eliminarEstado() {
-        val actual = _captura.value ?: return
-        val corte = actual.fechaCorteOriginal ?: return
-        if (actual.guardando || !actual.confirmandoEliminar) return
-        _captura.value = actual.copy(guardando = true, errorAlGuardar = false)
-        viewModelScope.launch {
-            try {
-                repositorioTarjetas.eliminarEstadoDeCuenta(actual.tarjeta.id, corte)
-                _captura.value = null
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _captura.update { it?.copy(guardando = false, errorAlGuardar = true) }
-            }
-        }
-    }
-
-    fun editarCaptura(cambio: CapturaEstadoDeCuenta.() -> CapturaEstadoDeCuenta) =
-        _captura.update { it?.cambio()?.copy(errores = emptySet(), errorAlGuardar = false) }
-
-    fun guardarCaptura() {
-        val actual = _captura.value ?: return
-        if (actual.guardando) return
-        _captura.value = actual.copy(guardando = true)
-        viewModelScope.launch {
-            try {
-                val errores = servicio.capturarEstadoDeCuenta(
-                    tarjeta = actual.tarjeta,
-                    fechaCorte = actual.fechaCorte,
-                    fechaLimite = actual.fechaLimite,
-                    pagoSinInteresesTexto = actual.pagoSinIntereses,
-                    pagoMinimoTexto = actual.pagoMinimo,
-                    fechaCorteAnterior = actual.fechaCorteOriginal,
-                )
-                _captura.value = if (errores.isEmpty()) null else actual.copy(errores = errores)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _captura.update { it?.copy(guardando = false, errorAlGuardar = true) }
             }
         }
     }

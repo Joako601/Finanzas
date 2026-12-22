@@ -52,6 +52,7 @@ import io.github.joako601.finanzas.core.domain.dinero.Dinero
 import io.github.joako601.finanzas.core.domain.dinero.sumar
 import io.github.joako601.finanzas.core.domain.libro.Cuenta
 import io.github.joako601.finanzas.core.domain.libro.CuentaId
+import io.github.joako601.finanzas.core.domain.libro.ErrorRegistro
 import io.github.joako601.finanzas.core.domain.tarjetas.AnalizadorTarjeta
 import io.github.joako601.finanzas.core.domain.tarjetas.CategoriaSimulacionPago
 import io.github.joako601.finanzas.core.domain.tarjetas.ErrorEstadoDeCuenta
@@ -70,6 +71,7 @@ import io.github.joako601.finanzas.ui.componentes.limpiarMonto
 import io.github.joako601.finanzas.ui.formatoCorto
 import io.github.joako601.finanzas.ui.movimientos.CampoTerminacion
 import io.github.joako601.finanzas.ui.movimientos.ConfirmarArchivar
+import io.github.joako601.finanzas.ui.movimientos.ERRORES_MONTO
 import io.github.joako601.finanzas.ui.movimientos.SelectorBanco
 import io.github.joako601.finanzas.ui.movimientos.textoEditable
 import io.github.joako601.finanzas.ui.tema.TemaFinanzas
@@ -317,9 +319,8 @@ fun DialogoPagoTarjeta(
             etiqueta = stringResource(R.string.monto),
             prefijo = "$",
             error = when {
-                ErrorPago.MONTO_INVALIDO in pago.errores -> stringResource(R.string.error_monto_pago)
-                ErrorPago.SIN_FONDOS in pago.errores && pago.disponible != null ->
-                    stringResource(R.string.error_sin_fondos_cuanto, pago.disponible.enPantalla())
+                pago.disponible != null -> stringResource(R.string.error_sin_fondos_cuanto, pago.disponible.enPantalla())
+                pago.errores.any { it in ERRORES_MONTO } -> stringResource(R.string.error_monto_pago)
                 else -> null
             },
             teclado = TECLADO_MONTO,
@@ -366,7 +367,7 @@ fun DialogoPagoTarjeta(
             }
         }
 
-        if (ErrorPago.SIN_CUENTA in pago.errores) {
+        if (ErrorRegistro.SIN_CUENTA in pago.errores) {
             Text(stringResource(R.string.error_sin_cuenta_pago), color = MaterialTheme.colorScheme.error)
         }
         SelectorFecha(fecha = pago.fecha, onCambiar = { f -> onEditar { copy(fecha = f) } })

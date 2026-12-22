@@ -4,6 +4,7 @@ import io.github.joako601.finanzas.core.domain.dinero.Dinero
 import io.github.joako601.finanzas.core.domain.libro.Cuenta
 import io.github.joako601.finanzas.core.domain.libro.CuentaId
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.datetime.LocalDate
 
 /**
@@ -36,3 +37,7 @@ public interface RepositorioTarjetas {
 
     public suspend fun eliminarEstadoDeCuenta(tarjetaId: CuentaId, fechaCorte: LocalDate)
 }
+
+/** Línea de crédito de una tarjeta; `null` si [id] no es una tarjeta. */
+public suspend fun RepositorioTarjetas.lineaDe(id: CuentaId): Dinero? =
+    observarTarjetas().first().firstOrNull { it.id == id }?.lineaDeCredito

@@ -202,6 +202,24 @@ public object Registro {
         return ResultadoRegistro.Valido(transferencia(fecha, monto, desde!!, hacia!!, nota))
     }
 
+    /** Valida la captura de un pago a [tarjeta]; como [desdeCaptura], junta todos los errores. */
+    public fun desdePagoDeTarjeta(
+        montoTexto: String,
+        desde: Cuenta?,
+        tarjeta: Cuenta,
+        fecha: LocalDate,
+        nota: String,
+        disponible: Dinero? = null,
+    ): ResultadoRegistro {
+        val errores = mutableSetOf<ErrorRegistro>()
+        val monto = montoCapturado(montoTexto, errores)
+        if (desde == null || desde.tipo != TipoCuenta.ACTIVO) errores += ErrorRegistro.SIN_CUENTA
+
+        if (errores.isNotEmpty()) return ResultadoRegistro.Invalido(errores)
+        sinFondos(monto!!, disponible)?.let { return it }
+        return ResultadoRegistro.Valido(pagoDeTarjeta(fecha, monto, desde!!, tarjeta, nota))
+    }
+
     /**
      * Cuánto se puede sacar de [cuenta]: su saldo si es de dinero, o la línea menos la deuda
      * si es tarjeta ([saldo] negativo = deuda). Null = sin límite (tarjeta sin línea, categoría).

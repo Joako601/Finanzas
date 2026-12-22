@@ -11,6 +11,7 @@ import io.github.joako601.finanzas.core.domain.libro.Cuenta
 import io.github.joako601.finanzas.core.domain.libro.CuentaId
 import io.github.joako601.finanzas.core.domain.libro.Registro
 import io.github.joako601.finanzas.core.domain.libro.ResultadoRegistro
+import io.github.joako601.finanzas.core.domain.libro.ServicioLibro
 import io.github.joako601.finanzas.core.domain.libro.TipoCuenta
 import io.github.joako601.finanzas.core.domain.recurrentes.Periodicidad
 import io.github.joako601.finanzas.core.domain.recurrentes.Recurrente
@@ -41,7 +42,7 @@ class RepositorioRecurrentesRoomTest {
         baseDeDatos = FinanzasDatabase.enMemoria(InstrumentationRegistry.getInstrumentation().targetContext)
         libro = RepositorioLibroRoom(baseDeDatos)
         repositorio = RepositorioRecurrentesRoom(baseDeDatos.recurrentesDao())
-        servicio = ServicioRecurrentes(libro, repositorio)
+        servicio = ServicioRecurrentes(ServicioLibro(libro), repositorio)
     }
 
     @After

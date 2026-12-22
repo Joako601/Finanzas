@@ -17,6 +17,7 @@ import io.github.joako601.finanzas.core.domain.recurrentes.ServicioRecurrentes
 import io.github.joako601.finanzas.core.domain.tarjetas.RepositorioTarjetas
 import io.github.joako601.finanzas.core.domain.tarjetas.CalendarioBancario
 import io.github.joako601.finanzas.core.domain.tarjetas.ServicioTarjetas
+import io.github.joako601.finanzas.core.domain.tarjetas.lineaDe
 import io.github.joako601.finanzas.mercado.AjustesInhabiles
 import io.github.joako601.finanzas.mercado.DatosPublicos
 import io.github.joako601.finanzas.recordatorios.Avisos
@@ -81,13 +82,12 @@ class Contenedor(context: Context) {
 
         override fun observarMovimientos(): Flow<List<Movimiento>> = movimientos
     }
-    val servicioLibro: ServicioLibro = ServicioLibro(repositorioLibro)
-
     val repositorioTarjetas: RepositorioTarjetas = datos.repositorioTarjetas
+    val servicioLibro: ServicioLibro = ServicioLibro(repositorioLibro, repositorioTarjetas::lineaDe)
     val servicioTarjetas: ServicioTarjetas = ServicioTarjetas(repositorioLibro, repositorioTarjetas)
 
     val repositorioRecurrentes: RepositorioRecurrentes = datos.repositorioRecurrentes
-    val servicioRecurrentes: ServicioRecurrentes = ServicioRecurrentes(repositorioLibro, repositorioRecurrentes, repositorioTarjetas)
+    val servicioRecurrentes: ServicioRecurrentes = ServicioRecurrentes(servicioLibro, repositorioRecurrentes)
 
     val repositorioMetas: RepositorioMetas = datos.repositorioMetas
     val servicioMetas: ServicioMetas = ServicioMetas(repositorioMetas)

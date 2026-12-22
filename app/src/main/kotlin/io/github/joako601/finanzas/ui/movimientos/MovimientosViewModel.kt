@@ -14,15 +14,13 @@ import io.github.joako601.finanzas.core.domain.libro.Cuenta
 import io.github.joako601.finanzas.core.domain.libro.CuentaId
 import io.github.joako601.finanzas.core.domain.libro.ErrorRegistro
 import io.github.joako601.finanzas.core.domain.libro.Movimiento
-import io.github.joako601.finanzas.core.domain.libro.MovimientoId
 import io.github.joako601.finanzas.core.domain.libro.MovimientoResumido
 import io.github.joako601.finanzas.core.domain.libro.Registro
 import io.github.joako601.finanzas.core.domain.libro.RepositorioLibro
 import io.github.joako601.finanzas.core.domain.libro.ResultadoRegistro
+import io.github.joako601.finanzas.core.domain.libro.ServicioLibro
 import io.github.joako601.finanzas.core.domain.libro.TipoCuenta
-import io.github.joako601.finanzas.core.domain.libro.resumir
 import io.github.joako601.finanzas.core.domain.libro.totalEnCuentas
-import io.github.joako601.finanzas.ui.componentes.limpiarMonto
 import io.github.joako601.finanzas.ui.hoy
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
@@ -60,19 +58,20 @@ import kotlinx.datetime.toKotlinLocalDate
 /**
  * ViewModel de la pantalla principal.
  *
- * Flujo unidireccional: la pantalla lee [estado], [captura] y [transferencia], y solo
- * los cambia llamando funciones de aquí. El ViewModel sobrevive a rotaciones de
- * pantalla; lo que el usuario estaba capturando no se pierde al girar el teléfono.
+ * Flujo unidireccional: la pantalla lee [estado] y [captura], y solo los cambia llamando
+ * funciones de aquí. Transferir ([TransferenciaViewModel]) y buscar ([BusquedaViewModel]) van
+ * aparte. El ViewModel sobrevive a rotaciones de pantalla; lo que el usuario estaba
+ * capturando no se pierde al girar el teléfono.
  */
 class MovimientosViewModel(
     private val repositorio: RepositorioLibro,
+    private val servicio: ServicioLibro,
     private val fechaDeHoy: () -> LocalDate,
     private val ultimaCuentaUsada: UltimaCuentaUsada = UltimaCuentaUsada.EnMemoria(),
     private val palabrasDictado: PalabrasDictado = PalabrasDictado.EnMemoria(),
     topes: Flow<List<TopeCategoria>> = flowOf(emptyList()),
     private val avisosBancarios: RepositorioAvisos? = null,
     private val cuentasPorBanco: CuentasPorBanco = CuentasPorBanco.EnMemoria(),
-    lineasDeCredito: Flow<Map<CuentaId, Dinero>> = flowOf(emptyMap()),
 ) : ViewModel() {
 
     /** Movimientos que sugirieron los avisos de los bancos, del más reciente al más viejo. */
@@ -111,15 +110,10 @@ class MovimientosViewModel(
         repositorio.observarCuentas(),
         repositorio.observarSaldos(),
         repositorio.observarMovimientos(),
-        lineasDeCredito,
-    ) { cuentas, saldos, movimientos, lineas ->
-        val porId = cuentas.associateBy { it.id }
+    ) { cuentas, saldos, movimientos ->
         val activas = cuentas.filterNot { it.archivada }
         val deCuentas = estadoCuentas(cuentas, saldos)
-        val dias = movimientos
-            .map { it.resumir(porId) }
-            .groupBy { it.movimiento.fecha }
-            .map { (fecha, lista) -> DiaDeMovimientos(fecha, lista) }
+        val dias = diasDe(movimientos, cuentas.associateBy { it.id })
         EstadoMovimientos(
             cargando = false,
             cuentasDeDinero = deCuentas.cuentasDeDinero,
@@ -130,7 +124,6 @@ class MovimientosViewModel(
             dias = dias,
             archivadas = deCuentas.archivadas,
             saldos = saldos,
-            lineas = lineas,
             categoriasArchivadas = cuentas.filter { it.archivada && (it.tipo == TipoCuenta.GASTO || it.tipo == TipoCuenta.INGRESO) },
         )
     }
@@ -139,32 +132,6 @@ class MovimientosViewModel(
         // Mientras la pantalla esté visible se mantiene suscrito; 5 s de gracia evitan
         // reconsultar la base en una rotación de pantalla.
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), EstadoMovimientos())
-
-    // ---- Búsqueda y filtros ----
-
-    private val _filtro = MutableStateFlow<Filtro?>(null)
-
-    /** `null` = búsqueda cerrada. */
-    val filtro: StateFlow<Filtro?> = _filtro.asStateFlow()
-
-    /** Filtra el mismo historial que ya se leyó: ninguna consulta nueva a la base. */
-    val resultado: StateFlow<ResultadoFiltro?> = combine(estado, _filtro) { e, f -> f?.let { filtrar(e.dias, it) } }
-        .flowOn(Dispatchers.Default)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-
-    /** [inicial]: p. ej. ya filtrada por la cuenta que se tocó en "Ver movimientos". */
-    fun abrirBusqueda(inicial: Filtro = Filtro()) {
-        _filtro.value = inicial
-    }
-
-    /** Desde la edición de una cuenta: sus movimientos, con todo lo demás sin filtrar. */
-    fun verMovimientosDe(cuentaId: CuentaId) = abrirBusqueda(Filtro(cuentaId = cuentaId))
-
-    fun cerrarBusqueda() {
-        _filtro.value = null
-    }
-
-    fun cambiarFiltro(cambio: Filtro.() -> Filtro) = _filtro.update { it?.cambio() }
 
     private val _captura = MutableStateFlow<Captura?>(null)
     val captura: StateFlow<Captura?> = _captura.asStateFlow()
@@ -175,9 +142,6 @@ class MovimientosViewModel(
     }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-
-    private val _transferencia = MutableStateFlow<Transferencia?>(null)
-    val transferencia: StateFlow<Transferencia?> = _transferencia.asStateFlow()
 
     private val _registrados = Channel<RegistroGuardado>(Channel.BUFFERED)
 
@@ -248,50 +212,26 @@ class MovimientosViewModel(
         _captura.value = null
     }
 
-    /**
-     * Abre un movimiento guardado para editarlo: un gasto o ingreso en la hoja de captura,
-     * una transferencia en su diálogo. Los demás (saldo inicial, pago de tarjeta) no se editan.
-     */
+    /** Abre un gasto o ingreso guardado para corregirlo; los demás movimientos no usan esta hoja. */
     fun abrirEdicion(resumen: MovimientoResumido) {
         val movimiento = resumen.movimiento
         val id = movimiento.id ?: return
-        if (!esEditable(resumen)) return
-        val archivadas = listOfNotNull(resumen.cuenta, resumen.categoria, resumen.contraparte).filter { it.archivada }
-        when (resumen.clase) {
-            ClaseMovimiento.GASTO, ClaseMovimiento.INGRESO -> _captura.value = Captura(
-                clase = if (resumen.clase == ClaseMovimiento.GASTO) ClaseRegistro.GASTO else ClaseRegistro.INGRESO,
-                montoTexto = resumen.monto.textoEditable(),
-                cuentaId = resumen.cuenta?.id,
-                categoriaId = resumen.categoria?.id,
-                fecha = movimiento.fecha,
-                nota = movimiento.descripcion,
-                editando = id,
-                archivadas = archivadas,
-                meses = movimiento.meses,
-            )
-            ClaseMovimiento.TRANSFERENCIA -> _transferencia.value = Transferencia(
-                montoTexto = resumen.monto.textoEditable(),
-                desdeId = resumen.cuenta?.id,
-                haciaId = resumen.contraparte?.id,
-                fecha = movimiento.fecha,
-                nota = movimiento.descripcion,
-                editando = id,
-                archivadas = archivadas,
-            )
-            else -> Unit
+        val clase = when (resumen.clase) {
+            ClaseMovimiento.GASTO -> ClaseRegistro.GASTO
+            ClaseMovimiento.INGRESO -> ClaseRegistro.INGRESO
+            else -> return
         }
-    }
-
-    /**
-     * Gastos, ingresos y transferencias entre efectivo y débito se editan. Una
-     * "transferencia" que toca una tarjeta (disposición de efectivo) no tiene formulario
-     * todavía; como los saldos iniciales y los pagos de tarjeta, solo se puede eliminar.
-     */
-    fun esEditable(resumen: MovimientoResumido): Boolean = when (resumen.clase) {
-        ClaseMovimiento.GASTO, ClaseMovimiento.INGRESO -> true
-        ClaseMovimiento.TRANSFERENCIA ->
-            resumen.cuenta?.tipo == TipoCuenta.ACTIVO && resumen.contraparte?.tipo == TipoCuenta.ACTIVO
-        else -> false
+        _captura.value = Captura(
+            clase = clase,
+            montoTexto = resumen.monto.textoEditable(),
+            cuentaId = resumen.cuenta?.id,
+            categoriaId = resumen.categoria?.id,
+            fecha = movimiento.fecha,
+            nota = movimiento.descripcion,
+            editando = id,
+            archivadas = listOfNotNull(resumen.cuenta, resumen.categoria).filter { it.archivada },
+            meses = movimiento.meses,
+        )
     }
 
     fun cambiarClase(clase: ClaseRegistro) = editarCaptura {
@@ -339,35 +279,49 @@ class MovimientosViewModel(
     fun guardarCaptura() {
         val actual = _captura.value ?: return
         if (actual.guardando) return
-        when (val resultado = validar(actual)) {
-            is ResultadoRegistro.Invalido -> _captura.value = actual.copy(errores = resultado.errores, disponible = resultado.disponible)
-            is ResultadoRegistro.Valido -> {
-                _captura.value = actual.copy(errores = emptySet(), guardando = true, errorAlGuardar = false)
-                viewModelScope.launch {
-                    try {
-                        // El movimiento y el aviso que lo originó cambian juntos: si el proceso muere
-                        // en medio, el aviso no queda pendiente para registrarse dos veces.
-                        val idNuevo = repositorio.enTransaccion {
-                            guardarOActualizar(resultado.movimiento, actual.editando)
-                                .also { actual.aviso?.let { aviso -> avisosBancarios?.quitar(aviso.id) } }
-                        }
+        _captura.value = actual.copy(guardando = true, errorAlGuardar = false)
+        viewModelScope.launch {
+            try {
+                val cuenta = cuentaDe(actual)
+                val categoria = categoriaDe(actual)
+                val resultado = servicio.guardarCaptura(
+                    clase = actual.clase,
+                    montoTexto = montoCalculado(actual.montoTexto),
+                    cuenta = cuenta,
+                    categoria = categoria,
+                    fecha = actual.fecha,
+                    nota = actual.nota,
+                    meses = actual.meses,
+                    editando = actual.editando,
+                ) {
+                    // El movimiento y el aviso que lo originó cambian juntos: si el proceso muere
+                    // en medio, el aviso no queda pendiente para registrarse dos veces.
+                    actual.aviso?.let { avisosBancarios?.quitar(it.id) }
+                }
+                when (resultado) {
+                    is ResultadoRegistro.Invalido ->
+                        _captura.update { it?.copy(errores = resultado.errores, disponible = resultado.disponible, guardando = false) }
+                    is ResultadoRegistro.Valido -> {
                         ultimaCuenta = actual.cuentaId
                         actual.aviso?.let { pendiente ->
                             actual.cuentaId?.let { cuentasPorBanco.guardar(pendiente.paquete, it) }
                         }
                         _captura.value = null
                         if (actual.editando == null) {
-                            val categoria = estado.value.categoriasPara(actual).firstOrNull { it.id == actual.categoriaId }
                             val monto = montoDeCaptura(actual.montoTexto) ?: Dinero.CERO
-                            val esDeuda = estado.value.cuentasPara(actual).firstOrNull { it.id == actual.cuentaId }?.tipo == TipoCuenta.PASIVO
-                            _registrados.send(RegistroGuardado(actual.clase, monto, categoria?.nombre.orEmpty(), categoria, idNuevo, mueveSaldo = !esDeuda))
+                            val esDeuda = cuenta?.tipo == TipoCuenta.PASIVO
+                            _registrados.send(
+                                RegistroGuardado(
+                                    actual.clase, monto, categoria?.nombre.orEmpty(), categoria, resultado.movimiento.id, mueveSaldo = !esDeuda,
+                                ),
+                            )
                         }
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        _captura.update { it?.copy(guardando = false, errorAlGuardar = true) }
                     }
                 }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _captura.update { it?.copy(guardando = false, errorAlGuardar = true) }
             }
         }
     }
@@ -380,110 +334,28 @@ class MovimientosViewModel(
     private fun editarCaptura(cambio: (Captura) -> Captura) {
         _captura.update { actual ->
             actual?.let(cambio)?.let { nueva ->
-                if (nueva.errores.isEmpty()) {
-                    nueva
-                } else {
-                    val resultado = validar(nueva) as? ResultadoRegistro.Invalido
-                    nueva.copy(errores = resultado?.errores.orEmpty(), disponible = resultado?.disponible)
-                }
+                val invalido = if (nueva.errores.isEmpty()) null else revisar(nueva, actual) as? ResultadoRegistro.Invalido
+                nueva.copy(errores = invalido?.errores.orEmpty(), disponible = invalido?.disponible)
             }
         }
     }
 
-    private fun validar(captura: Captura): ResultadoRegistro {
-        // Las mismas listas que ofrece la pantalla: una tarjeta en un ingreso cuenta como no elegida.
-        val cuenta = captura.cuentaId?.let { id -> estado.value.cuentasPara(captura).firstOrNull { it.id == id } }
-        return Registro.desdeCaptura(
-            clase = captura.clase,
-            montoTexto = montoCalculado(captura.montoTexto),
-            cuenta = cuenta,
-            categoria = captura.categoriaId?.let { id -> estado.value.categoriasPara(captura).firstOrNull { it.id == id } },
-            fecha = captura.fecha,
-            nota = captura.nota,
-            meses = captura.meses,
-            disponible = disponible(cuenta, captura.editando),
-        )
-    }
+    /** Revisión en pantalla, con lo que alcanzaba al intentar guardar; la que cuenta la hace [servicio]. */
+    private fun revisar(nueva: Captura, antes: Captura): ResultadoRegistro = Registro.desdeCaptura(
+        clase = nueva.clase,
+        montoTexto = montoCalculado(nueva.montoTexto),
+        cuenta = cuentaDe(nueva),
+        categoria = categoriaDe(nueva),
+        fecha = nueva.fecha,
+        nota = nueva.nota,
+        meses = nueva.meses,
+        disponible = nueva.disponible.takeIf { nueva.cuentaId == antes.cuentaId },
+    )
 
-    /**
-     * Lo que alcanza en [cuenta], devolviendo lo que ya sacaba el movimiento que se edita.
-     * shortcut: usa los saldos en memoria, no una transacción; basta con una sola persona usando la app.
-     */
-    private fun disponible(cuenta: Cuenta?, editando: MovimientoId?): Dinero? {
-        val e = estado.value
-        cuenta ?: return null
-        val anterior = editando?.let { id -> e.dias.firstNotNullOfOrNull { dia -> dia.movimientos.firstOrNull { it.movimiento.id == id } }?.movimiento }
-        return Registro.disponibleEn(cuenta, e.saldos[cuenta.id] ?: Dinero.CERO, e.lineas[cuenta.id], anterior)
-    }
+    // Las mismas listas que ofrece la pantalla: una tarjeta en un ingreso cuenta como no elegida.
+    private fun cuentaDe(captura: Captura) = estado.value.cuentasPara(captura).firstOrNull { it.id == captura.cuentaId }
 
-    // ---- Transferencia entre cuentas propias ----
-
-    /** Propone de la primera cuenta a la segunda; lo normal es cambiar una de las dos. */
-    fun abrirTransferencia() {
-        val cuentas = estado.value.cuentasDeDinero.map { it.cuenta.id }
-        _transferencia.value = Transferencia(fecha = fechaDeHoy(), desdeId = cuentas.getOrNull(0), haciaId = cuentas.getOrNull(1))
-    }
-
-    fun repetirTransferenciaHoy() = _transferencia.update {
-        it?.let { t -> Transferencia(montoTexto = t.montoTexto, desdeId = t.desdeId, haciaId = t.haciaId, fecha = fechaDeHoy(), nota = t.nota) }
-    }
-
-    fun cerrarTransferencia() {
-        _transferencia.value = null
-    }
-
-    /** Como en la captura: los errores se recalculan solo después del primer intento de guardar. */
-    fun editarTransferencia(cambio: Transferencia.() -> Transferencia) {
-        _transferencia.update { actual ->
-            actual?.cambio()?.let { nueva ->
-                val invalido = if (nueva.errores.isEmpty()) null else validar(nueva) as? ResultadoRegistro.Invalido
-                nueva.copy(
-                    montoTexto = limpiarMonto(nueva.montoTexto),
-                    errores = invalido?.errores.orEmpty(),
-                    disponible = invalido?.disponible,
-                    errorAlGuardar = false,
-                )
-            }
-        }
-    }
-
-    fun guardarTransferencia() {
-        val actual = _transferencia.value ?: return
-        if (actual.guardando) return
-        when (val resultado = validar(actual)) {
-            is ResultadoRegistro.Invalido -> _transferencia.value = actual.copy(errores = resultado.errores, disponible = resultado.disponible)
-            is ResultadoRegistro.Valido -> {
-                _transferencia.value = actual.copy(errores = emptySet(), guardando = true, errorAlGuardar = false)
-                viewModelScope.launch {
-                    try {
-                        guardarOActualizar(resultado.movimiento, actual.editando)
-                        _transferencia.value = null
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        _transferencia.update { it?.copy(guardando = false, errorAlGuardar = true) }
-                    }
-                }
-            }
-        }
-    }
-
-    private fun validar(transferencia: Transferencia): ResultadoRegistro {
-        val porId = (estado.value.cuentasDeDinero.map { it.cuenta } + transferencia.archivadas).associateBy { it.id }
-        val desde = transferencia.desdeId?.let(porId::get)
-        // shortcut: solo se valida el origen; bajar una transferencia ya gastada en el destino lo deja en negativo. Validar ambos si molesta.
-        return Registro.desdeTransferencia(
-            montoTexto = transferencia.montoTexto,
-            desde = desde,
-            hacia = transferencia.haciaId?.let(porId::get),
-            fecha = transferencia.fecha,
-            nota = transferencia.nota,
-            disponible = disponible(desde, transferencia.editando),
-        )
-    }
-
-    private suspend fun guardarOActualizar(movimiento: Movimiento, editando: MovimientoId?): MovimientoId =
-        if (editando == null) repositorio.registrar(movimiento) else editando.also { repositorio.actualizar(movimiento.copy(id = it)) }
+    private fun categoriaDe(captura: Captura) = estado.value.categoriasPara(captura).firstOrNull { it.id == captura.categoriaId }
 
     // ---- Eliminar ----
 
@@ -533,14 +405,13 @@ class MovimientosViewModel(
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as FinanzasApp
                 MovimientosViewModel(
                     repositorio = app.contenedor.repositorioLibro,
+                    servicio = app.contenedor.servicioLibro,
                     fechaDeHoy = ::hoy,
                     ultimaCuentaUsada = app.contenedor.ultimaCuentaUsada,
                     palabrasDictado = PreferenciaPalabrasDictado(app),
                     topes = app.contenedor.repositorioMetas.observarTopes(),
                     avisosBancarios = app.contenedor.repositorioAvisos,
                     cuentasPorBanco = app.contenedor.preferenciasLectura,
-                    lineasDeCredito = app.contenedor.repositorioTarjetas.observarTarjetas()
-                        .map { tarjetas -> tarjetas.associate { it.id to it.lineaDeCredito } },
                 )
             }
         }

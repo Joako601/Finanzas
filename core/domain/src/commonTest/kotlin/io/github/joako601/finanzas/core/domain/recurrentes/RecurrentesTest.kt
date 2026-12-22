@@ -10,10 +10,12 @@ import io.github.joako601.finanzas.core.domain.libro.RepositorioTarjetasEnMemori
 import io.github.joako601.finanzas.core.domain.libro.RepositorioEnMemoria
 import io.github.joako601.finanzas.core.domain.libro.RepositorioRecurrentesEnMemoria
 import io.github.joako601.finanzas.core.domain.libro.ResultadoRegistro
+import io.github.joako601.finanzas.core.domain.libro.ServicioLibro
 import io.github.joako601.finanzas.core.domain.libro.TipoCuenta
 import io.github.joako601.finanzas.core.domain.libro.resumir
 import io.github.joako601.finanzas.core.domain.recordatorios.PlanRecordatorios
 import io.github.joako601.finanzas.core.domain.recordatorios.TipoRecordatorio
+import io.github.joako601.finanzas.core.domain.tarjetas.lineaDe
 import io.kotest.property.Arb
 import io.kotest.property.arbitrary.element
 import io.kotest.property.arbitrary.int
@@ -117,7 +119,7 @@ class RecurrentesTest {
     private val libro = RepositorioEnMemoria()
     private val repositorio = RepositorioRecurrentesEnMemoria()
     private val tarjetas = RepositorioTarjetasEnMemoria()
-    private val servicio = ServicioRecurrentes(libro, repositorio, tarjetas)
+    private val servicio = ServicioRecurrentes(ServicioLibro(libro, tarjetas::lineaDe), repositorio)
     private val nu = Cuenta(CuentaId(13), "Nu", TipoCuenta.PASIVO)
 
     private suspend fun fondear(cuenta: Cuenta, pesos: Long) {

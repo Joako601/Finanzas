@@ -101,6 +101,7 @@ import io.github.joako601.finanzas.ui.recurrentes.DialogoNuevoRecurrente
 import io.github.joako601.finanzas.ui.recurrentes.DialogoRegistroRecurrente
 import io.github.joako601.finanzas.ui.recurrentes.RecurrentesViewModel
 import io.github.joako601.finanzas.ui.tarjetas.DialogoPagoTarjeta
+import io.github.joako601.finanzas.ui.tarjetas.PagoTarjetaViewModel
 import io.github.joako601.finanzas.ui.tarjetas.TarjetasViewModel
 import io.github.joako601.finanzas.ui.tema.TemaFinanzas
 
@@ -113,6 +114,7 @@ import io.github.joako601.finanzas.ui.tema.TemaFinanzas
 fun PantallaAnalisis(
     viewModel: AnalisisViewModel = viewModel(factory = AnalisisViewModel.Fabrica),
     tarjetasViewModel: TarjetasViewModel = viewModel(factory = TarjetasViewModel.Fabrica),
+    pagoViewModel: PagoTarjetaViewModel = viewModel(factory = PagoTarjetaViewModel.Fabrica),
     recurrentesViewModel: RecurrentesViewModel = viewModel(factory = RecurrentesViewModel.Fabrica),
     margenInferiorExtra: Dp = 0.dp,
     onTocarCategoria: (CuentaId) -> Unit = {},
@@ -121,7 +123,8 @@ fun PantallaAnalisis(
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     val estadoTarjetas by tarjetasViewModel.estado.collectAsStateWithLifecycle()
-    val pagoTarjeta by tarjetasViewModel.pago.collectAsStateWithLifecycle()
+    val pagoTarjeta by pagoViewModel.pago.collectAsStateWithLifecycle()
+    val cuentasParaPagar by pagoViewModel.cuentasParaPagar.collectAsStateWithLifecycle()
     val estadoRecurrentes by recurrentesViewModel.estado.collectAsStateWithLifecycle()
     val nuevoRecurrente by recurrentesViewModel.nuevo.collectAsStateWithLifecycle()
     val registroRecurrente by recurrentesViewModel.registro.collectAsStateWithLifecycle()
@@ -151,7 +154,7 @@ fun PantallaAnalisis(
                 tocarTarjeta = { id, monto ->
                     estadoTarjetas.tarjetas.firstOrNull { it.tarjeta.id == id }?.let {
                         verLineaDeTiempo = false
-                        tarjetasViewModel.abrirPago(it, monto)
+                        pagoViewModel.abrir(it, monto)
                     }
                 },
                 agregarFijo = {
@@ -194,11 +197,11 @@ fun PantallaAnalisis(
     pagoTarjeta?.let { actual ->
         DialogoPagoTarjeta(
             pago = actual,
-            cuentas = estadoTarjetas.cuentasParaPagar,
-            saldosCuentas = estadoTarjetas.saldosCuentasParaPagar,
-            onEditar = tarjetasViewModel::editarPago,
-            onGuardar = tarjetasViewModel::guardarPago,
-            onCerrar = tarjetasViewModel::cerrarPago,
+            cuentas = cuentasParaPagar.cuentas,
+            saldosCuentas = cuentasParaPagar.saldos,
+            onEditar = pagoViewModel::editar,
+            onGuardar = pagoViewModel::guardar,
+            onCerrar = pagoViewModel::cerrar,
         )
     }
 }
