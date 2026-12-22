@@ -22,7 +22,7 @@ class EscaneoViewModelTest {
     @After
     fun despues() = Dispatchers.resetMain()
 
-    private val lectura = Lectura(emptyList(), qr = null, imagen = "content://foto")
+    private val lectura = Lectura(emptyList(), qr = null)
 
     @Test
     fun la_lectura_espera_hasta_que_la_captura_la_recibe() {

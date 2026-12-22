@@ -779,7 +779,7 @@
     <string name="privacidad_borrar">Borrar todos los datos</string>
     <string name="privacidad_borrar_texto">Deja Kren como recién instalada en este teléfono.</string>
     <string name="privacidad_borrar_pregunta">¿Borrar todos tus datos?</string>
-    <string name="privacidad_borrar_ayuda">Se borran tus cuentas, movimientos, tarjetas, pagos fijos, metas y avisos de este teléfono. No se puede deshacer. Si quieres conservarlos, crea antes un respaldo cifrado.</string>
+    <string name="privacidad_borrar_ayuda">Se borran tus cuentas, movimientos, tarjetas, pagos fijos, metas y avisos de este teléfono, y se cierra tu sesión. No se puede deshacer. Si quieres conservarlos, crea antes un respaldo cifrado.</string>
     <string name="privacidad_borrar_confirmar">Borrar todo</string>
     <string name="privacidad_borrar_error">No se pudieron borrar los datos. Siguen como estaban; intenta de nuevo.</string>
     <string name="bloqueo_motivo">Confirma que eres tú para ver tus finanzas</string>

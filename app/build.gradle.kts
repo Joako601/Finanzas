@@ -98,6 +98,8 @@ dependencies {
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.test.runner)
+    // Solo para comprobar que "Borrar datos" vacía la caché de imágenes.
+    androidTestImplementation(libs.coil.compose)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.espresso.core)
     "pruebasImplementation"(libs.androidx.compose.ui.test.manifest)

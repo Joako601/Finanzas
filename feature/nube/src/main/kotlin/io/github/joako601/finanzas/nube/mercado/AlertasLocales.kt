@@ -61,7 +61,7 @@ class AlertasLocales internal constructor(private val carpeta: File) {
         evaluacion.disparadas.forEach { _disparos.tryEmit(it) }
     }
 
-    /** Cerrar sesión a propósito. */
+    /** Al cerrar sesión a propósito o borrar los datos. */
     @Synchronized
     fun borrar() {
         borrarConTemporal(archivo)
@@ -82,10 +82,8 @@ class AlertasLocales internal constructor(private val carpeta: File) {
         _alertas.value = alertas
     }
 
-    companion object {
-        /** Relativo a `noBackupFilesDir`; el borrado de datos locales de la app lo usa. */
-        const val RUTA = "mercado/alertas.txt"
-        private const val ARCHIVO = "alertas.txt"
+    private companion object {
+        const val ARCHIVO = "alertas.txt"
     }
 }
 

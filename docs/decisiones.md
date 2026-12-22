@@ -999,8 +999,8 @@ la captura a mano sigue igual.
 
 **Estado al 2026-12-22:** el escaneo funciona solo con tickets: `leerComprobante` llena monto,
 fecha y comercio en la hoja de captura. No se construyeron la lectura de recibos y estados de
-cuenta ni guardar la foto en `filesDir/tickets/`: hoy Kren lee la foto y no guarda copia. Falta
-borrar el archivo temporal que entrega el escáner.
+cuenta ni guardar la foto en `filesDir/tickets/`: hoy Kren lee la foto, no guarda copia y borra
+el archivo temporal que entrega el escáner.
 
 ## D-030 Movimiento propio: el dinero se mueve como el logo
 

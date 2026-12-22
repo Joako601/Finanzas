@@ -50,7 +50,7 @@ sealed interface EstadoMercado {
  *   sigue viendo lo anterior, y si una parte falla se conserva la anterior de esa parte.
  * - [sincronizar] sin forzar no repite la llamada si hubo una respuesta hace menos de
  *   [ESPERA_MS]. Solo corre una a la vez.
- * - [borrar] es para cerrar sesión a propósito: la pestaña desaparece. Una respuesta que
+ * - [borrar] es para cerrar sesión a propósito (la pestaña desaparece) y para "Borrar datos". Una respuesta que
  *   llegue después de borrar se descarta.
  */
 class RepositorioMercado internal constructor(

@@ -29,12 +29,14 @@ import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import io.github.joako601.finanzas.core.domain.escaneo.Fragmento
+import java.io.File
+import java.net.URI
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.suspendCancellableCoroutine
 
-/** Lo que salió de una foto: los renglones con su posición, el QR si había uno y la imagen. */
-class Lectura(val fragmentos: List<Fragmento>, val qr: String?, val imagen: String)
+/** Lo que salió de una foto: los renglones con su posición y el QR si había uno. */
+class Lectura(val fragmentos: List<Fragmento>, val qr: String?)
 
 /** [abrir] lanza el escáner; [fallo] dice si el último intento no sirvió. */
 class Escaner(val abrir: () -> Unit, val fallo: Boolean)
@@ -88,12 +90,31 @@ fun rememberEscaner(
     return Escaner(abrir, estado.fallo)
 }
 
-/** Lee la foto de [uri]; si no se puede, lo registra y lanza el error. */
+/** Lee la foto de [uri] y la borra; si no se puede leer, lo registra y lanza el error. */
 internal suspend fun leer(contexto: Context, uri: String): Lectura = try {
     leerConMlKit(contexto, uri)
 } catch (e: Exception) {
     registrar(contexto) { "No se pudo leer: $e" }
     throw e
+} finally {
+    borrarFoto(contexto.cacheDir, uri)
+}
+
+/**
+ * Borra la foto que el escáner dejó en [cache]: ya leída, solo es un ticket con datos personales.
+ * Solo esa y no la carpeta, porque la siguiente foto puede haber llegado mientras se cancelaba
+ * esta lectura. Nunca toca algo fuera de [cache].
+ */
+internal fun borrarFoto(cache: File, uri: String) {
+    if (!uri.startsWith("file:")) return
+    val foto = File(URI(uri).path).canonicalFile
+    if (foto.startsWith(cache.canonicalFile)) foto.delete()
+}
+
+/** Las que quedaron de una lectura interrumpida o de versiones que no las borraban. */
+internal fun borrarFotosDelEscaner(cache: File) {
+    // shortcut: el nombre de la carpeta lo pone ML Kit; revisarlo al subir la versión del escáner.
+    File(cache, "mlkit_docscan_ui_client").deleteRecursively()
 }
 
 private suspend fun leerConMlKit(contexto: Context, uri: String): Lectura {
@@ -106,7 +127,7 @@ private suspend fun leerConMlKit(contexto: Context, uri: String): Lectura {
     }
     // shortcut: log del texto leído para juntar ejemplos reales; quitar al terminar la calibración.
     registrar(contexto) { fragmentos.joinToString("\n") { "${it.arriba},${it.abajo},${it.izquierda}|${it.texto}" } + "\nQR|$qr" }
-    return Lectura(fragmentos, qr, uri)
+    return Lectura(fragmentos, qr)
 }
 
 /** Solo en builds de depuración: los tickets traen datos personales. */
