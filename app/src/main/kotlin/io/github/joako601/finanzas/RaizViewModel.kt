@@ -16,13 +16,11 @@ import io.github.joako601.finanzas.nube.sesion.EstadoSesion
 import io.github.joako601.finanzas.recordatorios.Avisos
 import io.github.joako601.finanzas.ui.diasDesde
 import io.github.joako601.finanzas.ui.hoy
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
@@ -69,17 +67,11 @@ class RaizViewModel(app: FinanzasApp) : ViewModel() {
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    private val _confirmarCierre = MutableStateFlow(false)
-    val confirmarCierre: StateFlow<Boolean> = _confirmarCierre.asStateFlow()
-
-    private val _cerrando = MutableStateFlow(false)
-    val cerrando: StateFlow<Boolean> = _cerrando.asStateFlow()
+    private val cierre = CierreDeSesion(repositorioSesion, sesion, viewModelScope)
+    val confirmarCierre: StateFlow<Boolean> = cierre.confirmar
+    val cerrando: StateFlow<Boolean> = cierre.cerrando
 
     init {
-        // Si la sesión se cerró por fuera (token revocado, desde el catálogo), el diálogo ya no aplica.
-        viewModelScope.launch {
-            sesion.collect { if (it !is EstadoSesion.Autenticado) _confirmarCierre.value = false }
-        }
         // Las alertas se evalúan al sincronizar Mercado, que solo pasa con la app al frente.
         viewModelScope.launch {
             val avisos = Avisos(app)
@@ -90,31 +82,11 @@ class RaizViewModel(app: FinanzasApp) : ViewModel() {
         }
     }
 
-    fun pedirCierreDeSesion() {
-        if (sesion.value is EstadoSesion.Autenticado) _confirmarCierre.value = true
-    }
+    fun pedirCierreDeSesion() = cierre.pedir()
 
-    fun cancelarCierreDeSesion() {
-        if (!_cerrando.value) _confirmarCierre.value = false
-    }
+    fun cancelarCierreDeSesion() = cierre.cancelar()
 
-    fun cerrarSesion() {
-        val repositorio = repositorioSesion ?: return
-        if (_cerrando.value) return
-        _cerrando.value = true
-        viewModelScope.launch {
-            try {
-                repositorio.cerrarSesion()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                // Igual que el catálogo: si falla, el diálogo se cierra y la sesión sigue visible.
-            } finally {
-                _cerrando.value = false
-                _confirmarCierre.value = false
-            }
-        }
-    }
+    fun cerrarSesion() = cierre.cerrar()
 
     companion object {
         val Fabrica: ViewModelProvider.Factory = viewModelFactory {

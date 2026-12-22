@@ -71,6 +71,8 @@ las versiones siguen [Versionado Semántico 2.0.0](https://semver.org/lang/es/).
 
 ### Corregido
 
+- Recordatorios: si falla guardar que un aviso se entregó, el siguiente ya tiene su alarma. Antes
+  se detenían hasta abrir la app, cambiar un dato o reiniciar el teléfono.
 - Girar el teléfono ya no cancela una restauración, "Borrar datos" ni la lectura de un ticket, ni
   borra lo escrito en el catálogo o la conversación con el asistente.
 - Restaurar un respaldo olvida la última cuenta usada, la cuenta de cada banco y los ajustes de

@@ -1,5 +1,6 @@
 package io.github.joako601.finanzas.recordatorios
 
+import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -24,7 +25,7 @@ import kotlinx.datetime.plus
  * recordatorio de pago"), porque un teléfono prestado o a la vista de otros está en
  * el alcance del modelo de amenazas.
  */
-class Avisos(private val context: Context) {
+class Avisos(private val context: Context) : SalidaDeAvisos {
 
     private val notificaciones = context.getSystemService(NotificationManager::class.java)
 
@@ -39,9 +40,9 @@ class Avisos(private val context: Context) {
         )
     }
 
-    fun puedeMostrar(): Boolean = notificacionesActivas(context)
+    override fun puedeMostrar(): Boolean = notificacionesActivas(context)
 
-    fun mostrar(recordatorio: Recordatorio) {
+    override fun mostrar(recordatorio: Recordatorio) {
         crearCanal()
         val nombre = recordatorio.nombre
         val referencia = recordatorio.fechaReferencia
@@ -114,6 +115,21 @@ class Avisos(private val context: Context) {
 
         // El id sale de la clave: si por alguna razón se publica dos veces, se reemplaza.
         notificaciones.notify(recordatorio.clave.hashCode(), notificacion)
+    }
+
+    override fun programarAlarma(momentoMillis: Long?) {
+        val alarmas = context.getSystemService(AlarmManager::class.java)
+        val disparo = PendingIntent.getBroadcast(
+            context,
+            0,
+            Intent(context, ReceptorAlarma::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        if (momentoMillis == null) {
+            alarmas.cancel(disparo)
+        } else {
+            alarmas.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, momentoMillis, disparo)
+        }
     }
 
     /**
