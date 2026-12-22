@@ -37,6 +37,12 @@ suspend fun descargarImagen(context: Context, url: String): ImageBitmap? {
     return (resultado as? SuccessResult)?.image?.toBitmap()?.asImageBitmap()
 }
 
+/** Olvida las imágenes descargadas: las del catálogo y la foto de la cuenta. Hace E/S de disco. */
+internal fun borrarImagenes(context: Context) {
+    context.imageLoader.memoryCache?.clear()
+    context.imageLoader.diskCache?.clear()
+}
+
 /**
  * Imagen remota con respaldo: mientras carga queda el fondo suave y, si falla, un ícono de
  * "imagen no disponible". Es decorativa: el texto de al lado ya dice qué es.

@@ -12,6 +12,7 @@ import io.github.joako601.finanzas.nube.divisas.RepositorioDivisasFalso
 import io.github.joako601.finanzas.nube.divisas.RepositorioDivisasRemoto
 import io.github.joako601.finanzas.nube.divisas.ResultadoDivisasActuales
 import io.github.joako601.finanzas.nube.red.ClienteHttpBackend
+import io.github.joako601.finanzas.nube.red.borrarImagenes
 import io.github.joako601.finanzas.nube.sesion.InicializadorFirebase
 import io.github.joako601.finanzas.nube.sesion.RepositorioSesion
 import io.github.joako601.finanzas.nube.sesion.RepositorioSesionFirebase
@@ -38,7 +39,7 @@ import java.io.File
  * Vive separado del `Contenedor` principal de `:app` para que `:feature:nube` no tenga
  * acceso a la base de Room.
  */
-class ContenedorNube(context: Context) {
+class ContenedorNube(private val context: Context) {
 
     private val sesionFirebase: RepositorioSesion? =
         InicializadorFirebase.obtenerAuth(context)?.let(::RepositorioSesionFirebase)
@@ -91,13 +92,25 @@ class ContenedorNube(context: Context) {
 
     /**
      * La sesión de Firebase con el cierre centralizado: cerrar sesión a propósito, desde
-     * cualquier pantalla, borra también los datos y las alertas de Mercado. Una sesión que se cae por fuera
+     * cualquier pantalla, borra también lo de [limpiar]. Una sesión que se cae por fuera
      * (token revocado) no pasa por aquí y conserva los datos.
      */
     val repositorioSesion: RepositorioSesion? = sesionFirebase?.let { base ->
-        SesionConLimpieza(base) {
-            repositorioMercado.borrar()
-            withContext(Dispatchers.IO) { repositorioMercado.alertas?.borrar() }
+        SesionConLimpieza(base, ::limpiar)
+    }
+
+    /** Cierra la sesión y borra lo demás que este módulo guarda en el teléfono. */
+    suspend fun borrarDatosLocales() {
+        // Cerrar sesión ya limpia; sin Firebase configurado no hay sesión que cerrar.
+        repositorioSesion?.cerrarSesion() ?: limpiar()
+    }
+
+    /** Datos y alertas de Mercado, e imágenes descargadas. */
+    private suspend fun limpiar() {
+        repositorioMercado.borrar()
+        withContext(Dispatchers.IO) {
+            repositorioMercado.alertas?.borrar()
+            borrarImagenes(context)
         }
     }
 

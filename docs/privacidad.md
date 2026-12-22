@@ -12,12 +12,13 @@ vulnerabilidad, sigue [SECURITY.md](../SECURITY.md).
 | Sugerencias de los avisos del banco: monto, comercio, fecha, si está verificado | Tabla `aviso_pendiente` | No | Sí |
 | Preferencias: privacidad, lectura de bancos, palabras del dictado | `SharedPreferences` (`ArchivosPreferencias`) | No | Sí, salvo el tema y la fecha del último respaldo |
 | Alertas de Mercado | `noBackupFilesDir/mercado` | No | Sí (y también al cerrar sesión) |
-| Caché de Mercado: datos públicos y el `uid` de la cuenta | `noBackupFilesDir/mercado` | No | No; se borra al cerrar sesión |
-| Imágenes del catálogo y foto de la cuenta | Caché de Coil, en el directorio de caché de la app | No | No; las quita "Borrar caché" en los ajustes de Android |
-| Sesión | Firebase Auth (su propio almacenamiento) | — | Al cerrar sesión |
+| Caché de Mercado: datos públicos y el `uid` de la cuenta | `noBackupFilesDir/mercado` | No | Sí (y también al cerrar sesión) |
+| Imágenes del catálogo y foto de la cuenta | Caché de Coil, en el directorio de caché de la app | No | Sí (y también al cerrar sesión) |
+| Sesión | Firebase Auth (su propio almacenamiento) | — | Sí: se cierra. La cuenta en Firebase no se elimina |
 
 De la foto de un ticket Kren no guarda copia propia: la lee para llenar la hoja de captura (D-029).
-El escáner de Google la entrega como archivo temporal y Kren todavía no lo borra.
+El escáner de Google la entrega como archivo temporal en la caché de la app; Kren lo borra al
+terminar de leerla, y "Borrar datos" quita los que hayan quedado de una lectura interrumpida.
 
 El único respaldo posible es el archivo cifrado con la contraseña del usuario (D-018): llave
 PBKDF2-HMAC-SHA256 con 600 000 vueltas y sal aleatoria, cifrado AES-GCM. La exportación a CSV

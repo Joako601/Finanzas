@@ -77,7 +77,9 @@ las versiones siguen [Versionado Semántico 2.0.0](https://semver.org/lang/es/).
   días inhábiles: podían apuntar a una cuenta distinta.
 - Dos gastos guardados seguidos ya no pueden usar el mismo dinero.
 - Ningún formulario se cierra ni se edita mientras guarda: si falla, el aviso siempre se ve.
-- "Borrar datos" también limpia la lectura de bancos y las palabras del dictado.
+- "Borrar datos" también limpia la lectura de bancos, las palabras del dictado, los datos de Mercado
+  y las imágenes descargadas, y cierra la sesión. Cerrar sesión también quita las imágenes.
+- La foto temporal de un ticket se borra al terminar de leerla.
 - El porcentaje global de los topes ya no dice 100 % cuando todavía queda dinero.
 
 ## [1.0.0] - 2026-11-26

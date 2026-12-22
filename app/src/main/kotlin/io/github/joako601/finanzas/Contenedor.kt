@@ -44,10 +44,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import android.app.NotificationManager
 import androidx.core.content.edit
-import io.github.joako601.finanzas.nube.mercado.AlertasLocales
-import java.io.File
+import io.github.joako601.finanzas.nube.ContenedorNube
+import io.github.joako601.finanzas.ui.escaneo.borrarFotosDelEscaner
 import kotlinx.coroutines.async
 
 /** Etiqueta de logcat: `adb logcat -s Finanzas`. */
@@ -174,13 +175,16 @@ class Contenedor(context: Context) {
 
     /**
      * Deja la app como recién instalada: la base, las preferencias de
-     * [ArchivosPreferencias.AL_BORRAR], las alertas de Mercado y las notificaciones. Corre en
+     * [ArchivosPreferencias.AL_BORRAR], la sesión, lo de Mercado, las imágenes, las fotos de
+     * tickets y las notificaciones. La sesión se cierra porque, abierta, Mercado volvería a bajar
+     * sus datos al reiniciar. Corre en
      * [alcance] y fuera del hilo principal: si la pantalla se cierra o gira a la mitad, termina igual.
      */
     suspend fun borrarDatosLocales(): Unit = alcance.async {
         respaldo.borrarTodo()
         ArchivosPreferencias.AL_BORRAR.forEach { app.getSharedPreferences(it, Context.MODE_PRIVATE).edit(commit = true) { clear() } }
-        File(app.noBackupFilesDir, AlertasLocales.RUTA).delete()
+        ContenedorNube.obtener(app).borrarDatosLocales()
+        withContext(Dispatchers.IO) { borrarFotosDelEscaner(app.cacheDir) }
         ajustesInhabiles.recargar()
         preferenciasLectura.recargar()
         app.getSystemService(NotificationManager::class.java).cancelAll()
