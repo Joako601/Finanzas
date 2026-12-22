@@ -50,6 +50,12 @@ class AjustesInhabiles(context: Context) {
         estado.value = leer()
     }
 
+    /** Tras restaurar un respaldo: los ids son de los datos anteriores. No toca el resto del archivo. */
+    fun olvidar() {
+        prefs.edit { prefs.all.keys.filter { it.startsWith(CLAVE) }.forEach(::remove) }
+        recargar()
+    }
+
     private fun leer(): Map<CuentaId, AjusteInhabil> = prefs.all.mapNotNull { (clave, valor) ->
         val id = clave.removePrefix(CLAVE).takeIf { clave.startsWith(CLAVE) }?.toLongOrNull()
         val ajuste = (valor as? String)?.let { runCatching { AjusteInhabil.valueOf(it) }.getOrNull() }

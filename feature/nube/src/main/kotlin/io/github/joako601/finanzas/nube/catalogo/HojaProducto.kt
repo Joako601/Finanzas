@@ -30,12 +30,8 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -50,37 +46,39 @@ import androidx.compose.ui.unit.dp
 import io.github.joako601.finanzas.nube.R
 import io.github.joako601.finanzas.nube.componentes.CargandoKren
 import io.github.joako601.finanzas.nube.componentes.toqueTactil
-import kotlinx.coroutines.launch
-
-/** Para qué se abre la hoja. Duplicar parte de otro producto pero guarda uno nuevo. */
-internal enum class ModoHoja { NUEVO, EDITAR, DUPLICAR }
 
 /**
  * Formulario de producto con vista previa en vivo: arriba se ve la tarjeta tal como la
  * verá cualquier usuario en el Catálogo. Los errores por campo aparecen después del
  * primer intento de guardar, no mientras se escribe. "Guardar" queda fijo sobre el teclado.
  *
- * [onGuardar] devuelve `null` si salió bien (la hoja se cierra) o el texto del error.
+ * Cuando [hoja] queda guardada, la hoja baja y se cierra sola.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun HojaProducto(
-    modo: ModoHoja,
-    inicial: BorradorProducto,
+    hoja: HojaAbierta,
     categorias: List<String>,
     periodicidades: List<String>,
-    onGuardar: suspend (BorradorProducto) -> Int?,
+    onCambiar: (BorradorProducto) -> Unit,
+    onGuardar: () -> Unit,
     onCerrar: () -> Unit,
 ) {
-    var borrador by remember { mutableStateOf(inicial) }
-    var intentado by rememberSaveable { mutableStateOf(false) }
-    var guardando by remember { mutableStateOf(false) }
-    var errorGeneral by remember { mutableStateOf<Int?>(null) }
-    val errores = if (intentado) borrador.validar() else emptyMap()
-    val alcance = rememberCoroutineScope()
+    val borrador = hoja.borrador
+    val errores = if (hoja.intentado) borrador.validar() else emptyMap()
     val estadoHoja = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    LaunchedEffect(hoja.guardada) {
+        if (hoja.guardada) {
+            // Aunque la animación se interrumpa, la hoja se cierra: ya no hay nada que guardar.
+            try {
+                estadoHoja.hide()
+            } finally {
+                onCerrar()
+            }
+        }
+    }
 
-    ModalBottomSheet(onDismissRequest = { if (!guardando) onCerrar() }, sheetState = estadoHoja) {
+    ModalBottomSheet(onDismissRequest = { if (!hoja.guardando) onCerrar() }, sheetState = estadoHoja) {
         Column(Modifier.imePadding()) {
             Column(
                 modifier = Modifier
@@ -91,7 +89,7 @@ internal fun HojaProducto(
             ) {
                 Text(
                     stringResource(
-                        when (modo) {
+                        when (hoja.modo) {
                             ModoHoja.NUEVO -> R.string.admin_hoja_nuevo
                             ModoHoja.EDITAR -> R.string.admin_hoja_editar
                             ModoHoja.DUPLICAR -> R.string.admin_hoja_duplicar
@@ -110,42 +108,42 @@ internal fun HojaProducto(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                 Campo(R.string.admin_campo_nombre, borrador.nombre, CampoProducto.NOMBRE, errores) {
-                    borrador = borrador.copy(nombre = it)
+                    onCambiar(borrador.copy(nombre = it))
                 }
                 Campo(R.string.admin_campo_entidad, borrador.entidad, CampoProducto.ENTIDAD, errores) {
-                    borrador = borrador.copy(entidad = it)
+                    onCambiar(borrador.copy(entidad = it))
                 }
                 Campo(R.string.admin_campo_categoria, borrador.categoria, CampoProducto.CATEGORIA, errores) {
-                    borrador = borrador.copy(categoria = it)
+                    onCambiar(borrador.copy(categoria = it))
                 }
-                Sugerencias(categorias, borrador.categoria) { borrador = borrador.copy(categoria = it) }
+                Sugerencias(categorias, borrador.categoria) { onCambiar(borrador.copy(categoria = it)) }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Campo(
                         R.string.admin_campo_costo, borrador.costo, CampoProducto.COSTO, errores,
                         teclado = KeyboardType.Number, modifier = Modifier.weight(1f),
-                    ) { borrador = borrador.copy(costo = it) }
+                    ) { onCambiar(borrador.copy(costo = it)) }
                     Campo(
                         R.string.admin_campo_tasa, borrador.tasa, CampoProducto.TASA, errores,
                         teclado = KeyboardType.Decimal, modifier = Modifier.weight(1f),
-                    ) { borrador = borrador.copy(tasa = it) }
+                    ) { onCambiar(borrador.copy(tasa = it)) }
                 }
                 Campo(R.string.admin_campo_periodicidad, borrador.periodicidad, CampoProducto.PERIODICIDAD, errores) {
-                    borrador = borrador.copy(periodicidad = it)
+                    onCambiar(borrador.copy(periodicidad = it))
                 }
-                Sugerencias(periodicidades, borrador.periodicidad) { borrador = borrador.copy(periodicidad = it) }
+                Sugerencias(periodicidades, borrador.periodicidad) { onCambiar(borrador.copy(periodicidad = it)) }
 
                 Campo(
                     R.string.admin_campo_detalle, borrador.detalle, CampoProducto.DETALLE, errores,
                     unaLinea = false,
-                ) { borrador = borrador.copy(detalle = it) }
+                ) { onCambiar(borrador.copy(detalle = it)) }
                 Campo(R.string.admin_campo_fuente, borrador.fuente, CampoProducto.FUENTE, errores) {
-                    borrador = borrador.copy(fuente = it)
+                    onCambiar(borrador.copy(fuente = it))
                 }
                 Campo(
                     R.string.admin_campo_imagen, borrador.imageUrl, CampoProducto.IMAGEN, errores,
                     teclado = KeyboardType.Uri, apoyo = R.string.admin_campo_imagen_apoyo,
-                ) { borrador = borrador.copy(imageUrl = it) }
+                ) { onCambiar(borrador.copy(imageUrl = it)) }
 
                 Row(
                     modifier = Modifier
@@ -162,7 +160,7 @@ internal fun HojaProducto(
                         )
                     }
                     Spacer(Modifier.width(12.dp))
-                    Switch(checked = borrador.verificado, onCheckedChange = { borrador = borrador.copy(verificado = it) })
+                    Switch(checked = borrador.verificado, onCheckedChange = { onCambiar(borrador.copy(verificado = it)) })
                 }
                 Spacer(Modifier.size(4.dp))
             }
@@ -175,7 +173,7 @@ internal fun HojaProducto(
                     .navigationBarsPadding(),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                val mensaje = errorGeneral ?: R.string.admin_revisa_campos.takeIf { errores.isNotEmpty() }
+                val mensaje = hoja.error ?: R.string.admin_revisa_campos.takeIf { errores.isNotEmpty() }
                 if (mensaje != null) {
                     Text(
                         stringResource(mensaje),
@@ -186,27 +184,8 @@ internal fun HojaProducto(
                 }
                 val interaccion = remember { MutableInteractionSource() }
                 Button(
-                    onClick = {
-                        intentado = true
-                        errorGeneral = null
-                        if (borrador.validar().isEmpty()) {
-                            alcance.launch {
-                                guardando = true
-                                val error = try {
-                                    onGuardar(borrador)
-                                } finally {
-                                    guardando = false
-                                }
-                                if (error == null) {
-                                    estadoHoja.hide()
-                                    onCerrar()
-                                } else {
-                                    errorGeneral = error
-                                }
-                            }
-                        }
-                    },
-                    enabled = !guardando,
+                    onClick = onGuardar,
+                    enabled = !hoja.guardando,
                     interactionSource = interaccion,
                     shape = MaterialTheme.shapes.small,
                     colors = ButtonDefaults.buttonColors(
@@ -218,12 +197,12 @@ internal fun HojaProducto(
                         .heightIn(min = 52.dp)
                         .toqueTactil(interaccion),
                 ) {
-                    if (guardando) {
+                    if (hoja.guardando) {
                         CargandoKren(tamano = 24.dp, color = LocalContentColor.current)
                         Spacer(Modifier.width(8.dp))
                     }
                     Text(
-                        stringResource(if (guardando) R.string.admin_guardando else R.string.admin_guardar),
+                        stringResource(if (hoja.guardando) R.string.admin_guardando else R.string.admin_guardar),
                         style = MaterialTheme.typography.labelLarge,
                     )
                 }

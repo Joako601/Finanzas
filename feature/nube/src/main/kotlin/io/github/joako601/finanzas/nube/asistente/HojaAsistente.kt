@@ -33,11 +33,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -49,6 +45,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.joako601.finanzas.core.voz.AvisoDictado
 import io.github.joako601.finanzas.core.voz.BotonMicrofono
 import io.github.joako601.finanzas.core.voz.rememberDictadoLocal
@@ -58,51 +56,28 @@ import io.github.joako601.finanzas.nube.componentes.toqueTactil
 import io.github.joako601.finanzas.nube.login.EstadoMascotaLogin
 import io.github.joako601.finanzas.nube.login.SimboloKren
 import io.github.joako601.finanzas.nube.mercado.TextoSecundario
-import kotlinx.coroutines.launch
 
-private data class Mensaje(val dePersona: Boolean, val texto: String)
-
-/** La conversación vive solo mientras la hoja está abierta; no se guarda en ningún lado. */
+/** Preguntas sobre el catálogo; la conversación es de [AsistenteViewModel] y termina al cerrar la hoja. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-internal fun HojaAsistente(repositorio: RepositorioAsistente, onCerrar: () -> Unit) {
-    val mensajes = remember { mutableStateListOf<Mensaje>() }
-    var texto by remember { mutableStateOf("") }
-    var pensando by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<ResultadoAsistente?>(null) }
-    var pendiente by remember { mutableStateOf<String?>(null) }
-    val alcance = rememberCoroutineScope()
+internal fun HojaAsistente(
+    onCerrar: () -> Unit,
+    viewModel: AsistenteViewModel = viewModel(factory = AsistenteViewModel.Fabrica),
+) {
+    val estado by viewModel.estado.collectAsStateWithLifecycle()
     val desplazamiento = rememberScrollState()
-
-    fun enviar(pregunta: String, reintento: Boolean = false) {
-        val limpia = pregunta.trim()
-        if (limpia.isEmpty() || pensando) return
-        if (!reintento) mensajes += Mensaje(dePersona = true, texto = limpia)
-        pendiente = limpia
-        texto = ""
-        error = null
-        pensando = true
-        alcance.launch {
-            when (val r = repositorio.preguntar(limpia)) {
-                is ResultadoAsistente.Exito -> {
-                    mensajes += Mensaje(dePersona = false, texto = r.respuesta)
-                    pendiente = null
-                }
-                else -> error = r
-            }
-            pensando = false
-        }
-    }
-
     val dictado = rememberDictadoLocal { frase ->
-        enviar(frase)
+        viewModel.enviar(frase)
         true
     }
 
-    LaunchedEffect(mensajes.size, pensando, error) { desplazamiento.animateScrollTo(desplazamiento.maxValue) }
+    LaunchedEffect(estado.mensajes.size, estado.pensando, estado.error) { desplazamiento.animateScrollTo(desplazamiento.maxValue) }
 
     ModalBottomSheet(
-        onDismissRequest = onCerrar,
+        onDismissRequest = {
+            viewModel.cerrar()
+            onCerrar()
+        },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.background,
     ) {
@@ -128,7 +103,7 @@ internal fun HojaAsistente(repositorio: RepositorioAsistente, onCerrar: () -> Un
                     .verticalScroll(desplazamiento),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                if (mensajes.isEmpty()) {
+                if (estado.mensajes.isEmpty()) {
                     Kren(EstadoMascotaLogin.Reposo, Modifier.size(72.dp).align(Alignment.CenterHorizontally))
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -138,20 +113,20 @@ internal fun HojaAsistente(repositorio: RepositorioAsistente, onCerrar: () -> Un
                             .forEach { id ->
                                 val ejemplo = stringResource(id)
                                 SuggestionChip(
-                                    onClick = { enviar(ejemplo) },
+                                    onClick = { viewModel.enviar(ejemplo) },
                                     label = { Text(ejemplo) },
                                     shape = MaterialTheme.shapes.small,
                                 )
                             }
                     }
                 }
-                mensajes.forEach { Burbuja(it) }
-                if (pensando) Pensando()
-                error?.let { e ->
+                estado.mensajes.forEach { Burbuja(it) }
+                if (estado.pensando) Pensando()
+                estado.error?.let { e ->
                     BannerAvisoNube(stringResource(mensajeDe(e)))
                     if (e != ResultadoAsistente.SesionExpirada && e != ResultadoAsistente.Limite) {
                         TextButton(
-                            onClick = { pendiente?.let { enviar(it, reintento = true) } },
+                            onClick = viewModel::reintentar,
                             modifier = Modifier.heightIn(min = 48.dp),
                         ) {
                             Text(stringResource(R.string.asistente_reintentar))
@@ -161,16 +136,16 @@ internal fun HojaAsistente(repositorio: RepositorioAsistente, onCerrar: () -> Un
             }
 
             OutlinedTextField(
-                value = texto,
-                onValueChange = { if (it.length <= RepositorioAsistente.LARGO_MAXIMO) texto = it },
+                value = estado.texto,
+                onValueChange = viewModel::escribir,
                 label = { Text(stringResource(R.string.asistente_campo)) },
                 trailingIcon = {
                     Row {
                         BotonMicrofono(dictado, stringResource(R.string.asistente_voz))
                         val interaccion = remember { MutableInteractionSource() }
                         IconButton(
-                            onClick = { enviar(texto) },
-                            enabled = texto.isNotBlank() && !pensando,
+                            onClick = { viewModel.enviar(estado.texto) },
+                            enabled = estado.texto.isNotBlank() && !estado.pensando,
                             interactionSource = interaccion,
                             modifier = Modifier.toqueTactil(interaccion),
                         ) {
@@ -179,7 +154,7 @@ internal fun HojaAsistente(repositorio: RepositorioAsistente, onCerrar: () -> Un
                     }
                 },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                keyboardActions = KeyboardActions(onSend = { enviar(texto) }),
+                keyboardActions = KeyboardActions(onSend = { viewModel.enviar(estado.texto) }),
                 shape = MaterialTheme.shapes.small,
                 modifier = Modifier.fillMaxWidth(),
             )

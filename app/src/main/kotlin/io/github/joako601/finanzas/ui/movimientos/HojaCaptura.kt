@@ -185,11 +185,7 @@ fun HojaCaptura(
         acciones.guardar()
     }
     val dictado = rememberDictadoLocal { acciones.dictar?.invoke(it) ?: false }
-    var falloEscaneo by remember { mutableStateOf(false) }
-    val escaner = rememberEscaner(
-        onLeido = { falloEscaneo = acciones.escanear?.invoke(it) == false },
-        onFallo = { falloEscaneo = true },
-    )
+    val escaner = rememberEscaner(onLeido = { acciones.escanear?.invoke(it) ?: true })
 
     ModalBottomSheet(
         onDismissRequest = acciones.cerrar,
@@ -266,7 +262,7 @@ fun HojaCaptura(
                     LineaMsiCetes(captura, tasaReferencia)
                 }
 
-                if (falloEscaneo) {
+                if (escaner.fallo) {
                     Text(stringResource(R.string.escaneo_fallo), color = MaterialTheme.colorScheme.error)
                 }
                 ErrorAlGuardar(captura.errorAlGuardar)
@@ -287,7 +283,7 @@ fun HojaCaptura(
                     }
                 }
                 if (acciones.escanear != null) {
-                    IconButton(onClick = escaner, enabled = !captura.guardando, modifier = Modifier.padding(end = 8.dp)) {
+                    IconButton(onClick = escaner.abrir, enabled = !captura.guardando, modifier = Modifier.padding(end = 8.dp)) {
                         Icon(painterResource(R.drawable.ic_camara), contentDescription = stringResource(R.string.captura_escanear))
                     }
                 }

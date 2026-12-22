@@ -75,7 +75,7 @@ import io.github.joako601.finanzas.core.voz.BotonMicrofono
 import io.github.joako601.finanzas.core.voz.rememberDictadoLocal
 import io.github.joako601.finanzas.nube.R
 import io.github.joako601.finanzas.nube.asistente.HojaAsistente
-import io.github.joako601.finanzas.nube.asistente.RepositorioAsistente
+import io.github.joako601.finanzas.nube.catalogo.AdminCatalogoViewModel
 import io.github.joako601.finanzas.nube.catalogo.PantallaAdminCatalogo
 import io.github.joako601.finanzas.nube.catalogo.TarjetaProductoFinanciero
 import io.github.joako601.finanzas.nube.componentes.CargandoKren
@@ -149,9 +149,8 @@ fun PantallaMercado(
     if (administrando && esAdmin && actual is EstadoMercado.Datos) {
         PantallaAdminCatalogo(
             productos = actual.datos.productos,
-            repositorio = viewModel.admin,
+            viewModel = viewModel(factory = remember(repositorio) { AdminCatalogoViewModel.factory(repositorio) }),
             margenInferior = margenInferior,
-            onCambio = { repositorio.sincronizar(forzar = true) },
             onCerrar = { administrando = false },
         )
         return
@@ -236,7 +235,6 @@ fun PantallaMercado(
                                     actual.datos,
                                     usoPropio,
                                     montosOcultos,
-                                    asistente = viewModel.asistente,
                                     onAdministrar = if (esAdmin) ({ administrando = true }) else null,
                                 )
                             }
@@ -642,7 +640,6 @@ private fun VistaCatalogo(
     datos: DatosMercado,
     uso: UsoPropio?,
     montosOcultos: Boolean,
-    asistente: RepositorioAsistente,
     onAdministrar: (() -> Unit)?,
 ) {
     var filtros by rememberSaveable(stateSaver = GUARDAR_FILTROS) { mutableStateOf(FiltrosCatalogo()) }
@@ -666,7 +663,7 @@ private fun VistaCatalogo(
         }
         BotonSecundario(stringResource(R.string.asistente_abrir), onClick = { preguntando = true })
         if (preguntando) {
-            HojaAsistente(asistente, onCerrar = { preguntando = false })
+            HojaAsistente(onCerrar = { preguntando = false })
         }
         if (uso != null && comparables.isNotEmpty()) {
             Tarjeta {

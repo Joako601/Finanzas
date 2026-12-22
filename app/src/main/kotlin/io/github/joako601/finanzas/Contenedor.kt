@@ -172,4 +172,23 @@ class Contenedor(context: Context) {
         // Sin datos no queda nada por avisar: cancela la alarma pendiente.
         programador.ejecutar()
     }.await()
+
+    /**
+     * Restaura el respaldo y olvida los ids de cuenta guardados fuera de la base: son de los
+     * datos reemplazados y ahora apuntarían a otra cuenta. Corre en [alcance], como
+     * [borrarDatosLocales], y con su propia copia de la contraseña porque quien llama borra la suya.
+     */
+    suspend fun restaurarRespaldo(sobre: ByteArray, contrasena: CharArray) {
+        val clave = contrasena.copyOf()
+        alcance.async {
+            try {
+                respaldo.restaurar(sobre, clave)
+            } finally {
+                clave.fill('\u0000')
+            }
+            ultimaCuentaUsada.guardar(null)
+            preferenciasLectura.olvidarCuentas()
+            ajustesInhabiles.olvidar()
+        }.await()
+    }
 }

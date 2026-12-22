@@ -19,7 +19,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.ui.res.painterResource
 import io.github.joako601.finanzas.core.domain.voz.PalabrasSugeridas
 import android.content.Intent
-import android.util.Log
 import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -56,7 +55,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import io.github.joako601.finanzas.ETIQUETA_LOG
 import io.github.joako601.finanzas.FinanzasApp
 import io.github.joako601.finanzas.core.domain.aviso.LectorAvisos
 import io.github.joako601.finanzas.MainActivity
@@ -98,6 +96,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
+import androidx.compose.runtime.LaunchedEffect
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
 import io.github.joako601.finanzas.core.domain.libro.Cuenta
 import io.github.joako601.finanzas.core.domain.libro.TipoCuenta
@@ -105,17 +104,18 @@ import io.github.joako601.finanzas.nube.componentes.BotonPrincipal
 import io.github.joako601.finanzas.ui.componentes.enPantalla
 import io.github.joako601.finanzas.ui.movimientos.CuentasViewModel
 import io.github.joako601.finanzas.ui.tema.TemaFinanzas
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import io.github.joako601.finanzas.ui.componentes.ErrorAlGuardar
 import io.github.joako601.finanzas.ui.componentes.Insignia
 
 /** Privacidad y seguridad: modo discreto, pantalla segura, bloqueo y borrar los datos locales. */
 @Composable
-internal fun ContenidoPrivacidad(onLecturaBancos: () -> Unit = {}) {
+internal fun ContenidoPrivacidad(
+    onLecturaBancos: () -> Unit = {},
+    viewModel: PrivacidadViewModel = viewModel(factory = PrivacidadViewModel.Fabrica),
+) {
     val contexto = LocalContext.current
     val actividad = LocalActivity.current
-    val alcance = rememberCoroutineScope()
     val privacidad = remember { PreferenciasPrivacidad(contexto) }
     // El PIN del teléfono puede ponerse o quitarse en Ajustes: se vuelve a leer al regresar.
     var seguro by remember { mutableStateOf(dispositivoSeguro(contexto)) }
@@ -135,8 +135,19 @@ internal fun ContenidoPrivacidad(onLecturaBancos: () -> Unit = {}) {
         aplicarSegura()
         onPauseOrDispose {}
     }
-    var borrando by remember { mutableStateOf(false) }
-    var errorAlBorrar by remember { mutableStateOf(false) }
+    val borrado by viewModel.borrado.collectAsStateWithLifecycle()
+    val borrando = borrado == Borrado.BORRANDO
+    LaunchedEffect(borrado) {
+        // Arranca de cero como recién instalada: tarea nueva, sin ViewModels ni estado
+        // guardado (recreate() conservaría filtros, pestaña y montos ocultos).
+        if (borrado == Borrado.FALLO) confirmarBorrado = false
+        if (borrado == Borrado.TERMINADO) {
+            actividad?.startActivity(
+                Intent(actividad, MainActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
+            )
+        }
+    }
 
     NivelProteccion(listOf(iniciarOculto, recientes || (bloqueo && seguro), bloqueo && seguro).count { it })
     Grupo(R.string.privacidad_grupo_abrir, filas = true) {
@@ -181,7 +192,7 @@ internal fun ContenidoPrivacidad(onLecturaBancos: () -> Unit = {}) {
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    if (errorAlBorrar) Text(stringResource(R.string.privacidad_borrar_error), color = MaterialTheme.colorScheme.error)
+    if (borrado == Borrado.FALLO) Text(stringResource(R.string.privacidad_borrar_error), color = MaterialTheme.colorScheme.error)
     TextButton(
         onClick = { confirmarBorrado = true },
         enabled = !borrando,
@@ -189,44 +200,22 @@ internal fun ContenidoPrivacidad(onLecturaBancos: () -> Unit = {}) {
     ) { Text(stringResource(R.string.privacidad_borrar)) }
     }
 
-    if (confirmarBorrado) {
+    // Mientras borra el diálogo no se cierra: salir de aquí dejaría la app abierta con datos viejos.
+    if (confirmarBorrado || borrando) {
         AlertDialog(
             modifier = Modifier.llegaDelDedo(),
-            onDismissRequest = { confirmarBorrado = false },
+            onDismissRequest = { if (!borrando) confirmarBorrado = false },
             title = { Text(stringResource(R.string.privacidad_borrar_pregunta)) },
             text = { Text(stringResource(R.string.privacidad_borrar_ayuda)) },
             confirmButton = {
                 TextButton(
-                    onClick = {
-                        confirmarBorrado = false
-                        borrando = true
-                        errorAlBorrar = false
-                        alcance.launch {
-                            try {
-                                (contexto.applicationContext as FinanzasApp).contenedor.borrarDatosLocales()
-                                // Arranca de cero como recién instalada: tarea nueva, sin ViewModels ni
-                                // estado guardado (recreate() conservaría filtros, pestaña y montos ocultos).
-                                actividad?.let { a ->
-                                    a.startActivity(
-                                        Intent(a, MainActivity::class.java)
-                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
-                                    )
-                                }
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (e: Exception) {
-                                Log.w(ETIQUETA_LOG, "No se borraron los datos locales", e)
-                                errorAlBorrar = true
-                            } finally {
-                                borrando = false
-                            }
-                        }
-                    },
+                    enabled = !borrando,
+                    onClick = viewModel::borrar,
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 ) { Text(stringResource(R.string.privacidad_borrar_confirmar)) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmarBorrado = false }) { Text(stringResource(R.string.cancelar)) }
+                TextButton(enabled = !borrando, onClick = { confirmarBorrado = false }) { Text(stringResource(R.string.cancelar)) }
             },
         )
     }
