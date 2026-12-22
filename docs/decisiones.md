@@ -40,6 +40,7 @@ que la reemplaza; no se borra la anterior.
 | [D-030](#d-030-movimiento-propio-el-dinero-se-mueve-como-el-logo) | Movimiento propio: el dinero se mueve como el logo | 2026-12-14 | Vigente |
 | [D-031](#d-031-gráficas-propias-en-análisis-y-color-por-categoría) | Gráficas propias en Análisis y color por categoría | 2026-12-14 | Vigente |
 | [D-032](#d-032-eliminar-un-gasto-o-ingreso-es-rasgar-su-ticket) | Eliminar un gasto o ingreso es rasgar su ticket | 2026-12-15 | Vigente |
+| [D-033](#d-033-el-tutorial-es-un-cuaderno-en-tinta) | El tutorial es un cuaderno en tinta | 2026-12-17 | Vigente |
 
 Al final están las [dependencias y su razón](#dependencias-y-su-razón).
 
@@ -995,6 +996,11 @@ banco, dictado), así que solo falta leer la foto.
 tiempos de lectura), no imágenes ni texto. Hay que declararlo en "Seguridad de los datos" de
 Play. Si Play Services no está o el modelo aún se descarga, el escaneo avisa que no pudo leer y
 la captura a mano sigue igual.
+
+**Estado al 2026-12-22:** el escaneo funciona solo con tickets: `leerComprobante` llena monto,
+fecha y comercio en la hoja de captura. No se construyeron la lectura de recibos y estados de
+cuenta ni guardar la foto en `filesDir/tickets/`: hoy Kren lee la foto y no guarda copia. Falta
+borrar el archivo temporal que entrega el escáner.
 
 ## D-030 Movimiento propio: el dinero se mueve como el logo
 

@@ -11,9 +11,13 @@ vulnerabilidad, sigue [SECURITY.md](../SECURITY.md).
 | Libro: cuentas, movimientos, tarjetas, estados de cuenta, pagos fijos, metas, topes | Room (`FinanzasDatabase`, esquema v9) | No (D-006) | Sí |
 | Sugerencias de los avisos del banco: monto, comercio, fecha, si está verificado | Tabla `aviso_pendiente` | No | Sí |
 | Preferencias: privacidad, lectura de bancos, palabras del dictado | `SharedPreferences` (`ArchivosPreferencias`) | No | Sí, salvo el tema y la fecha del último respaldo |
-| Caché y alertas de Mercado | `noBackupFilesDir/mercado`, con el `uid` dentro | No | Sí (y también al cerrar sesión) |
-| Fotos de tickets, reducidas | `filesDir/tickets/{id}.jpg` | No | Fuera del respaldo cifrado y se borran al restaurar uno (D-029) |
+| Alertas de Mercado | `noBackupFilesDir/mercado` | No | Sí (y también al cerrar sesión) |
+| Caché de Mercado: datos públicos y el `uid` de la cuenta | `noBackupFilesDir/mercado` | No | No; se borra al cerrar sesión |
+| Imágenes del catálogo y foto de la cuenta | Caché de Coil, en el directorio de caché de la app | No | No; las quita "Borrar caché" en los ajustes de Android |
 | Sesión | Firebase Auth (su propio almacenamiento) | — | Al cerrar sesión |
+
+De la foto de un ticket Kren no guarda copia propia: la lee para llenar la hoja de captura (D-029).
+El escáner de Google la entrega como archivo temporal y Kren todavía no lo borra.
 
 El único respaldo posible es el archivo cifrado con la contraseña del usuario (D-018): llave
 PBKDF2-HMAC-SHA256 con 600 000 vueltas y sal aleatoria, cifrado AES-GCM. La exportación a CSV
@@ -31,18 +35,21 @@ flowchart LR
     fb["Firebase Auth"]
     api["Backend"]
     google["Google<br/>(métricas de ML Kit)"]
+    img["Servidores de imágenes"]
 
-    nube -->|"correo, contraseña o token de Google"| fb
+    nube -->|"correo y contraseña,<br/>o acceso con Google o GitHub"| fb
     nube -->|"token de Firebase<br/>+ pregunta del asistente"| api
+    nube -->|"petición de la imagen<br/>sin token"| img
     mlkit -->|"modelo, versión, tiempos<br/>sin imágenes ni texto"| google
     libro -.-x|"nunca: :feature:nube no puede ver :core:data"| nube
 ```
 
 | Envío | Qué lleva | Cuándo | Decisión |
 |---|---|---|---|
-| Firebase Auth | Correo y contraseña, o el token de la cuenta de Google | Al entrar, registrarse o recuperar la contraseña | D-020 |
+| Firebase Auth | Correo y contraseña, o el token de la cuenta de Google. Con GitHub, la contraseña se escribe en la página de GitHub que abre Firebase y Kren no la ve | Al entrar, registrarse o recuperar la contraseña | D-020 |
 | Backend, lectura | Token de Firebase en `Authorization: Bearer` | Al abrir Mercado, como mucho cada 15 min | D-025 |
-| Backend, asistente | El texto de la pregunta (hasta un largo máximo) y el token | Al preguntar | — |
+| Backend, asistente | El texto de la pregunta (hasta un largo máximo) y el token. El backend manda la pregunta a Gemini | Al preguntar | — |
+| Servidores de imágenes | Solo la petición de la imagen, por `https` y sin token; como en cualquier descarga, el servidor ve la dirección IP | Al ver el catálogo, o con sesión si la cuenta tiene foto | — |
 | Google (ML Kit) | Datos de uso del modelo, sin imágenes ni texto | Al escanear | D-029 |
 
 Nunca salen: movimientos, saldos, tarjetas, metas, el texto de los avisos del banco, el audio

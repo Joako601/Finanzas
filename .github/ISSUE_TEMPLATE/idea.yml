@@ -25,4 +25,4 @@ body:
     attributes:
       label: Privacidad
       options:
-        - label: La idea funciona sin internet, o entiendo que solo podría ir en la distribución nube.
+        - label: La idea funciona sin internet, o entiendo que la parte con red no puede leer los datos del libro.

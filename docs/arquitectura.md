@@ -36,7 +36,7 @@ flowchart LR
         db[("SQLite<br/>el libro")]
     end
     subgraph net ["Internet (opcional)"]
-        fb["Firebase Auth<br/>correo y Google"]
+        fb["Firebase Auth<br/>correo, Google y GitHub"]
         api["Backend Spring Boot<br/>repositorio aparte"]
         gem["Gemini<br/>(lo llama el backend)"]
     end
@@ -170,12 +170,12 @@ flowchart LR
     subgraph fuentes ["Fuente"]
         aviso["Aviso del banco<br/>ServicioLecturaBancos"]
         voz["Dictado<br/>DictadoLocal (:core:voz)"]
-        foto["Ticket o recibo<br/>Escaner · ML Kit"]
+        foto["Foto del ticket<br/>Escaner · ML Kit"]
     end
     subgraph lectores ["Lector puro (:core:domain)"]
         la["LectorAvisos.leer"]
         im["interpretarMovimiento"]
-        ld["unirRenglones · leerQrCfdi"]
+        ld["leerComprobante"]
     end
     aviso --> la --> pend[("aviso_pendiente")] --> inicio["Inicio: pendientes"]
     voz --> im
@@ -191,7 +191,8 @@ flowchart LR
   reales; otras apps, de forma genérica y marcadas como no verificadas.
 - **Dictado:** `SpeechRecognizer` en el teléfono; el audio nunca sale (D-026).
 - **Escaneo:** ML Kit descargado por Play Services. La imagen y el texto se procesan en el
-  teléfono y la foto se guarda reducida en `filesDir/tickets/`, fuera del respaldo (D-029).
+  teléfono, `leerComprobante` saca monto, fecha y comercio, y Kren no guarda copia
+  de la foto (D-029).
 
 ### 4.3 Mercado
 
@@ -226,22 +227,28 @@ viaja al servidor (D-025).
 sequenceDiagram
     actor U as Usuario
     participant VM as RespaldoViewModel
+    participant K as Contenedor
     participant R as Respaldo (:core:data)
     participant C as CifradoRespaldo
     participant DB as Room
 
     U->>VM: restaurar(archivo, contraseña)
-    VM->>R: restaurar(sobre, contraseña)
+    VM->>K: restaurarRespaldo(sobre, contraseña)
+    K->>R: restaurar(sobre, contraseña)
     R->>C: descifrar (PBKDF2-SHA256 600 000 vueltas + AES-GCM)
     C-->>R: copia de la base o error de contraseña
     R->>R: abrir la copia con Room (migra si es de una versión vieja)
     R->>R: validarConElDominio(copia)
     R->>DB: copiarTodo en una sola transacción
+    K->>K: olvidar los ids de cuenta de las preferencias
     DB-->>VM: Flows emiten los datos restaurados
 ```
 
 Si cualquier paso falla, la base original queda intacta: la copia vive en un archivo temporal
-que se borra al terminar (D-018).
+que se borra al terminar (D-018). El trabajo corre en el alcance de `Contenedor`, no en el de la
+pantalla, así que girar el teléfono no lo corta. Al final se olvidan los ids de cuenta guardados en
+preferencias (última cuenta, cuenta de cada banco, días inhábiles), porque eran de los datos
+reemplazados.
 
 ### 4.5 Arranque y desbloqueo
 
@@ -257,8 +264,8 @@ stateDiagram-v2
 ```
 
 Las pestañas son Inicio, Análisis, Metas, Mercado (solo con sesión) y Perfil. En el primer uso,
-Inicio abre la bienvenida a pantalla completa hasta que hay datos. Si el teléfono ya no tiene
-PIN, la app no bloquea para no dejar al usuario fuera. Con la opción de pantallas protegidas,
+con el historial vacío, Inicio abre una sola vez el tutorial a pantalla completa (D-033). Si el
+teléfono ya no tiene PIN, la app no bloquea para no dejar al usuario fuera. Con la opción de pantallas protegidas,
 la ventana usa `FLAG_SECURE`: el sistema no permite capturas y la miniatura de recientes sale
 en blanco (D-028).
 
@@ -387,6 +394,10 @@ El número que ve el usuario no es el saldo de hoy, sino el punto más bajo al q
 saldo antes de que entre el siguiente ingreso. Así se evita gastar hoy un dinero que ya está
 comprometido para la tarjeta (D-017).
 
+Se calcula una sola vez para toda la app: `Contenedor.calculoLinea` es un `Flow` compartido que leen
+Inicio, Análisis y Metas (ahorro), así que las tres muestran siempre el mismo número. Si una lectura
+falla, se reintenta en lugar de dejar a las pantallas con el último valor.
+
 ## 7. Recordatorios
 
 ```mermaid
@@ -408,9 +419,13 @@ repita (D-015).
 - **Estado:** cada ViewModel combina `Flow`s de los repositorios con `combine` y publica un
   solo `StateFlow` inmutable. La UI no guarda estado de negocio; solo el de la interacción
   (texto a medio escribir, hoja abierta) con `rememberSaveable`.
+- **Formularios:** las hojas y diálogos que guardan usan `Formulario` (`ui/Formulario.kt`): mientras
+  la base trabaja no se cierran, no se editan ni se guardan dos veces, y si falla siguen abiertos con
+  el aviso.
 - **Hilos:** Room ejecuta sus consultas fuera del hilo principal; el respaldo y la red usan
   `withContext(Dispatchers.IO)`. Las corrutinas viven en `viewModelScope`, así que se cancelan
-  al cerrar la pantalla.
+  al cerrar la pantalla; borrar y restaurar datos corren en el alcance de `Contenedor` para terminar
+  siempre.
 - **Errores esperados** (dato inválido, contraseña incorrecta, red caída) se devuelven como
   tipos sellados (`ResultadoRegistro`, `ResultadoAsistente`…) y se muestran en la pantalla.
   Las excepciones quedan para lo inesperado.
