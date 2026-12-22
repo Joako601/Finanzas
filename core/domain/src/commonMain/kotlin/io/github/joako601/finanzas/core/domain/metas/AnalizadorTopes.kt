@@ -6,6 +6,7 @@ import io.github.joako601.finanzas.core.domain.libro.ClaseMovimiento
 import io.github.joako601.finanzas.core.domain.libro.Cuenta
 import io.github.joako601.finanzas.core.domain.libro.CuentaId
 import io.github.joako601.finanzas.core.domain.libro.Movimiento
+import io.github.joako601.finanzas.core.domain.libro.MovimientoId
 import io.github.joako601.finanzas.core.domain.libro.MovimientoResumido
 import io.github.joako601.finanzas.core.domain.libro.resumir
 import kotlinx.datetime.DateTimeUnit
@@ -83,6 +84,22 @@ public data class SugerenciaTope(
     val esDelMesAnterior: Boolean = false,
 )
 
+/** Aviso al registrar un gasto: lo que quedaría del tope de la categoría, o cuánto se pasaría. */
+public data class AvisoTope(val categoria: String, val restante: Dinero? = null, val excedente: Dinero? = null)
+
+/**
+ * Los gastos de cada categoría en cada mes (su día 1). Es la única regla de qué cuenta como gasto
+ * de una categoría y en qué mes: la usan el análisis, las sugerencias y el aviso de la captura.
+ */
+private fun Sequence<MovimientoResumido>.gastosPorCategoriaYMes(): Map<CuentaId, Map<LocalDate, List<MovimientoResumido>>> =
+    filter { it.clase == ClaseMovimiento.GASTO && it.categoria != null }
+        .groupBy { it.categoria!!.id }
+        .mapValues { (_, gastos) -> gastos.groupBy { inicioDelMes(it.movimiento.fecha) } }
+
+private fun List<MovimientoResumido>?.total(): Dinero = orEmpty().map { it.monto }.sumar()
+
+private fun inicioDelMes(fecha: LocalDate) = LocalDate(fecha.year, fecha.month, 1)
+
 /**
  * Motor puro de cálculo para topes mensuales por categoría.
  *
@@ -100,16 +117,49 @@ public object AnalizadorTopes {
 
     public const val MESES_HISTORIAL: Int = 3
 
+    /** A partir de qué parte del tope se avisa al registrar: antes sería ruido. */
+    private const val UMBRAL_AVISO: Double = 0.8
+
+    /** Los gastos del mes de [hoy] y de los [MESES_HISTORIAL] anteriores. */
+    private fun gastosRecientes(cuentas: Map<CuentaId, Cuenta>, movimientos: List<Movimiento>, hoy: LocalDate) =
+        inicioDelMes(hoy).let { mes ->
+            movimientos.asSequence()
+                .filter { it.fecha >= mes.minus(MESES_HISTORIAL, DateTimeUnit.MONTH) && it.fecha < mes.plus(1, DateTimeUnit.MONTH) }
+                .map { it.resumir(cuentas) }
+                .gastosPorCategoriaYMes()
+        }
+
+    /**
+     * Si gastar [monto] en [fecha] deja a [categoria] en el 80 % de su [tope] o más, o lo pasa.
+     * [editando] no se cuenta: su monto anterior se va a reemplazar.
+     */
+    public fun avisar(
+        tope: TopeCategoria,
+        categoria: Cuenta,
+        monto: Dinero,
+        fecha: LocalDate,
+        movimientos: Sequence<MovimientoResumido>,
+        editando: MovimientoId? = null,
+    ): AvisoTope? {
+        val gastado = movimientos
+            .filter { it.categoria?.id == categoria.id && (editando == null || it.movimiento.id != editando) }
+            .gastosPorCategoriaYMes()[categoria.id]?.get(inicioDelMes(fecha)).total()
+        val total = gastado + monto
+        return when {
+            total > tope.limiteMensual -> AvisoTope(categoria.nombre, excedente = total - tope.limiteMensual)
+            total.centavos >= tope.limiteMensual.centavos * UMBRAL_AVISO -> AvisoTope(categoria.nombre, restante = tope.limiteMensual - total)
+            else -> null
+        }
+    }
+
     public fun analizar(
         topes: List<TopeCategoria>,
         cuentas: List<Cuenta>,
         movimientos: List<Movimiento>,
         hoy: LocalDate,
     ): ResumenTopesMes {
-        val inicioMes = LocalDate(hoy.year, hoy.month, 1)
-        val inicioMesSiguiente = inicioMes.plus(1, DateTimeUnit.MONTH)
-        val inicioHistorial = inicioMes.minus(MESES_HISTORIAL, DateTimeUnit.MONTH)
-        val diasDelMes = inicioMesSiguiente.minus(1, DateTimeUnit.DAY).day
+        val inicioMes = inicioDelMes(hoy)
+        val diasDelMes = inicioMes.plus(1, DateTimeUnit.MONTH).minus(1, DateTimeUnit.DAY).day
         val diaDelMes = hoy.day.coerceIn(1, diasDelMes)
         val diasRestantes = diasDelMes - diaDelMes + 1
         val fraccionMesDouble = (diaDelMes.toDouble() / diasDelMes.toDouble()).coerceIn(0.0, 1.0)
@@ -117,33 +167,16 @@ public object AnalizadorTopes {
 
         val porId = cuentas.associateBy { it.id }
 
-        // Clasificar solo gastos del mes actual y de los meses del historial (sin pagos de tarjeta ni transferencias).
-        val gastosMesActual = mutableMapOf<CuentaId, MutableList<MovimientoResumido>>()
-        // Por categoría y por día 1 del mes.
-        val sumaPorMes = mutableMapOf<Pair<CuentaId, LocalDate>, Dinero>()
-
-        for (mov in movimientos) {
-            if (mov.fecha < inicioHistorial || mov.fecha >= inicioMesSiguiente) continue
-            val resumido = mov.resumir(porId)
-            if (resumido.clase != ClaseMovimiento.GASTO) continue
-            val catId = resumido.categoria?.id ?: continue
-
-            if (mov.fecha >= inicioMes) {
-                gastosMesActual.getOrPut(catId) { mutableListOf() }.add(resumido)
-            } else {
-                val clave = catId to LocalDate(mov.fecha.year, mov.fecha.month, 1)
-                sumaPorMes[clave] = (sumaPorMes[clave] ?: Dinero.CERO) + resumido.monto
-            }
-        }
+        val gastos = gastosRecientes(porId, movimientos, hoy)
 
         val analisisLista = topes.mapNotNull { tope ->
             val categoria = porId[tope.categoriaId] ?: return@mapNotNull null
-            val listaMovs = gastosMesActual[tope.categoriaId].orEmpty()
+            val listaMovs = gastos[tope.categoriaId]?.get(inicioMes).orEmpty()
                 .sortedByDescending { it.movimiento.fecha }
-            val gastado = listaMovs.map { it.monto }.sumar()
+            val gastado = listaMovs.total()
             val historial = (1..MESES_HISTORIAL).map { atras ->
                 val mes = inicioMes.minus(atras, DateTimeUnit.MONTH)
-                val gastadoMes = sumaPorMes[tope.categoriaId to mes] ?: Dinero.CERO
+                val gastadoMes = gastos[tope.categoriaId]?.get(mes).total()
                 MesTope(mes, gastadoMes, cumplido = gastadoMes <= tope.limiteMensual)
             }
             val restante = if (gastado < tope.limiteMensual) tope.limiteMensual - gastado else Dinero.CERO
@@ -224,9 +257,9 @@ public object AnalizadorTopes {
             cantidadRitmoAlto = analisisLista.count { it.ritmo == EstadoRitmoTope.RITMO_ALTO },
             cantidadEnRitmo = analisisLista.count { it.ritmo == EstadoRitmoTope.EN_RITMO },
             topes = analisisLista,
-            gastadoSinTope = gastosMesActual
+            gastadoSinTope = gastos
                 .filterKeys { id -> topes.none { it.categoriaId == id } }
-                .values.flatten().map { it.monto }.sumar(),
+                .values.map { it[inicioMes].total() }.sumar(),
         )
     }
 
@@ -245,36 +278,14 @@ public object AnalizadorTopes {
         movimientos: List<Movimiento>,
         hoy: LocalDate,
     ): Map<CuentaId, SugerenciaTope> {
-        val inicioMes = LocalDate(hoy.year, hoy.month, 1)
-        val inicioMesSiguiente = inicioMes.plus(1, DateTimeUnit.MONTH)
-        val inicioMesAnterior = inicioMes.minus(1, DateTimeUnit.MONTH)
-        val claveMesAnterior = inicioMesAnterior.year * 12 + inicioMesAnterior.month.ordinal
-        val inicioVentana = inicioMes.minus(3, DateTimeUnit.MONTH)
-        val porId = cuentas.associateBy { it.id }
+        val inicioMes = inicioDelMes(hoy)
+        val mesAnterior = inicioMes.minus(1, DateTimeUnit.MONTH)
+        val gastos = gastosRecientes(cuentas.associateBy { it.id }, movimientos, hoy)
 
-        // Mapa: categoriaId -> (claveMes "YYYY-MM" -> gasto total)
-        val porCategoriaMesPrevio = mutableMapOf<CuentaId, MutableMap<Int, Dinero>>()
-        val mesActualPorCategoria = mutableMapOf<CuentaId, Dinero>()
-
-        for (mov in movimientos) {
-            if (mov.fecha < inicioVentana || mov.fecha >= inicioMesSiguiente) continue
-            val resumido = mov.resumir(porId)
-            if (resumido.clase != ClaseMovimiento.GASTO) continue
-            val catId = resumido.categoria?.id ?: continue
-
-            if (mov.fecha >= inicioMes) {
-                mesActualPorCategoria[catId] = (mesActualPorCategoria[catId] ?: Dinero.CERO) + resumido.monto
-            } else {
-                val claveMes = mov.fecha.year * 12 + mov.fecha.month.ordinal
-                val mapa = porCategoriaMesPrevio.getOrPut(catId) { mutableMapOf() }
-                mapa[claveMes] = (mapa[claveMes] ?: Dinero.CERO) + resumido.monto
-            }
-        }
-
-        val categoriasCandidatas = porCategoriaMesPrevio.keys + mesActualPorCategoria.keys
         return buildMap {
-            for (catId in categoriasCandidatas) {
-                val mapaPrevios = porCategoriaMesPrevio[catId]?.filterValues { it.esPositivo }.orEmpty()
+            for ((catId, porMes) in gastos) {
+                val totales = porMes.mapValues { it.value.total() }.filterValues { it.esPositivo }
+                val mapaPrevios = totales - inicioMes
                 val sugerencia = if (mapaPrevios.isNotEmpty()) {
                     val suma = mapaPrevios.values.sumar()
                     val promedio = Dinero(suma.centavos / mapaPrevios.size.toLong())
@@ -283,11 +294,11 @@ public object AnalizadorTopes {
                         montoSugeridoRedondeado = redondearSugerencia(promedio),
                         mesesConDatos = mapaPrevios.size,
                         basadaEnMesActual = false,
-                        esDelMesAnterior = mapaPrevios.size == 1 && claveMesAnterior in mapaPrevios,
+                        esDelMesAnterior = mapaPrevios.size == 1 && mesAnterior in mapaPrevios,
                     )
                 } else {
-                    val actual = mesActualPorCategoria[catId]
-                    if (actual != null && actual.esPositivo) {
+                    val actual = totales[inicioMes]
+                    if (actual != null) {
                         SugerenciaTope(
                             promedioMensual = actual,
                             montoSugeridoRedondeado = redondearSugerencia(actual),

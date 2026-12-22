@@ -5,6 +5,7 @@ import io.github.joako601.finanzas.core.domain.libro.Cuenta
 import io.github.joako601.finanzas.core.domain.libro.CuentaId
 import io.github.joako601.finanzas.core.domain.libro.Registro
 import io.github.joako601.finanzas.core.domain.libro.TipoCuenta
+import io.github.joako601.finanzas.core.domain.libro.resumir
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -219,5 +220,31 @@ class AnalizadorTopesTest {
         )
         assertEquals(100, resumenJusto.topes.single().porcentajeEntero)
         assertEquals(100, resumenJusto.porcentajeGlobal)
+    }
+
+    @Test
+    fun el_analisis_la_sugerencia_y_el_aviso_cuentan_los_mismos_gastos() {
+        val hoy = LocalDate(2026, 12, 22)
+        val movimientos = listOf(
+            // Cuentan: efectivo y tarjeta, del primer al último día del mes.
+            Registro.gasto(LocalDate(2026, 12, 1), Dinero.pesos(300), efectivo, comida),
+            Registro.gasto(LocalDate(2026, 12, 31), Dinero.pesos(400), nu, comida),
+            // No cuentan: otra categoría, un pago de tarjeta y el mismo mes de otro año.
+            Registro.gasto(LocalDate(2026, 12, 5), Dinero.pesos(90), efectivo, super_),
+            Registro.pagoDeTarjeta(LocalDate(2026, 12, 6), Dinero.pesos(400), debito, nu),
+            Registro.gasto(LocalDate(2025, 12, 5), Dinero.pesos(5_000), efectivo, comida),
+        )
+        val tope = TopeCategoria(comida.id, Dinero.pesos(1_000))
+        val porId = cuentas.associateBy { it.id }
+
+        val analisis = AnalizadorTopes.analizar(listOf(tope), cuentas, movimientos, hoy)
+        val sugerencia = AnalizadorTopes.sugerenciasPorCategoria(cuentas, movimientos, hoy).getValue(comida.id)
+        val aviso = AnalizadorTopes.avisar(tope, comida, Dinero.pesos(100), hoy, movimientos.asSequence().map { it.resumir(porId) })
+
+        assertEquals(Dinero.pesos(700), analisis.topes.single().gastadoMesActual)
+        assertEquals(Dinero.pesos(90), analisis.gastadoSinTope)
+        assertEquals(Dinero.pesos(700), sugerencia.promedioMensual)
+        // 700 + 100 = 80 % justo: ya avisa, y quedarían 200.
+        assertEquals(AvisoTope("Comida fuera", restante = Dinero.pesos(200)), aviso)
     }
 }

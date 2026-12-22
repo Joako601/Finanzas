@@ -90,6 +90,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.joako601.finanzas.R
+import io.github.joako601.finanzas.core.domain.metas.AvisoTope
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
 import io.github.joako601.finanzas.core.domain.libro.ClaseRegistro
 import io.github.joako601.finanzas.core.domain.libro.Cuenta
@@ -318,14 +319,15 @@ fun HojaCaptura(
 /** Aviso discreto del tope: solo cerca del límite o al pasarlo; TalkBack lo lee al cambiar. */
 @Composable
 private fun AvisoTopeCaptura(aviso: AvisoTope) {
+    val excedente = aviso.excedente
     Text(
-        text = if (aviso.excedente != null) {
-            stringResource(R.string.captura_tope_excede, aviso.excedente.formatear(), aviso.categoria)
+        text = if (excedente != null) {
+            stringResource(R.string.captura_tope_excede, excedente.formatear(), aviso.categoria)
         } else {
             stringResource(R.string.captura_tope_restante, aviso.restante?.formatear().orEmpty(), aviso.categoria)
         },
         style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-        color = if (aviso.excedente != null) MaterialTheme.colorScheme.error else TemaFinanzas.colores.aviso,
+        color = if (excedente != null) MaterialTheme.colorScheme.error else TemaFinanzas.colores.aviso,
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
     )
 }

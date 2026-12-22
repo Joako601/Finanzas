@@ -13,6 +13,8 @@ import io.github.joako601.finanzas.core.domain.libro.Movimiento
 import io.github.joako601.finanzas.core.domain.libro.MovimientoId
 import io.github.joako601.finanzas.core.domain.libro.MovimientoResumido
 import io.github.joako601.finanzas.core.domain.libro.resumir
+import io.github.joako601.finanzas.core.domain.metas.AnalizadorTopes
+import io.github.joako601.finanzas.core.domain.metas.AvisoTope
 import io.github.joako601.finanzas.core.domain.metas.TopeCategoria
 import io.github.joako601.finanzas.core.domain.aviso.AvisoPendiente
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -110,36 +112,13 @@ fun ordenarPorUso(categorias: List<Cuenta>, dias: List<DiaDeMovimientos>, hoy: L
     return categorias.sortedByDescending { usos[it.id] ?: 0 }
 }
 
-/** A partir de qué parte del tope se avisa en la captura: antes sería ruido. */
-private const val UMBRAL_AVISO_TOPE = 0.8
-
-/** Aviso discreto en la captura: lo que quedaría del tope de la categoría, o cuánto se pasaría. */
-data class AvisoTope(val categoria: String, val restante: Dinero? = null, val excedente: Dinero? = null)
-
-/**
- * Si este gasto deja la categoría en el [UMBRAL_AVISO_TOPE] de su tope o más, o lo pasa.
- * Cuenta lo gastado en el mes de la captura sin el movimiento que se está editando.
- */
+/** Aviso discreto en la captura cuando el gasto se acerca al tope de su categoría o lo pasa. */
 fun avisoTope(captura: Captura, topes: List<TopeCategoria>, dias: List<DiaDeMovimientos>, categorias: List<Cuenta>): AvisoTope? {
     if (captura.clase != ClaseRegistro.GASTO) return null
-    val categoriaId = captura.categoriaId ?: return null
-    val tope = topes.firstOrNull { it.categoriaId == categoriaId } ?: return null
+    val tope = topes.firstOrNull { it.categoriaId == captura.categoriaId } ?: return null
+    val categoria = categorias.firstOrNull { it.id == tope.categoriaId } ?: return null
     val monto = montoDeCaptura(captura.montoTexto) ?: return null
-    val fecha = captura.fecha
-    val gastado = dias.asSequence()
-        .filter { it.fecha.year == fecha.year && it.fecha.month == fecha.month }
-        .flatMap { it.movimientos }
-        .filter { it.clase == ClaseMovimiento.GASTO && it.categoria?.id == categoriaId && it.movimiento.id != captura.editando }
-        .map { it.monto }
-        .toList()
-        .sumar()
-    val total = gastado + monto
-    val nombre = categorias.firstOrNull { it.id == categoriaId }?.nombre ?: return null
-    return when {
-        total > tope.limiteMensual -> AvisoTope(nombre, excedente = total - tope.limiteMensual)
-        total.centavos >= tope.limiteMensual.centavos * UMBRAL_AVISO_TOPE -> AvisoTope(nombre, restante = tope.limiteMensual - total)
-        else -> null
-    }
+    return AnalizadorTopes.avisar(tope, categoria, monto, captura.fecha, dias.asSequence().flatMap { it.movimientos }, captura.editando)
 }
 
 /** "Súper" encuentra "super": sin acentos y en minúsculas. */
