@@ -1,5 +1,9 @@
 package io.github.joako601.finanzas.ui.movimientos
 
+import io.github.joako601.finanzas.ui.intentar
+import io.github.joako601.finanzas.ui.guardar
+import io.github.joako601.finanzas.ui.cerrar
+import io.github.joako601.finanzas.ui.editar
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -17,14 +21,12 @@ import io.github.joako601.finanzas.core.domain.libro.esEfectivo
 import io.github.joako601.finanzas.core.domain.libro.terminacionValida
 import io.github.joako601.finanzas.ui.componentes.limpiarMonto
 import io.github.joako601.finanzas.ui.hoy
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 
@@ -72,13 +74,9 @@ class CuentasViewModel(
         if (archivada && !puedeArchivar(cuenta)) return
         _errorCuentas.value = false
         viewModelScope.launch {
-            try {
+            _errorCuentas.value = !intentar {
                 repositorio.cambiarArchivada(cuenta.id, archivada)
                 if (archivada) olvidarSiEraLaUltima(cuenta.id)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _errorCuentas.value = true
             }
         }
     }
@@ -103,64 +101,43 @@ class CuentasViewModel(
         )
     }
 
-    fun cerrarNuevaCuenta() {
-        _nuevaCuenta.value = null
-    }
+    fun cerrarNuevaCuenta() = _nuevaCuenta.cerrar()
 
-    fun pedirArchivarCuenta() = _nuevaCuenta.update {
-        if (it?.editando == null || it.guardando) it else it.copy(confirmandoArchivar = true, errorAlGuardar = false)
-    }
+    fun pedirArchivarCuenta() = _nuevaCuenta.editar { it.copy(confirmandoArchivar = it.editando != null) }
 
-    fun cancelarArchivarCuenta() = _nuevaCuenta.update { it?.copy(confirmandoArchivar = false) }
+    fun cancelarArchivarCuenta() = _nuevaCuenta.editar { it.copy(confirmandoArchivar = false) }
 
     /** Archiva la cuenta en edición: deja de aparecer y de contar, pero conserva su historial. */
     fun archivarCuenta() {
-        val actual = _nuevaCuenta.value ?: return
-        val cuenta = actual.editando?.cuenta ?: return
-        if (actual.guardando || !actual.confirmandoArchivar || !puedeArchivar(cuenta)) return
-        _nuevaCuenta.value = actual.copy(guardando = true, errorAlGuardar = false)
-        viewModelScope.launch {
-            try {
-                repositorio.cambiarArchivada(cuenta.id, archivada = true)
-                olvidarSiEraLaUltima(cuenta.id)
-                _nuevaCuenta.value = null
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _nuevaCuenta.update { it?.copy(guardando = false, errorAlGuardar = true) }
-            }
+        val cuenta = _nuevaCuenta.value?.takeIf { it.confirmandoArchivar }?.editando?.cuenta ?: return
+        if (!puedeArchivar(cuenta)) return
+        guardar(_nuevaCuenta) {
+            repositorio.cambiarArchivada(cuenta.id, archivada = true)
+            olvidarSiEraLaUltima(cuenta.id)
+            null
         }
     }
 
     fun cambiarNombreCuenta(nombre: String) =
-        _nuevaCuenta.update { it?.copy(nombre = nombre.take(Cuenta.LARGO_MAXIMO_NOMBRE), errorNombre = false, errorAlGuardar = false) }
+        _nuevaCuenta.editar { it.copy(nombre = nombre.take(Cuenta.LARGO_MAXIMO_NOMBRE), errorNombre = false) }
 
-    fun cambiarSaldoCuenta(texto: String) = _nuevaCuenta.update { actual ->
-        actual?.let {
-            val limpio = if (it.editando != null && texto.startsWith("-")) {
-                "-" + limpiarMonto(texto.removePrefix("-"))
-            } else {
-                limpiarMonto(texto)
-            }
-            it.copy(
-                saldoTexto = limpio,
-                saldoModificado = true,
-                errorSaldo = false,
-                errorAlGuardar = false,
-            )
+    fun cambiarSaldoCuenta(texto: String) = _nuevaCuenta.editar {
+        val limpio = if (it.editando != null && texto.startsWith("-")) {
+            "-" + limpiarMonto(texto.removePrefix("-"))
+        } else {
+            limpiarMonto(texto)
         }
+        it.copy(saldoTexto = limpio, saldoModificado = true, errorSaldo = false)
     }
 
     fun cambiarClabe(texto: String) =
-        _nuevaCuenta.update { it?.copy(clabe = texto.filter(Char::isDigit).take(18), errorClabe = false, errorAlGuardar = false) }
+        _nuevaCuenta.editar { it.copy(clabe = texto.filter(Char::isDigit).take(18), errorClabe = false) }
 
     fun cambiarTerminacion(texto: String) =
-        _nuevaCuenta.update { it?.copy(terminacion = texto.filter(Char::isDigit).take(4), errorTerminacion = false, errorAlGuardar = false) }
+        _nuevaCuenta.editar { it.copy(terminacion = texto.filter(Char::isDigit).take(4), errorTerminacion = false) }
 
     /** [onCuentaCreada]: quien abrió el diálogo desde otra hoja (captura, pago, fijo) la selecciona ahí. */
-    fun guardarNuevaCuenta(onCuentaCreada: (CuentaId) -> Unit = {}) {
-        val actual = _nuevaCuenta.value ?: return
-        if (actual.guardando) return
+    fun guardarNuevaCuenta(onCuentaCreada: (CuentaId) -> Unit = {}) = guardar(_nuevaCuenta) { actual ->
         val editando = actual.editando
         val saldo = when {
             editando != null && !actual.saldoModificado -> editando.saldo
@@ -172,44 +149,29 @@ class CuentasViewModel(
         val clabe = actual.clabe.ifBlank { null }
         val terminacion = actual.terminacion.ifBlank { null }
         val errorNombre = actual.nombre.isBlank()
-        val errorSaldo = saldo == null
         val errorClabe = clabe != null && !clabeValida(clabe)
         val errorTerminacion = terminacion != null && !terminacionValida(terminacion)
-        if (errorNombre || errorSaldo || errorClabe || errorTerminacion) {
-            _nuevaCuenta.value = actual.copy(
-                errorNombre = errorNombre,
-                errorSaldo = errorSaldo,
-                errorClabe = errorClabe,
-                errorTerminacion = errorTerminacion,
-                errorAlGuardar = false,
+        if (errorNombre || saldo == null || errorClabe || errorTerminacion) {
+            return@guardar actual.copy(
+                errorNombre = errorNombre, errorSaldo = saldo == null, errorClabe = errorClabe, errorTerminacion = errorTerminacion,
             )
-            return
         }
-        _nuevaCuenta.value = actual.copy(guardando = true, errorAlGuardar = false)
-        viewModelScope.launch {
-            try {
-                if (editando == null) {
-                    val creada = servicio.crearCuentaDeDinero(actual.nombre, saldo, fechaDeHoy(), clabe, terminacion)
-                    ultimaCuentaUsada.guardar(creada.id)
-                    onCuentaCreada(creada.id)
-                } else {
-                    servicio.editarCuentaDeDinero(
-                        cuenta = editando.cuenta,
-                        nuevoNombre = actual.nombre,
-                        saldoActual = editando.saldo,
-                        nuevoSaldo = saldo,
-                        fecha = fechaDeHoy(),
-                        clabe = clabe,
-                        terminacion = terminacion,
-                    )
-                }
-                _nuevaCuenta.value = null
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _nuevaCuenta.update { it?.copy(guardando = false, errorAlGuardar = true) }
-            }
+        if (editando == null) {
+            val creada = servicio.crearCuentaDeDinero(actual.nombre, saldo, fechaDeHoy(), clabe, terminacion)
+            ultimaCuentaUsada.guardar(creada.id)
+            onCuentaCreada(creada.id)
+        } else {
+            servicio.editarCuentaDeDinero(
+                cuenta = editando.cuenta,
+                nuevoNombre = actual.nombre,
+                saldoActual = editando.saldo,
+                nuevoSaldo = saldo,
+                fecha = fechaDeHoy(),
+                clabe = clabe,
+                terminacion = terminacion,
+            )
         }
+        null
     }
 
     companion object {

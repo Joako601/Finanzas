@@ -1,5 +1,10 @@
 package io.github.joako601.finanzas.ui.tarjetas
 
+import io.github.joako601.finanzas.ui.intentar
+import io.github.joako601.finanzas.ui.guardar
+import io.github.joako601.finanzas.ui.cerrar
+import io.github.joako601.finanzas.ui.editar
+import io.github.joako601.finanzas.ui.Formulario
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -23,14 +28,12 @@ import io.github.joako601.finanzas.core.domain.tarjetas.RepositorioTarjetas
 import io.github.joako601.finanzas.core.domain.tarjetas.Tarjeta
 import io.github.joako601.finanzas.ui.hoy
 import io.github.joako601.finanzas.ui.movimientos.textoEditable
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 
@@ -51,7 +54,7 @@ data class PagoTarjeta(
     val tasaAnualPorcentaje: Int = AnalizadorTarjeta.TASA_ANUAL_REFERENCIA_MEXICO,
     val errores: Set<ErrorRegistro> = emptySet(),
     val errorAlGuardar: Boolean = false,
-    val guardando: Boolean = false,
+    override val guardando: Boolean = false,
     /** Pago ya guardado que se está corrigiendo; `null` si es un pago nuevo. */
     val editando: MovimientoId? = null,
     /** Nota del pago original, para no perderla al corregirlo. */
@@ -60,7 +63,9 @@ data class PagoTarjeta(
     val origenArchivado: Cuenta? = null,
     /** Lo que alcanza en la cuenta de origen; solo viene con [ErrorRegistro.SIN_FONDOS]. */
     val disponible: Dinero? = null,
-)
+) : Formulario<PagoTarjeta> {
+    override fun marcar(guardando: Boolean, error: Boolean) = copy(guardando = guardando, errorAlGuardar = error)
+}
 
 /** Pagar una tarjeta o corregir un pago, desde Inicio o Análisis. */
 class PagoTarjetaViewModel(
@@ -126,54 +131,28 @@ class PagoTarjetaViewModel(
         )
     }
 
-    fun cerrar() {
-        _pago.value = null
-    }
+    fun cerrar() = _pago.cerrar()
 
     /** Selecciona explícitamente una cuenta recién creada desde "+ Agregar cuenta" mientras el diálogo de pago está abierto. */
     fun seleccionarCuenta(id: CuentaId) = editar { copy(desdeId = id) }
 
     fun editar(cambio: PagoTarjeta.() -> PagoTarjeta) {
         val antes = _pago.value ?: return
-        val despues = antes.cambio().copy(errores = emptySet(), disponible = null, errorAlGuardar = false)
-        _pago.value = despues
-        // La tasa elegida queda guardada en la tarjeta (v7) para la próxima simulación.
-        if (despues.tasaAnualPorcentaje != antes.tasaAnualPorcentaje) {
-            viewModelScope.launch {
-                try {
-                    repositorioTarjetas.guardarTasaAnual(despues.tarjeta.id, despues.tasaAnualPorcentaje)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    // Sin dinero de por medio: la simulación sigue con la tasa elegida; solo no se recuerda.
-                }
-            }
+        _pago.editar { it.cambio().copy(errores = emptySet(), disponible = null) }
+        val tasa = _pago.value?.tasaAnualPorcentaje ?: return
+        // La tasa elegida queda guardada en la tarjeta (v7) para la próxima simulación. Si falla no se
+        // avisa: sin dinero de por medio, la simulación sigue con la tasa elegida; solo no se recuerda.
+        if (tasa != antes.tasaAnualPorcentaje) {
+            viewModelScope.launch { intentar { repositorioTarjetas.guardarTasaAnual(antes.tarjeta.id, tasa) } }
         }
     }
 
-    fun guardar() {
-        val actual = _pago.value ?: return
-        if (actual.guardando) return
+    fun guardar() = guardar(_pago) { actual ->
         val desde = (cuentasParaPagar.value.cuentas + listOfNotNull(actual.origenArchivado)).firstOrNull { it.id == actual.desdeId }
-        _pago.value = actual.copy(guardando = true, errorAlGuardar = false)
-        viewModelScope.launch {
-            try {
-                val resultado = servicio.guardarPagoDeTarjeta(
-                    actual.montoTexto, desde, actual.tarjeta.cuenta, actual.fecha, actual.nota, actual.editando,
-                )
-                _pago.update {
-                    if (resultado is ResultadoRegistro.Invalido) {
-                        it?.copy(errores = resultado.errores, disponible = resultado.disponible, guardando = false)
-                    } else {
-                        null
-                    }
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _pago.update { it?.copy(guardando = false, errorAlGuardar = true) }
-            }
-        }
+        val resultado = servicio.guardarPagoDeTarjeta(
+            actual.montoTexto, desde, actual.tarjeta.cuenta, actual.fecha, actual.nota, actual.editando,
+        )
+        (resultado as? ResultadoRegistro.Invalido)?.let { actual.copy(errores = it.errores, disponible = it.disponible) }
     }
 
     companion object {

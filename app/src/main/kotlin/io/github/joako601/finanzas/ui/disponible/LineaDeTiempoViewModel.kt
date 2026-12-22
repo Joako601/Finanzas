@@ -23,14 +23,11 @@ import io.github.joako601.finanzas.core.domain.recurrentes.RepositorioRecurrente
 import io.github.joako601.finanzas.core.domain.tarjetas.RepositorioTarjetas
 import io.github.joako601.finanzas.core.domain.tarjetas.comprasAMeses
 import io.github.joako601.finanzas.core.domain.tarjetas.pagosATarjetas
-import io.github.joako601.finanzas.ui.diasDesde
 import io.github.joako601.finanzas.ui.hoy
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.datetime.LocalDate
@@ -43,8 +40,8 @@ data class EstadoLineaDeTiempo(
     val proximasRecurrentes: Map<RecurrenteId, LocalDate> = emptyMap(),
 )
 
-/** La línea de tiempo y el historial con el que se calculó; lo comparten Inicio y Análisis. */
-internal class CalculoLinea(
+/** La línea de tiempo y el historial con el que se calculó; lo comparten Inicio, Análisis y Ahorro. */
+class CalculoLinea(
     val estado: EstadoLineaDeTiempo,
     val linea: LineaDeTiempo,
     val cuentas: List<Cuenta>,
@@ -54,7 +51,10 @@ internal class CalculoLinea(
     val hoy: LocalDate,
 )
 
-/** Se recalcula sola cuando cambia cualquier dato que afecta la línea de tiempo. */
+/**
+ * Se recalcula sola cuando cambia cualquier dato que afecta la línea de tiempo. La app la calcula
+ * una vez, en `Contenedor.calculoLinea`: las pantallas leen ese flujo y no llaman a esta función.
+ */
 internal fun calcularLinea(
     libro: RepositorioLibro,
     tarjetas: RepositorioTarjetas,
@@ -88,38 +88,17 @@ internal fun calcularLinea(
     CalculoLinea(estado, linea, cuentas, movimientos, saldos, listaMetas, hoy)
 }
 
-/**
- * Calcula la línea de tiempo con los datos que ya existen; no guarda nada. Se recalcula
- * sola cuando cambia cualquier dato que la afecta.
- */
-class LineaDeTiempoViewModel(
-    libro: RepositorioLibro,
-    tarjetas: RepositorioTarjetas,
-    recurrentes: RepositorioRecurrentes,
-    metas: RepositorioMetas,
-    fechaDeHoy: () -> LocalDate,
-    private val calendario: Flow<CalendarioBancario> = flowOf(CalendarioBancario.NINGUNO),
-) : ViewModel() {
+/** La línea de tiempo de Inicio: solo muestra el cálculo compartido, no guarda nada. */
+class LineaDeTiempoViewModel(calculo: Flow<CalculoLinea>) : ViewModel() {
 
-    private val dias = diasDesde(fechaDeHoy)
-
-    val estado: StateFlow<EstadoLineaDeTiempo> = calcularLinea(libro, tarjetas, recurrentes, metas, dias, calendario)
+    val estado: StateFlow<EstadoLineaDeTiempo> = calculo
         .map { it.estado }
-        .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), EstadoLineaDeTiempo())
 
     companion object {
         val Fabrica: ViewModelProvider.Factory = viewModelFactory {
             initializer {
-                val contenedor = (this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as FinanzasApp).contenedor
-                LineaDeTiempoViewModel(
-                    libro = contenedor.repositorioLibro,
-                    tarjetas = contenedor.repositorioTarjetas,
-                    recurrentes = contenedor.repositorioRecurrentes,
-                    metas = contenedor.repositorioMetas,
-                    fechaDeHoy = ::hoy,
-                    calendario = contenedor.calendarioBancario,
-                )
+                LineaDeTiempoViewModel((this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as FinanzasApp).contenedor.calculoLinea)
             }
         }
     }

@@ -1,7 +1,10 @@
 package io.github.joako601.finanzas.ui
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
@@ -16,27 +19,37 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.joako601.finanzas.FinanzasApp
+import io.github.joako601.finanzas.R
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
+import io.github.joako601.finanzas.core.domain.libro.ClaseRegistro
 import io.github.joako601.finanzas.core.domain.libro.Cuenta
+import io.github.joako601.finanzas.core.domain.libro.TipoCuenta
+import io.github.joako601.finanzas.ui.analisis.PantallaAnalisis
+import io.github.joako601.finanzas.ui.componentes.DineroEnCamino
+import io.github.joako601.finanzas.ui.componentes.FilaTocada
+import io.github.joako601.finanzas.ui.componentes.LocalDineroEnCamino
 import io.github.joako601.finanzas.ui.movimientos.PantallaMovimientos
 import io.github.joako601.finanzas.ui.perfil.PreferenciasPrivacidad
+import io.github.joako601.finanzas.ui.recurrentes.Frecuencia
 import io.github.joako601.finanzas.ui.tema.TemaFinanzas
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Inicio completo con sus ViewModels y Room reales: que cada botón llegue a su ViewModel y que
+ * Inicio y Análisis completos con sus ViewModels y Room reales: que cada botón llegue a su ViewModel y que
  * lo guardado quede en la base. Corre en el paquete "pruebas", nunca sobre la app del autor.
  */
 @RunWith(AndroidJUnit4::class)
-class FlujosDeInicioTest {
+class FlujosDePantallaTest {
 
     @get:Rule
     val regla = createComposeRule()
@@ -138,5 +151,39 @@ class FlujosDeInicioTest {
         assertEquals(Dinero.pesos(350), saldo(bolsillo))
         assertEquals(-Dinero.pesos(300), saldo(tarjeta.cuenta))
         regla.onNode(hasContentDescription("Buscar movimientos")).assertIsDisplayed()
+    }
+
+    @Test
+    fun desde_analisis_un_pago_fijo_se_registra_con_una_cuenta_recien_creada() {
+        runBlocking {
+            val libro = contenedor.repositorioLibro
+            contenedor.servicioLibro.crearCuentaDeDinero("Cartera", Dinero.pesos(5_000), hoy())
+            val categoria = libro.observarCuentas().first().first { it.tipo == TipoCuenta.GASTO }
+            contenedor.servicioRecurrentes.crear("Gimnasio", ClaseRegistro.GASTO, Dinero.pesos(300), categoria, Frecuencia.MENSUAL.periodicidad, hoy(), hoy())
+        }
+        // Como si antes se hubiera tocado una fila en Inicio: la animación no debe salir de ahí.
+        val camino = DineroEnCamino(Density(1f), haptica = null, quieto = true)
+        camino.filaTocada = FilaTocada(Rect.Zero, Dinero.pesos(1), ClaseRegistro.GASTO)
+        regla.setContent { TemaFinanzas { CompositionLocalProvider(LocalDineroEnCamino provides camino) { PantallaAnalisis() } } }
+
+        val abrirLinea = app.getString(R.string.ver_proximos_30_dias)
+        esperar(abrirLinea)
+        boton(abrirLinea).performScrollTo().performClick()
+        esperar("Gimnasio")
+        regla.onAllNodes(hasText("Gimnasio", substring = true) and hasClickAction()).onFirst().performClick()
+        esperar("+ Agregar cuenta")
+        boton("+ Agregar cuenta").performScrollTo().performClick()
+        esperar("Nueva cuenta")
+        escribir("Nombre (por ejemplo, Nu débito)", "Sobre")
+        escribir("Saldo actual", "900")
+        boton("Crear").performClick()
+        esperarQueSeVaya("Nueva cuenta")
+
+        regla.onNode(hasText("Sobre", substring = true) and isSelectable()).assertIsSelected()
+        boton("Registrar").performClick()
+        esperarQueSeVaya("+ Agregar cuenta")
+        val sobre = runBlocking { contenedor.repositorioLibro.observarCuentas().first() }.first { it.nombre == "Sobre" }
+        assertEquals(Dinero.pesos(600), saldo(sobre))
+        assertNull(camino.filaTocada)
     }
 }

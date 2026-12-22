@@ -1,5 +1,9 @@
 package io.github.joako601.finanzas.ui.tarjetas
 
+import io.github.joako601.finanzas.ui.guardar
+import io.github.joako601.finanzas.ui.cerrar
+import io.github.joako601.finanzas.ui.editar
+import io.github.joako601.finanzas.ui.Formulario
 import io.github.joako601.finanzas.core.domain.libro.terminacionValida
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.flowOf
@@ -32,7 +36,6 @@ import io.github.joako601.finanzas.core.domain.tarjetas.pagosATarjetas
 import io.github.joako601.finanzas.ui.diasDesde
 import io.github.joako601.finanzas.ui.hoy
 import io.github.joako601.finanzas.ui.movimientos.textoEditable
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -41,8 +44,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 
 /** Una tarjeta con lo que la pantalla necesita mostrar de ella. */
@@ -81,8 +82,10 @@ data class NuevaTarjeta(
     val acabado: AcabadoTarjeta = AcabadoTarjeta.ONIX,
     val errores: Set<ErrorTarjeta> = emptySet(),
     val errorAlGuardar: Boolean = false,
-    val guardando: Boolean = false,
-)
+    override val guardando: Boolean = false,
+) : Formulario<NuevaTarjeta> {
+    override fun marcar(guardando: Boolean, error: Boolean) = copy(guardando = guardando, errorAlGuardar = error)
+}
 
 /** Diálogo de edición de los parámetros de una tarjeta existente. */
 data class EdicionTarjeta(
@@ -95,10 +98,12 @@ data class EdicionTarjeta(
     val acabado: AcabadoTarjeta = AcabadoTarjeta.de(actual.cuenta.icono),
     val errores: Set<ErrorTarjeta> = emptySet(),
     val errorAlGuardar: Boolean = false,
-    val guardando: Boolean = false,
+    override val guardando: Boolean = false,
     /** El diálogo muestra la confirmación de archivar en lugar de los campos. */
     val confirmandoArchivar: Boolean = false,
-)
+) : Formulario<EdicionTarjeta> {
+    override fun marcar(guardando: Boolean, error: Boolean) = copy(guardando = guardando, errorAlGuardar = error)
+}
 
 /**
  * Las tarjetas y su alta, edición y detalle. Pagar ([PagoTarjetaViewModel]) y capturar el
@@ -191,64 +196,38 @@ class TarjetasViewModel(
         )
     }
 
-    fun cerrarEdicionTarjeta() {
-        _edicionTarjeta.value = null
-    }
+    fun cerrarEdicionTarjeta() = _edicionTarjeta.cerrar()
 
-    fun pedirArchivarTarjeta() = _edicionTarjeta.update {
-        if (it == null || it.guardando) it else it.copy(confirmandoArchivar = true, errorAlGuardar = false)
-    }
+    fun pedirArchivarTarjeta() = _edicionTarjeta.editar { it.copy(confirmandoArchivar = true) }
 
-    fun cancelarArchivarTarjeta() = _edicionTarjeta.update { it?.copy(confirmandoArchivar = false) }
+    fun cancelarArchivarTarjeta() = _edicionTarjeta.editar { it.copy(confirmandoArchivar = false) }
 
     /** Archiva la tarjeta en edición: sale de Inicio, del registro y de los avisos; su historial queda. */
     fun archivarTarjeta() {
-        val actual = _edicionTarjeta.value ?: return
-        if (actual.guardando || !actual.confirmandoArchivar) return
-        _edicionTarjeta.value = actual.copy(guardando = true, errorAlGuardar = false)
-        viewModelScope.launch {
-            try {
-                libro.cambiarArchivada(actual.actual.cuenta.id, archivada = true)
-                _edicionTarjeta.value = null
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _edicionTarjeta.update { it?.copy(guardando = false, errorAlGuardar = true) }
-            }
+        if (_edicionTarjeta.value?.confirmandoArchivar != true) return
+        guardar(_edicionTarjeta) {
+            libro.cambiarArchivada(it.actual.cuenta.id, archivada = true)
+            null
         }
     }
 
     fun editarTarjetaExistente(cambio: EdicionTarjeta.() -> EdicionTarjeta) =
-        _edicionTarjeta.update { it?.cambio()?.copy(errores = emptySet(), errorAlGuardar = false) }
+        _edicionTarjeta.editar { it.cambio().copy(errores = emptySet()) }
 
-    fun guardarEdicionTarjeta() {
-        val actual = _edicionTarjeta.value ?: return
-        if (actual.guardando) return
+    fun guardarEdicionTarjeta() = guardar(_edicionTarjeta) { actual ->
         val errores = servicio.validarEdicion(actual.nombre, actual.linea, actual.diaCorte, actual.diaLimite) +
             erroresTerminacion(actual.terminacion)
-        if (errores.isNotEmpty()) {
-            _edicionTarjeta.value = actual.copy(errores = errores)
-            return
-        }
-        _edicionTarjeta.value = actual.copy(guardando = true)
-        viewModelScope.launch {
-            try {
-                servicio.actualizarTarjeta(
-                    actual = actual.actual,
-                    nombre = actual.nombre,
-                    lineaDeCredito = Dinero.parsear(actual.linea)!!,
-                    diaDeCorte = actual.diaCorte.trim().toInt(),
-                    diaLimite = actual.diaLimite.trim().toInt(),
-                    acabado = actual.acabado.claveGuardada,
-                    terminacion = actual.terminacion.ifBlank { null },
-                )
-                _edicionTarjeta.value = null
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _edicionTarjeta.update { it?.copy(guardando = false, errorAlGuardar = true) }
-            }
-        }
+        if (errores.isNotEmpty()) return@guardar actual.copy(errores = errores)
+        servicio.actualizarTarjeta(
+            actual = actual.actual,
+            nombre = actual.nombre,
+            lineaDeCredito = Dinero.parsear(actual.linea)!!,
+            diaDeCorte = actual.diaCorte.trim().toInt(),
+            diaLimite = actual.diaLimite.trim().toInt(),
+            acabado = actual.acabado.claveGuardada,
+            terminacion = actual.terminacion.ifBlank { null },
+        )
+        null
     }
 
     // ---- Alta ----
@@ -258,43 +237,27 @@ class TarjetasViewModel(
         _nuevaTarjeta.value = NuevaTarjeta(nombre = nombre, terminacion = terminacion)
     }
 
-    fun cerrarNuevaTarjeta() {
-        _nuevaTarjeta.value = null
-    }
+    fun cerrarNuevaTarjeta() = _nuevaTarjeta.cerrar()
 
     /** Cambia un campo; los errores se limpian para no regañar mientras se corrige. */
     fun editarNuevaTarjeta(cambio: NuevaTarjeta.() -> NuevaTarjeta) =
-        _nuevaTarjeta.update { it?.cambio()?.copy(errores = emptySet(), errorAlGuardar = false) }
+        _nuevaTarjeta.editar { it.cambio().copy(errores = emptySet()) }
 
-    fun guardarNuevaTarjeta() {
-        val actual = _nuevaTarjeta.value ?: return
-        if (actual.guardando) return
+    fun guardarNuevaTarjeta() = guardar(_nuevaTarjeta) { actual ->
         val errores = servicio.validarAlta(actual.nombre, actual.linea, actual.diaCorte, actual.diaLimite, actual.deuda) +
             erroresTerminacion(actual.terminacion)
-        if (errores.isNotEmpty()) {
-            _nuevaTarjeta.value = actual.copy(errores = errores)
-            return
-        }
-        _nuevaTarjeta.value = actual.copy(guardando = true)
-        viewModelScope.launch {
-            try {
-                servicio.crearTarjeta(
-                    nombre = actual.nombre,
-                    lineaDeCredito = Dinero.parsear(actual.linea)!!,
-                    diaDeCorte = actual.diaCorte.trim().toInt(),
-                    diaLimite = actual.diaLimite.trim().toInt(),
-                    deudaActual = if (actual.deuda.isBlank()) Dinero.CERO else Dinero.parsear(actual.deuda)!!,
-                    hoy = fechaDeHoy(),
-                    acabado = actual.acabado.claveGuardada,
-                    terminacion = actual.terminacion.ifBlank { null },
-                )
-                _nuevaTarjeta.value = null
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _nuevaTarjeta.update { it?.copy(guardando = false, errorAlGuardar = true) }
-            }
-        }
+        if (errores.isNotEmpty()) return@guardar actual.copy(errores = errores)
+        servicio.crearTarjeta(
+            nombre = actual.nombre,
+            lineaDeCredito = Dinero.parsear(actual.linea)!!,
+            diaDeCorte = actual.diaCorte.trim().toInt(),
+            diaLimite = actual.diaLimite.trim().toInt(),
+            deudaActual = if (actual.deuda.isBlank()) Dinero.CERO else Dinero.parsear(actual.deuda)!!,
+            hoy = fechaDeHoy(),
+            acabado = actual.acabado.claveGuardada,
+            terminacion = actual.terminacion.ifBlank { null },
+        )
+        null
     }
 
     companion object {

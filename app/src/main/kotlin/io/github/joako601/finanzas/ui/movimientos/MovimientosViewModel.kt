@@ -1,5 +1,9 @@
 package io.github.joako601.finanzas.ui.movimientos
 
+import io.github.joako601.finanzas.ui.intentar
+import io.github.joako601.finanzas.ui.guardar
+import io.github.joako601.finanzas.ui.cerrar
+import io.github.joako601.finanzas.ui.editar
 import io.github.joako601.finanzas.ui.componentes.RegistroGuardado
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -22,7 +26,6 @@ import io.github.joako601.finanzas.core.domain.libro.ServicioLibro
 import io.github.joako601.finanzas.core.domain.libro.TipoCuenta
 import io.github.joako601.finanzas.core.domain.libro.totalEnCuentas
 import io.github.joako601.finanzas.ui.hoy
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -45,7 +48,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import io.github.joako601.finanzas.core.domain.aviso.AvisoPendiente
 import io.github.joako601.finanzas.core.domain.aviso.RepositorioAvisos
@@ -98,7 +100,7 @@ class MovimientosViewModel(
             cambiarNota(detalle)
         }
         cambiarFecha(aviso.fecha?.date ?: fechaLocal(pendiente.recibidoMillis))
-        _captura.update { it?.copy(aviso = pendiente) }
+        _captura.editar { it.copy(aviso = pendiente) }
     }
 
     fun descartarAviso(pendiente: AvisoPendiente) {
@@ -157,9 +159,7 @@ class MovimientosViewModel(
         set(valor) = ultimaCuentaUsada.guardar(valor)
 
     /** La cuenta recién creada desde "+ Agregar cuenta" de la hoja de captura queda elegida. */
-    fun seleccionarCuentaCreada(id: CuentaId) = _captura.update { cap ->
-        cap?.copy(cuentaId = id, errores = cap.errores - ErrorRegistro.SIN_CUENTA)
-    }
+    fun seleccionarCuentaCreada(id: CuentaId) = _captura.editar { it.copy(cuentaId = id, errores = it.errores - ErrorRegistro.SIN_CUENTA) }
 
     // ---- Captura de gasto o ingreso ----
 
@@ -188,9 +188,9 @@ class MovimientosViewModel(
         r.meses?.let(::elegirMeses)
         if (r.nota.isNotEmpty()) cambiarNota(r.nota)
         fecha?.let(::cambiarFecha)
-        _captura.update { c ->
-            val faltan = listOf(ErrorRegistro.MONTO_VACIO to c?.montoTexto.isNullOrBlank(), ErrorRegistro.SIN_CATEGORIA to (c?.categoriaId == null))
-            c?.copy(errores = faltan.filter { it.second }.map { it.first }.toSet())
+        _captura.editar { c ->
+            val faltan = listOf(ErrorRegistro.MONTO_VACIO to c.montoTexto.isBlank(), ErrorRegistro.SIN_CATEGORIA to (c.categoriaId == null))
+            c.copy(errores = faltan.filter { it.second }.map { it.first }.toSet())
         }
         return true
     }
@@ -208,9 +208,7 @@ class MovimientosViewModel(
         )
     }
 
-    fun cerrarCaptura() {
-        _captura.value = null
-    }
+    fun cerrarCaptura() = _captura.cerrar()
 
     /** Abre un gasto o ingreso guardado para corregirlo; los demás movimientos no usan esta hoja. */
     fun abrirEdicion(resumen: MovimientoResumido) {
@@ -257,13 +255,11 @@ class MovimientosViewModel(
     }
 
     /** Al editar: cierra la edición y abre una captura nueva con lo mismo, fechada hoy. */
-    fun repetirHoy() = _captura.update {
-        it?.let { c ->
-            Captura(
-                clase = c.clase, montoTexto = c.montoTexto, cuentaId = c.cuentaId, categoriaId = c.categoriaId,
-                fecha = fechaDeHoy(), nota = c.nota, meses = c.meses,
-            )
-        }
+    fun repetirHoy() = _captura.editar { c ->
+        Captura(
+            clase = c.clase, montoTexto = c.montoTexto, cuentaId = c.cuentaId, categoriaId = c.categoriaId,
+            fecha = fechaDeHoy(), nota = c.nota, meses = c.meses,
+        )
     }
 
     fun elegirCategoria(id: CuentaId) = editarCaptura { it.copy(categoriaId = id) }
@@ -276,52 +272,40 @@ class MovimientosViewModel(
 
     fun elegirMeses(meses: Int?) = editarCaptura { it.copy(meses = meses) }
 
-    fun guardarCaptura() {
-        val actual = _captura.value ?: return
-        if (actual.guardando) return
-        _captura.value = actual.copy(guardando = true, errorAlGuardar = false)
-        viewModelScope.launch {
-            try {
-                val cuenta = cuentaDe(actual)
-                val categoria = categoriaDe(actual)
-                val resultado = servicio.guardarCaptura(
-                    clase = actual.clase,
-                    montoTexto = montoCalculado(actual.montoTexto),
-                    cuenta = cuenta,
-                    categoria = categoria,
-                    fecha = actual.fecha,
-                    nota = actual.nota,
-                    meses = actual.meses,
-                    editando = actual.editando,
-                ) {
-                    // El movimiento y el aviso que lo originó cambian juntos: si el proceso muere
-                    // en medio, el aviso no queda pendiente para registrarse dos veces.
-                    actual.aviso?.let { avisosBancarios?.quitar(it.id) }
+    fun guardarCaptura() = guardar(_captura) { actual ->
+        val cuenta = cuentaDe(actual)
+        val categoria = categoriaDe(actual)
+        val resultado = servicio.guardarCaptura(
+            clase = actual.clase,
+            montoTexto = montoCalculado(actual.montoTexto),
+            cuenta = cuenta,
+            categoria = categoria,
+            fecha = actual.fecha,
+            nota = actual.nota,
+            meses = actual.meses,
+            editando = actual.editando,
+        ) {
+            // El movimiento y el aviso que lo originó cambian juntos: si el proceso muere
+            // en medio, el aviso no queda pendiente para registrarse dos veces.
+            actual.aviso?.let { avisosBancarios?.quitar(it.id) }
+        }
+        when (resultado) {
+            is ResultadoRegistro.Invalido -> actual.copy(errores = resultado.errores, disponible = resultado.disponible)
+            is ResultadoRegistro.Valido -> {
+                ultimaCuenta = actual.cuentaId
+                actual.aviso?.let { pendiente ->
+                    actual.cuentaId?.let { cuentasPorBanco.guardar(pendiente.paquete, it) }
                 }
-                when (resultado) {
-                    is ResultadoRegistro.Invalido ->
-                        _captura.update { it?.copy(errores = resultado.errores, disponible = resultado.disponible, guardando = false) }
-                    is ResultadoRegistro.Valido -> {
-                        ultimaCuenta = actual.cuentaId
-                        actual.aviso?.let { pendiente ->
-                            actual.cuentaId?.let { cuentasPorBanco.guardar(pendiente.paquete, it) }
-                        }
-                        _captura.value = null
-                        if (actual.editando == null) {
-                            val monto = montoDeCaptura(actual.montoTexto) ?: Dinero.CERO
-                            val esDeuda = cuenta?.tipo == TipoCuenta.PASIVO
-                            _registrados.send(
-                                RegistroGuardado(
-                                    actual.clase, monto, categoria?.nombre.orEmpty(), categoria, resultado.movimiento.id, mueveSaldo = !esDeuda,
-                                ),
-                            )
-                        }
-                    }
+                if (actual.editando == null) {
+                    val monto = montoDeCaptura(actual.montoTexto) ?: Dinero.CERO
+                    val esDeuda = cuenta?.tipo == TipoCuenta.PASIVO
+                    _registrados.send(
+                        RegistroGuardado(
+                            actual.clase, monto, categoria?.nombre.orEmpty(), categoria, resultado.movimiento.id, mueveSaldo = !esDeuda,
+                        ),
+                    )
                 }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _captura.update { it?.copy(guardando = false, errorAlGuardar = true) }
+                null
             }
         }
     }
@@ -331,13 +315,10 @@ class MovimientosViewModel(
      * intento de guardar; a partir de ahí se recalculan con cada cambio para que
      * desaparezcan en cuanto el usuario los corrige.
      */
-    private fun editarCaptura(cambio: (Captura) -> Captura) {
-        _captura.update { actual ->
-            actual?.let(cambio)?.let { nueva ->
-                val invalido = if (nueva.errores.isEmpty()) null else revisar(nueva, actual) as? ResultadoRegistro.Invalido
-                nueva.copy(errores = invalido?.errores.orEmpty(), disponible = invalido?.disponible)
-            }
-        }
+    private fun editarCaptura(cambio: (Captura) -> Captura) = _captura.editar { actual ->
+        val nueva = cambio(actual)
+        val invalido = if (nueva.errores.isEmpty()) null else revisar(nueva, actual) as? ResultadoRegistro.Invalido
+        nueva.copy(errores = invalido?.errores.orEmpty(), disponible = invalido?.disponible)
     }
 
     /** Revisión en pantalla, con lo que alcanzaba al intentar guardar; la que cuenta la hace [servicio]. */
@@ -374,28 +355,14 @@ class MovimientosViewModel(
     fun eliminar(movimiento: Movimiento) {
         val id = movimiento.id ?: return
         viewModelScope.launch {
-            try {
-                repositorio.eliminar(id)
-                _eliminados.send(movimiento)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _errorAlEliminar.value = true
-            }
+            if (intentar { repositorio.eliminar(id) }) _eliminados.send(movimiento) else _errorAlEliminar.value = true
         }
     }
 
     // shortcut: deshacer no revisa fondos; regresa el estado previo aunque la cuenta quede en negativo.
     /** Vuelve a registrar un movimiento eliminado, completo; `false` si la base falló. */
     fun restaurar(movimiento: Movimiento): Deferred<Boolean> = viewModelScope.async {
-        try {
-            repositorio.registrar(movimiento.copy(id = null))
-            true
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            false
-        }
+        intentar { repositorio.registrar(movimiento.copy(id = null)) }
     }
 
     companion object {

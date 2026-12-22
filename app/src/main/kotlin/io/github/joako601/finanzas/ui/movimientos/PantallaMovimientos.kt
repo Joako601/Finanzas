@@ -103,8 +103,6 @@ import io.github.joako601.finanzas.ui.componentes.TextoMontoAnimado
 import io.github.joako601.finanzas.ui.componentes.enPantalla
 import io.github.joako601.finanzas.ui.componentes.iconoDe
 import io.github.joako601.finanzas.ui.diasDesde
-import io.github.joako601.finanzas.ui.disponible.AccionesLineaDeTiempo
-import io.github.joako601.finanzas.ui.disponible.HojaLineaDeTiempo
 import io.github.joako601.finanzas.ui.disponible.LineaDeTiempoViewModel
 import io.github.joako601.finanzas.ui.disponible.ResumenDisponible
 import io.github.joako601.finanzas.ui.formatoEncabezado
@@ -188,7 +186,6 @@ fun PantallaMovimientos(
     val estadoTarjetas by tarjetasViewModel.estado.collectAsStateWithLifecycle()
     val estadoRecurrentes by recurrentesViewModel.estado.collectAsStateWithLifecycle()
     val estadoLinea by lineaDeTiempoViewModel.estado.collectAsStateWithLifecycle()
-    val camino = LocalDineroEnCamino.current
     var verLineaDeTiempo by rememberSaveable { mutableStateOf(false) }
     var porEliminar by remember { mutableStateOf<MovimientoResumido?>(null) }
 
@@ -239,34 +236,6 @@ fun PantallaMovimientos(
         onAlternarMontos = onAlternarMontos,
     )
 
-    if (verLineaDeTiempo) {
-        // Al tocar algo se cierra la hoja y se abre el diálogo que corresponde.
-        HojaLineaDeTiempo(
-            estado = estadoLinea,
-            acciones = AccionesLineaDeTiempo(
-                tocarFijo = { id ->
-                    // Se abre desde la hoja y no desde su fila: la píldora no puede nacer de ahí.
-                    camino.filaTocada = null
-                    estadoRecurrentes.recurrentes.firstOrNull { it.recurrente.id == id }?.let {
-                        verLineaDeTiempo = false
-                        recurrentesViewModel.abrirRegistro(it)
-                    }
-                },
-                tocarTarjeta = { id, monto ->
-                    estadoTarjetas.tarjetas.firstOrNull { it.tarjeta.id == id }?.let {
-                        verLineaDeTiempo = false
-                        pagoViewModel.abrir(it, monto)
-                    }
-                },
-                agregarFijo = {
-                    verLineaDeTiempo = false
-                    recurrentesViewModel.abrirNuevo()
-                },
-                cerrar = { verLineaDeTiempo = false },
-            ),
-        )
-    }
-
     // Va antes de las hojas y diálogos: así cada uno se abre encima y la vista previa sigue debajo.
     var pasoBienvenida by rememberSaveable { mutableIntStateOf(0) }
     val recursos = LocalResources.current
@@ -300,7 +269,8 @@ fun PantallaMovimientos(
         recurrentesViewModel = recurrentesViewModel,
         estado = estado,
         estadoTarjetas = estadoTarjetas,
-        estadoRecurrentes = estadoRecurrentes,
+        linea = estadoLinea.takeIf { verLineaDeTiempo },
+        onCerrarLinea = { verLineaDeTiempo = false },
         conBienvenida = pasoBienvenida in 1..HOJAS_BIENVENIDA,
         porEliminar = porEliminar,
         onPorEliminar = { porEliminar = it },

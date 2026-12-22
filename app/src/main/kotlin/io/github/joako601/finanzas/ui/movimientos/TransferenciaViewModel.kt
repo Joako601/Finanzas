@@ -1,5 +1,8 @@
 package io.github.joako601.finanzas.ui.movimientos
 
+import io.github.joako601.finanzas.ui.guardar
+import io.github.joako601.finanzas.ui.cerrar
+import io.github.joako601.finanzas.ui.editar
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -15,12 +18,10 @@ import io.github.joako601.finanzas.core.domain.libro.ServicioLibro
 import io.github.joako601.finanzas.core.domain.libro.TipoCuenta
 import io.github.joako601.finanzas.ui.componentes.limpiarMonto
 import io.github.joako601.finanzas.ui.hoy
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 
@@ -71,26 +72,20 @@ class TransferenciaViewModel(
     }
 
     /** Al editar: cierra la edición y abre una transferencia nueva con lo mismo, fechada hoy. */
-    fun repetirHoy() = _transferencia.update {
-        it?.let { t ->
-            Transferencia(
-                cuentas = t.cuentas.filterNot { c -> c.archivada }, montoTexto = t.montoTexto,
-                desdeId = t.desdeId, haciaId = t.haciaId, fecha = fechaDeHoy(), nota = t.nota,
-            )
-        }
+    fun repetirHoy() = _transferencia.editar { t ->
+        Transferencia(
+            cuentas = t.cuentas.filterNot { c -> c.archivada }, montoTexto = t.montoTexto,
+            desdeId = t.desdeId, haciaId = t.haciaId, fecha = fechaDeHoy(), nota = t.nota,
+        )
     }
 
-    fun cerrar() {
-        _transferencia.value = null
-    }
+    fun cerrar() = _transferencia.cerrar()
 
     /** Como en la captura: los errores se recalculan solo después del primer intento de guardar. */
-    fun editar(cambio: Transferencia.() -> Transferencia) = _transferencia.update { actual ->
-        actual?.cambio()?.let { editada ->
-            val nueva = editada.copy(montoTexto = limpiarMonto(editada.montoTexto), errorAlGuardar = false)
-            val invalido = if (nueva.errores.isEmpty()) null else nueva.revisar(actual) as? ResultadoRegistro.Invalido
-            nueva.copy(errores = invalido?.errores.orEmpty(), disponible = invalido?.disponible)
-        }
+    fun editar(cambio: Transferencia.() -> Transferencia) = _transferencia.editar { actual ->
+        val nueva = actual.cambio().let { it.copy(montoTexto = limpiarMonto(it.montoTexto)) }
+        val invalido = if (nueva.errores.isEmpty()) null else nueva.revisar(actual) as? ResultadoRegistro.Invalido
+        nueva.copy(errores = invalido?.errores.orEmpty(), disponible = invalido?.disponible)
     }
 
     /** Revisión en pantalla, con lo que alcanzaba al intentar guardar; la que cuenta la hace [servicio]. */
@@ -98,28 +93,11 @@ class TransferenciaViewModel(
         montoTexto, desde, hacia, fecha, nota, disponible = disponible.takeIf { desdeId == antes.desdeId },
     )
 
-    fun guardar() {
-        val actual = _transferencia.value ?: return
-        if (actual.guardando) return
-        _transferencia.value = actual.copy(guardando = true, errorAlGuardar = false)
-        viewModelScope.launch {
-            try {
-                val resultado = servicio.guardarTransferencia(
-                    actual.montoTexto, actual.desde, actual.hacia, actual.fecha, actual.nota, actual.editando,
-                )
-                _transferencia.update {
-                    if (resultado is ResultadoRegistro.Invalido) {
-                        it?.copy(errores = resultado.errores, disponible = resultado.disponible, guardando = false)
-                    } else {
-                        null
-                    }
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _transferencia.update { it?.copy(guardando = false, errorAlGuardar = true) }
-            }
-        }
+    fun guardar() = guardar(_transferencia) { actual ->
+        val resultado = servicio.guardarTransferencia(
+            actual.montoTexto, actual.desde, actual.hacia, actual.fecha, actual.nota, actual.editando,
+        )
+        (resultado as? ResultadoRegistro.Invalido)?.let { actual.copy(errores = it.errores, disponible = it.disponible) }
     }
 
     companion object {

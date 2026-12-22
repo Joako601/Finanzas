@@ -1,5 +1,6 @@
 package io.github.joako601.finanzas.ui.componentes
 
+import androidx.compose.material3.SheetState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -39,11 +40,7 @@ fun HojaFormulario(
     trabajando: Boolean = false,
     contenido: @Composable ColumnScope.() -> Unit,
 ) {
-    val ocupado by rememberUpdatedState(trabajando)
-    val estadoHoja = rememberModalBottomSheetState(
-        skipPartiallyExpanded = true,
-        confirmValueChange = { it != SheetValue.Hidden || !ocupado },
-    )
+    val estadoHoja = rememberEstadoHoja(trabajando)
     ModalBottomSheet(
         onDismissRequest = onCerrar,
         sheetState = estadoHoja,
@@ -68,4 +65,15 @@ fun HojaFormulario(
             )
         }
     }
+}
+
+/** Hoja que se abre completa y no se puede bajar mientras [trabajando]. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun rememberEstadoHoja(trabajando: Boolean): SheetState {
+    val ocupado by rememberUpdatedState(trabajando)
+    return rememberModalBottomSheetState(
+        skipPartiallyExpanded = true,
+        confirmValueChange = { it != SheetValue.Hidden || !ocupado },
+    )
 }

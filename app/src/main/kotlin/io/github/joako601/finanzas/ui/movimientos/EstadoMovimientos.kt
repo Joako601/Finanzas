@@ -1,5 +1,6 @@
 package io.github.joako601.finanzas.ui.movimientos
 
+import io.github.joako601.finanzas.ui.Formulario
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
 import io.github.joako601.finanzas.core.domain.dinero.sumar
 import io.github.joako601.finanzas.core.domain.libro.ClaseMovimiento
@@ -202,7 +203,7 @@ data class Captura(
     /** Lo que alcanza en la cuenta elegida; solo viene con [ErrorRegistro.SIN_FONDOS]. */
     val disponible: Dinero? = null,
     val errorAlGuardar: Boolean = false,
-    val guardando: Boolean = false,
+    override val guardando: Boolean = false,
     /** Movimiento que se está editando; `null` al capturar uno nuevo. */
     val editando: MovimientoId? = null,
     /** Al editar: su cuenta o categoría si ya está archivada, para poder conservarla. */
@@ -211,7 +212,9 @@ data class Captura(
     val meses: Int? = null,
     /** Sugerencia de un aviso bancario que se está confirmando; al guardar se quita de pendientes. */
     val aviso: AvisoPendiente? = null,
-)
+) : Formulario<Captura> {
+    override fun marcar(guardando: Boolean, error: Boolean) = copy(guardando = guardando, errorAlGuardar = error)
+}
 
 /** Diálogo de transferencia entre cuentas propias abierto. */
 data class Transferencia(
@@ -226,9 +229,11 @@ data class Transferencia(
     /** Lo que alcanza en la cuenta de origen; solo viene con [ErrorRegistro.SIN_FONDOS]. */
     val disponible: Dinero? = null,
     val errorAlGuardar: Boolean = false,
-    val guardando: Boolean = false,
+    override val guardando: Boolean = false,
     val editando: MovimientoId? = null,
-) {
+) : Formulario<Transferencia> {
+    override fun marcar(guardando: Boolean, error: Boolean) = copy(guardando = guardando, errorAlGuardar = error)
+
     val desde: Cuenta? get() = cuentas.firstOrNull { it.id == desdeId }
     val hacia: Cuenta? get() = cuentas.firstOrNull { it.id == haciaId }
 }
@@ -249,10 +254,12 @@ data class NuevaCuenta(
     val errorClabe: Boolean = false,
     val errorTerminacion: Boolean = false,
     val errorAlGuardar: Boolean = false,
-    val guardando: Boolean = false,
+    override val guardando: Boolean = false,
     /** Al editar: el diálogo muestra la confirmación de archivar en lugar de los campos. */
     val confirmandoArchivar: Boolean = false,
-)
+) : Formulario<NuevaCuenta> {
+    override fun marcar(guardando: Boolean, error: Boolean) = copy(guardando = guardando, errorAlGuardar = error)
+}
 
 /**
  * Dónde se recuerda la última cuenta usada entre aperturas de la app. La app tiene una sola
