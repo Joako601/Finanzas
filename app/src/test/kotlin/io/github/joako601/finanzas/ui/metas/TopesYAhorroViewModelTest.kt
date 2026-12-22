@@ -25,11 +25,13 @@ import io.github.joako601.finanzas.core.domain.recurrentes.RepositorioRecurrente
 import io.github.joako601.finanzas.core.domain.tarjetas.EstadoDeCuenta
 import io.github.joako601.finanzas.core.domain.tarjetas.RepositorioTarjetas
 import io.github.joako601.finanzas.core.domain.tarjetas.Tarjeta
+import io.github.joako601.finanzas.ui.disponible.calcularLinea
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -77,7 +79,7 @@ class TopesYAhorroViewModelTest {
     }
 
     private suspend fun kotlinx.coroutines.test.TestScope.ahorro(): AhorroViewModel {
-        val vm = AhorroViewModel(libro, tarjetas, recurrentes, metas, ServicioMetas(metas)) { hoy }
+        val vm = AhorroViewModel(calcularLinea(libro, tarjetas, recurrentes, metas, flowOf(hoy)), metas, ServicioMetas(metas)) { hoy }
         backgroundScope.launch { vm.estado.collect {} }
         vm.estado.first { !it.cargando }
         return vm
@@ -278,7 +280,7 @@ class TopesYAhorroViewModelTest {
                 proxima = LocalDate(2026, 11, 25),
             ),
         )
-        val vm = AhorroViewModel(libroConSaldo, tarjetas, recurrentes, metas, ServicioMetas(metas)) { hoy }
+        val vm = AhorroViewModel(calcularLinea(libroConSaldo, tarjetas, recurrentes, metas, flowOf(hoy)), metas, ServicioMetas(metas)) { hoy }
         backgroundScope.launch { vm.estado.collect {} }
         vm.estado.first { !it.cargando }
 

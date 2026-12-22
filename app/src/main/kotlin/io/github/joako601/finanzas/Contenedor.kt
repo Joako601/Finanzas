@@ -1,5 +1,10 @@
 package io.github.joako601.finanzas
 
+import kotlinx.coroutines.flow.flowOn
+import io.github.joako601.finanzas.ui.hoy
+import io.github.joako601.finanzas.ui.diasDesde
+import io.github.joako601.finanzas.ui.disponible.calcularLinea
+import io.github.joako601.finanzas.ui.disponible.CalculoLinea
 import android.content.Context
 import android.util.Log
 import io.github.joako601.finanzas.core.data.Datos
@@ -66,19 +71,23 @@ class Contenedor(context: Context) {
     val alcance: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default + manejadorErrores)
 
     /**
+     * Un solo cálculo para todas las pantallas que lo observan. Si falla (disco lleno) se reintenta:
+     * sin esto el flujo compartido moría y todas se quedaban con el último valor sin avisar.
+     */
+    private fun <T> Flow<T>.compartido(nombre: String): Flow<T> = this
+        .retryWhen { e, _ ->
+            Log.w(ETIQUETA_LOG, "Falló $nombre; se reintenta", e)
+            delay(1_000)
+            true
+        }
+        .shareIn(alcance, SharingStarted.WhileSubscribed(5_000), replay = 1)
+
+    /**
      * El historial completo se lee UNA vez y lo comparten todas las pantallas y el
      * programador: antes, cada ViewModel abría su propia consulta en cada cambio.
      */
     val repositorioLibro: RepositorioLibro = object : RepositorioLibro by datos.repositorioLibro {
-        private val movimientos = datos.repositorioLibro.observarMovimientos()
-            // Si la consulta falla (disco lleno), se reintenta: sin esto el flujo compartido moría
-            // y todas las pantallas se quedaban con la última lista sin avisar.
-            .retryWhen { e, _ ->
-                Log.w(ETIQUETA_LOG, "Falló la lectura de movimientos; se reintenta", e)
-                delay(1_000)
-                true
-            }
-            .shareIn(alcance, SharingStarted.WhileSubscribed(5_000), replay = 1)
+        private val movimientos = datos.repositorioLibro.observarMovimientos().compartido("la lectura de movimientos")
 
         override fun observarMovimientos(): Flow<List<Movimiento>> = movimientos
     }
@@ -110,6 +119,12 @@ class Contenedor(context: Context) {
     val calendarioBancario: StateFlow<CalendarioBancario> =
         combine(datosPublicos, ajustesInhabiles.ajustes) { d, a -> d.calendario(a) }
             .stateIn(alcance, SharingStarted.Eagerly, CalendarioBancario.NINGUNO)
+
+    /** El disponible real y su línea de tiempo: Inicio, Análisis y Ahorro muestran siempre el mismo. */
+    val calculoLinea: Flow<CalculoLinea> =
+        calcularLinea(repositorioLibro, repositorioTarjetas, repositorioRecurrentes, repositorioMetas, diasDesde(::hoy), calendarioBancario)
+            .flowOn(Dispatchers.Default)
+            .compartido("el cálculo del disponible")
 
     val programador: Programador = Programador(
         context.applicationContext,

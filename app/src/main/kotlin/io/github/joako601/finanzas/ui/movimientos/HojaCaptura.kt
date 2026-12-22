@@ -1,5 +1,6 @@
 package io.github.joako601.finanzas.ui.movimientos
 
+import io.github.joako601.finanzas.ui.componentes.rememberEstadoHoja
 import kotlinx.coroutines.CoroutineStart
 import io.github.joako601.finanzas.ui.componentes.rectoEnPantalla
 import kotlinx.coroutines.launch
@@ -50,7 +51,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -156,7 +156,7 @@ fun HojaCaptura(
     /** CETES 28 de Mercado; sin él no se muestra la estimación de MSI. */
     tasaReferencia: Double? = null,
 ) {
-    val estadoHoja = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val estadoHoja = rememberEstadoHoja(captura.guardando)
     val foco = remember { FocusRequester() }
     val sinAnimaciones = rememberAnimacionesDesactivadas()
     val camino = LocalDineroEnCamino.current

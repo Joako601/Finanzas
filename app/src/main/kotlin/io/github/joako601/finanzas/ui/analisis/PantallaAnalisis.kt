@@ -1,5 +1,8 @@
 package io.github.joako601.finanzas.ui.analisis
 
+import io.github.joako601.finanzas.ui.movimientos.DialogosDePagos
+import io.github.joako601.finanzas.ui.movimientos.DialogoDeCuenta
+import io.github.joako601.finanzas.ui.movimientos.CuentasViewModel
 import io.github.joako601.finanzas.core.domain.analisis.CierrePatrimonio
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.rememberUpdatedState
@@ -93,14 +96,9 @@ import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas
 import io.github.joako601.finanzas.ui.componentes.TextoMontoAnimado
 import io.github.joako601.finanzas.ui.componentes.iconoDeCategoria
 import io.github.joako601.finanzas.nube.componentes.toqueTactil
-import io.github.joako601.finanzas.ui.disponible.AccionesLineaDeTiempo
 import io.github.joako601.finanzas.ui.disponible.HojaLineaDeTiempo
 import io.github.joako601.finanzas.ui.formatoDiaCorto
-import io.github.joako601.finanzas.ui.recurrentes.AccionesRegistroRecurrente
-import io.github.joako601.finanzas.ui.recurrentes.DialogoNuevoRecurrente
-import io.github.joako601.finanzas.ui.recurrentes.DialogoRegistroRecurrente
 import io.github.joako601.finanzas.ui.recurrentes.RecurrentesViewModel
-import io.github.joako601.finanzas.ui.tarjetas.DialogoPagoTarjeta
 import io.github.joako601.finanzas.ui.tarjetas.PagoTarjetaViewModel
 import io.github.joako601.finanzas.ui.tarjetas.TarjetasViewModel
 import io.github.joako601.finanzas.ui.tema.TemaFinanzas
@@ -116,6 +114,7 @@ fun PantallaAnalisis(
     tarjetasViewModel: TarjetasViewModel = viewModel(factory = TarjetasViewModel.Fabrica),
     pagoViewModel: PagoTarjetaViewModel = viewModel(factory = PagoTarjetaViewModel.Fabrica),
     recurrentesViewModel: RecurrentesViewModel = viewModel(factory = RecurrentesViewModel.Fabrica),
+    cuentasViewModel: CuentasViewModel = viewModel(factory = CuentasViewModel.Fabrica),
     margenInferiorExtra: Dp = 0.dp,
     onTocarCategoria: (CuentaId) -> Unit = {},
     onAlternarMontos: () -> Unit = {},
@@ -123,11 +122,6 @@ fun PantallaAnalisis(
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     val estadoTarjetas by tarjetasViewModel.estado.collectAsStateWithLifecycle()
-    val pagoTarjeta by pagoViewModel.pago.collectAsStateWithLifecycle()
-    val cuentasParaPagar by pagoViewModel.cuentasParaPagar.collectAsStateWithLifecycle()
-    val estadoRecurrentes by recurrentesViewModel.estado.collectAsStateWithLifecycle()
-    val nuevoRecurrente by recurrentesViewModel.nuevo.collectAsStateWithLifecycle()
-    val registroRecurrente by recurrentesViewModel.registro.collectAsStateWithLifecycle()
 
     var verLineaDeTiempo by rememberSaveable { mutableStateOf(false) }
 
@@ -141,69 +135,21 @@ fun PantallaAnalisis(
         onEditarMovimiento = onEditarMovimiento,
     )
 
-    if (verLineaDeTiempo) {
-        HojaLineaDeTiempo(
-            estado = estado.estadoLinea,
-            acciones = AccionesLineaDeTiempo(
-                tocarFijo = { id ->
-                    estadoRecurrentes.recurrentes.firstOrNull { it.recurrente.id == id }?.let {
-                        verLineaDeTiempo = false
-                        recurrentesViewModel.abrirRegistro(it)
-                    }
-                },
-                tocarTarjeta = { id, monto ->
-                    estadoTarjetas.tarjetas.firstOrNull { it.tarjeta.id == id }?.let {
-                        verLineaDeTiempo = false
-                        pagoViewModel.abrir(it, monto)
-                    }
-                },
-                agregarFijo = {
-                    verLineaDeTiempo = false
-                    recurrentesViewModel.abrirNuevo()
-                },
-                cerrar = { verLineaDeTiempo = false },
-            ),
-        )
-    }
-
-    nuevoRecurrente?.let { actual ->
-        DialogoNuevoRecurrente(
-            nuevo = actual,
-            categorias = estadoRecurrentes.categoriasDe(actual.clase),
-            cuentas = estadoRecurrentes.cuentasPara(actual.clase),
-            onEditar = recurrentesViewModel::editarNuevo,
-            onGuardar = recurrentesViewModel::guardarNuevo,
-            onCerrar = recurrentesViewModel::cerrarNuevo,
-        )
-    }
-
-    registroRecurrente?.let { actual ->
-        DialogoRegistroRecurrente(
-            registro = actual,
-            cuentas = estadoRecurrentes.cuentasPara(actual.resumen.recurrente.clase),
-            acciones = AccionesRegistroRecurrente(
-                editar = recurrentesViewModel::editarRegistro,
-                registrar = recurrentesViewModel::guardarRegistro,
-                omitir = recurrentesViewModel::omitir,
-                eliminar = recurrentesViewModel::eliminar,
-                cerrar = recurrentesViewModel::cerrarRegistro,
-                editarSerie = recurrentesViewModel::abrirEdicionDesdeRegistro,
-                pedirEliminar = recurrentesViewModel::pedirConfirmarEliminar,
-                cancelarEliminar = recurrentesViewModel::cancelarConfirmarEliminar,
-            ),
-        )
-    }
-
-    pagoTarjeta?.let { actual ->
-        DialogoPagoTarjeta(
-            pago = actual,
-            cuentas = cuentasParaPagar.cuentas,
-            saldosCuentas = cuentasParaPagar.saldos,
-            onEditar = pagoViewModel::editar,
-            onGuardar = pagoViewModel::guardar,
-            onCerrar = pagoViewModel::cerrar,
-        )
-    }
+    DialogosDePagos(
+        linea = estado.estadoLinea.takeIf { verLineaDeTiempo },
+        onCerrarLinea = { verLineaDeTiempo = false },
+        recurrentesViewModel = recurrentesViewModel,
+        pagoViewModel = pagoViewModel,
+        cuentasViewModel = cuentasViewModel,
+        estadoTarjetas = estadoTarjetas,
+    )
+    DialogoDeCuenta(
+        viewModel = cuentasViewModel,
+        onCreada = {
+            pagoViewModel.seleccionarCuenta(it)
+            recurrentesViewModel.seleccionarCuentaRegistro(it)
+        },
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

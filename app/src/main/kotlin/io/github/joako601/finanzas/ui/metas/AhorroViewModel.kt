@@ -1,5 +1,11 @@
 package io.github.joako601.finanzas.ui.metas
 
+import io.github.joako601.finanzas.ui.disponible.CalculoLinea
+import io.github.joako601.finanzas.ui.intentar
+import io.github.joako601.finanzas.ui.guardar
+import io.github.joako601.finanzas.ui.cerrar
+import io.github.joako601.finanzas.ui.editar
+import io.github.joako601.finanzas.ui.Formulario
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -7,7 +13,6 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.joako601.finanzas.FinanzasApp
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
-import io.github.joako601.finanzas.core.domain.libro.RepositorioLibro
 import io.github.joako601.finanzas.core.domain.metas.AnalisisMetaAhorro
 import io.github.joako601.finanzas.core.domain.metas.AnalizadorMetas
 import io.github.joako601.finanzas.core.domain.metas.AporteMeta
@@ -18,14 +23,9 @@ import io.github.joako601.finanzas.core.domain.metas.MetaAhorroId
 import io.github.joako601.finanzas.core.domain.metas.RepositorioMetas
 import io.github.joako601.finanzas.core.domain.metas.ResumenMetasAhorro
 import io.github.joako601.finanzas.core.domain.metas.ServicioMetas
-import io.github.joako601.finanzas.core.domain.recurrentes.RepositorioRecurrentes
-import io.github.joako601.finanzas.core.domain.tarjetas.CalendarioBancario
-import io.github.joako601.finanzas.core.domain.tarjetas.RepositorioTarjetas
 import io.github.joako601.finanzas.ui.componentes.limpiarMonto
-import io.github.joako601.finanzas.ui.diasDesde
 import io.github.joako601.finanzas.ui.hoy
 import io.github.joako601.finanzas.ui.movimientos.textoEditable
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -33,7 +33,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import io.github.joako601.finanzas.ui.disponible.calcularLinea
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -62,8 +61,10 @@ data class EditorMeta(
     val editando: MetaAhorro? = null,
     val errores: Set<ErrorMeta> = emptySet(),
     val errorAlGuardar: Boolean = false,
-    val guardando: Boolean = false,
-)
+    override val guardando: Boolean = false,
+) : Formulario<EditorMeta> {
+    override fun marcar(guardando: Boolean, error: Boolean) = copy(guardando = guardando, errorAlGuardar = error)
+}
 
 enum class TipoMovimientoMeta { APORTAR, RETIRAR }
 
@@ -77,8 +78,10 @@ data class MovimientoMetaDialogo(
     val registrarComoGasto: Boolean = false,
     val error: ErrorMovimientoMeta? = null,
     val errorAlGuardar: Boolean = false,
-    val guardando: Boolean = false,
-)
+    override val guardando: Boolean = false,
+) : Formulario<MovimientoMetaDialogo> {
+    override fun marcar(guardando: Boolean, error: Boolean) = copy(guardando = guardando, errorAlGuardar = error)
+}
 
 /** Un retiro que el usuario quiere registrar también como gasto: monto y nota sugerida. */
 data class GastoDesdeRetiro(val monto: Dinero, val nota: String)
@@ -88,7 +91,11 @@ data class EliminacionMeta(
     val meta: MetaAhorro,
     val eliminando: Boolean = false,
     val errorAlEliminar: Boolean = false,
-)
+) : Formulario<EliminacionMeta> {
+    override val guardando: Boolean get() = eliminando
+
+    override fun marcar(guardando: Boolean, error: Boolean) = copy(eliminando = guardando, errorAlEliminar = error)
+}
 
 /** Estado de una acción directa dentro de la hoja de detalle de una meta (archivar / reactivar). */
 data class AccionDetalleMeta(
@@ -97,21 +104,18 @@ data class AccionDetalleMeta(
 )
 
 /**
- * Sub-pestaña Ahorro de Metas: apartados con aportes y retiros. Calcula la línea de tiempo
- * (en `Dispatchers.Default`) para saber cuánto disponible real queda al reservar.
+ * Sub-pestaña Ahorro de Metas: apartados con aportes y retiros. Lee la línea de tiempo para
+ * saber cuánto disponible real queda al reservar.
  */
 class AhorroViewModel(
-    libro: RepositorioLibro,
-    tarjetas: RepositorioTarjetas,
-    recurrentes: RepositorioRecurrentes,
+    /** El mismo de Inicio: el disponible de Metas no puede diferir del de la línea de tiempo. */
+    calculo: Flow<CalculoLinea>,
     repositorioMetas: RepositorioMetas,
     private val servicio: ServicioMetas,
-    calendario: Flow<CalendarioBancario> = flowOf(CalendarioBancario.NINGUNO),
     private val fechaDeHoy: () -> LocalDate,
 ) : ViewModel() {
 
-    // Mismo cálculo que Inicio: el disponible de Metas no puede diferir del de la línea de tiempo.
-    val estado: StateFlow<EstadoAhorro> = calcularLinea(libro, tarjetas, recurrentes, repositorioMetas, diasDesde(fechaDeHoy), calendario).map { c ->
+    val estado: StateFlow<EstadoAhorro> = calculo.map { c ->
         EstadoAhorro(
             cargando = false,
             resumen = AnalizadorMetas.analizar(
@@ -151,7 +155,7 @@ class AhorroViewModel(
         _gastoDesdeRetiro.value = null
     }
 
-    fun cambiarRegistrarComoGasto(valor: Boolean) = _movimientoMeta.update { it?.copy(registrarComoGasto = valor) }
+    fun cambiarRegistrarComoGasto(valor: Boolean) = _movimientoMeta.editar { it.copy(registrarComoGasto = valor) }
 
     private val _accionDetalleMeta = MutableStateFlow(AccionDetalleMeta())
     val accionDetalleMeta: StateFlow<AccionDetalleMeta> = _accionDetalleMeta.asStateFlow()
@@ -201,88 +205,50 @@ class AhorroViewModel(
         )
     }
 
-    fun cerrarEditorMeta() {
-        if (_editorMeta.value?.guardando == true) return
-        _editorMeta.value = null
+    fun cerrarEditorMeta() = _editorMeta.cerrar()
+
+    fun editarMeta(cambio: EditorMeta.() -> EditorMeta) = _editorMeta.editar { actual ->
+        val nueva = actual.cambio()
+        nueva.copy(
+            nombre = nueva.nombre.take(MetaAhorro.LARGO_MAXIMO_NOMBRE),
+            objetivoTexto = limpiarMonto(nueva.objetivoTexto),
+            apartadoInicialTexto = limpiarMonto(nueva.apartadoInicialTexto),
+            errores = emptySet(),
+        )
     }
 
-    fun editarMeta(cambio: EditorMeta.() -> EditorMeta) {
-        _editorMeta.update { actual ->
-            if (actual == null || actual.guardando) {
-                actual
-            } else {
-                val nueva = actual.cambio()
-                nueva.copy(
-                    nombre = nueva.nombre.take(MetaAhorro.LARGO_MAXIMO_NOMBRE),
-                    objetivoTexto = limpiarMonto(nueva.objetivoTexto),
-                    apartadoInicialTexto = limpiarMonto(nueva.apartadoInicialTexto),
-                    errores = emptySet(),
-                    errorAlGuardar = false,
-                )
-            }
-        }
-    }
-
-    fun guardarMeta() {
-        val actual = _editorMeta.value ?: return
-        if (actual.guardando) return
+    fun guardarMeta() = guardar(_editorMeta) { actual ->
         val editando = actual.editando
         val errores = servicio.validarMeta(
             nombre = actual.nombre,
             objetivoTexto = actual.objetivoTexto,
             apartadoTexto = if (editando == null) actual.apartadoInicialTexto else "",
         )
-        if (errores.isNotEmpty()) {
-            _editorMeta.value = actual.copy(errores = errores)
-            return
-        }
+        if (errores.isNotEmpty()) return@guardar actual.copy(errores = errores)
         val objetivo = Dinero.parsear(actual.objetivoTexto)!!
         val fecha = if (actual.tieneFechaLimite) actual.fechaLimite else null
-        val idEditado = editando?.id
-        _editorMeta.value = actual.copy(guardando = true, errorAlGuardar = false)
-        viewModelScope.launch {
-            try {
-                if (editando == null) {
-                    val inicial = if (actual.apartadoInicialTexto.isBlank()) {
-                        Dinero.CERO
-                    } else {
-                        Dinero.parsear(actual.apartadoInicialTexto)!!
-                    }
-                    servicio.crearMeta(
-                        nombre = actual.nombre,
-                        objetivo = objetivo,
-                        apartadoInicial = inicial,
-                        fechaLimite = fecha,
-                        reservarDeDisponible = actual.reservarDeDisponible,
-                        hoy = fechaDeHoy(),
-                    )
-                } else {
-                    // Leer el registro vivo desde estado para nunca sobrescribir apartado/archivada con datos viejos.
-                    val base = analisisMetaActual(idEditado)?.meta ?: editando
-                    servicio.actualizarMeta(
-                        base.copy(
-                            nombre = actual.nombre,
-                            objetivo = objetivo,
-                            fechaLimite = fecha,
-                            reservarDeDisponible = actual.reservarDeDisponible,
-                        ),
-                    )
-                }
-                _editorMeta.update { vigente ->
-                    if (vigente?.guardando == true && vigente.editando?.id == idEditado) null else vigente
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _editorMeta.update { vigente ->
-                    if (vigente?.guardando == true && vigente.editando?.id == idEditado) {
-                        vigente.copy(guardando = false, errorAlGuardar = true)
-                    } else {
-                        vigente
-                    }
-                }
-            }
+        if (editando == null) {
+            servicio.crearMeta(
+                nombre = actual.nombre,
+                objetivo = objetivo,
+                apartadoInicial = if (actual.apartadoInicialTexto.isBlank()) Dinero.CERO else Dinero.parsear(actual.apartadoInicialTexto)!!,
+                fechaLimite = fecha,
+                reservarDeDisponible = actual.reservarDeDisponible,
+                hoy = fechaDeHoy(),
+            )
+        } else {
+            // Leer el registro vivo desde estado para nunca sobrescribir apartado/archivada con datos viejos.
+            val base = analisisMetaActual(editando.id)?.meta ?: editando
+            servicio.actualizarMeta(
+                base.copy(
+                    nombre = actual.nombre,
+                    objetivo = objetivo,
+                    fechaLimite = fecha,
+                    reservarDeDisponible = actual.reservarDeDisponible,
+                ),
+            )
         }
+        null
     }
 
     fun abrirMovimientoMeta(analisis: AnalisisMetaAhorro, tipo: TipoMovimientoMeta) {
@@ -299,92 +265,47 @@ class AhorroViewModel(
         )
     }
 
-    fun cerrarMovimientoMeta() {
-        if (_movimientoMeta.value?.guardando == true) return
-        _movimientoMeta.value = null
-    }
+    fun cerrarMovimientoMeta() = _movimientoMeta.cerrar()
 
-    fun cambiarMontoMovimientoMeta(texto: String) {
-        _movimientoMeta.update { actual ->
-            if (actual == null || actual.guardando) {
-                actual
-            } else {
-                actual.copy(montoTexto = limpiarMonto(texto), error = null, errorAlGuardar = false)
-            }
-        }
-    }
+    fun cambiarMontoMovimientoMeta(texto: String) =
+        _movimientoMeta.editar { it.copy(montoTexto = limpiarMonto(texto), error = null) }
 
     /** Suma [delta] al monto escrito en el diálogo (hace honor a los chips `+$100 / +$500 / +$1,000`). */
-    fun sumarMontoMovimientoMeta(delta: Dinero) {
-        _movimientoMeta.update { actual ->
-            if (actual == null || actual.guardando) {
-                actual
-            } else {
-                val base = Dinero.parsear(actual.montoTexto) ?: Dinero.CERO
-                val nuevo = try {
-                    base + delta
-                } catch (_: ArithmeticException) {
-                    base
-                }
-                actual.copy(montoTexto = nuevo.textoEditable(), error = null, errorAlGuardar = false)
-            }
+    fun sumarMontoMovimientoMeta(delta: Dinero) = _movimientoMeta.editar { actual ->
+        val base = Dinero.parsear(actual.montoTexto) ?: Dinero.CERO
+        val nuevo = try {
+            base + delta
+        } catch (_: ArithmeticException) {
+            base
         }
+        actual.copy(montoTexto = nuevo.textoEditable(), error = null)
     }
 
-    fun cambiarArchivarAlVaciar(archivar: Boolean) {
-        _movimientoMeta.update { actual ->
-            if (actual == null || actual.guardando) actual else actual.copy(archivarAlVaciar = archivar)
-        }
-    }
+    fun cambiarArchivarAlVaciar(archivar: Boolean) = _movimientoMeta.editar { it.copy(archivarAlVaciar = archivar) }
 
-    fun confirmarMovimientoMeta() {
-        val actual = _movimientoMeta.value ?: return
-        if (actual.guardando) return
-        val metaId = actual.analisis.meta.id
+    fun confirmarMovimientoMeta() = guardar(_movimientoMeta) { actual ->
         // Resolver siempre el estado vivo de la meta para validar contra el apartado real actual.
-        val vigente = analisisMetaActual(metaId) ?: actual.analisis
-        val maximo = if (actual.tipo == TipoMovimientoMeta.RETIRAR) vigente.meta.apartado else null
-        val apartadoParaAporte = if (actual.tipo == TipoMovimientoMeta.APORTAR) vigente.meta.apartado else null
+        val vigente = analisisMetaActual(actual.analisis.meta.id) ?: actual.analisis
         val error = servicio.validarMovimientoMeta(
             montoTexto = actual.montoTexto,
-            maximoPermitido = maximo,
-            apartadoActualParaAporte = apartadoParaAporte,
+            maximoPermitido = vigente.meta.apartado.takeIf { actual.tipo == TipoMovimientoMeta.RETIRAR },
+            apartadoActualParaAporte = vigente.meta.apartado.takeIf { actual.tipo == TipoMovimientoMeta.APORTAR },
         )
-        if (error != null) {
-            _movimientoMeta.value = actual.copy(analisis = vigente, error = error)
-            return
-        }
+        if (error != null) return@guardar actual.copy(analisis = vigente, error = error)
         val monto = Dinero.parsear(actual.montoTexto)!!
-        _movimientoMeta.value = actual.copy(analisis = vigente, guardando = true, error = null, errorAlGuardar = false)
-        viewModelScope.launch {
-            try {
-                when (actual.tipo) {
-                    TipoMovimientoMeta.APORTAR -> servicio.aportarAMeta(vigente.meta, monto, fechaDeHoy())
-                    TipoMovimientoMeta.RETIRAR -> servicio.retirarDeMeta(
-                        meta = vigente.meta,
-                        monto = monto,
-                        fecha = fechaDeHoy(),
-                        archivarSiQuedaEnCero = !vigente.meta.archivada && actual.archivarAlVaciar,
-                    )
-                }
-                if (actual.tipo == TipoMovimientoMeta.RETIRAR && actual.registrarComoGasto) {
-                    _gastoDesdeRetiro.value = GastoDesdeRetiro(monto, vigente.meta.nombre)
-                }
-                _movimientoMeta.update { dialog ->
-                    if (dialog?.guardando == true && dialog.analisis.meta.id == metaId) null else dialog
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _movimientoMeta.update { dialog ->
-                    if (dialog?.guardando == true && dialog.analisis.meta.id == metaId) {
-                        dialog.copy(guardando = false, errorAlGuardar = true)
-                    } else {
-                        dialog
-                    }
-                }
+        when (actual.tipo) {
+            TipoMovimientoMeta.APORTAR -> servicio.aportarAMeta(vigente.meta, monto, fechaDeHoy())
+            TipoMovimientoMeta.RETIRAR -> {
+                servicio.retirarDeMeta(
+                    meta = vigente.meta,
+                    monto = monto,
+                    fecha = fechaDeHoy(),
+                    archivarSiQuedaEnCero = !vigente.meta.archivada && actual.archivarAlVaciar,
+                )
+                if (actual.registrarComoGasto) _gastoDesdeRetiro.value = GastoDesdeRetiro(monto, vigente.meta.nombre)
             }
         }
+        null
     }
 
     fun abrirDetalleMeta(id: MetaAhorroId) {
@@ -404,15 +325,9 @@ class AhorroViewModel(
         val vigente = analisisMetaActual(id)?.meta ?: meta
         _accionDetalleMeta.value = AccionDetalleMeta(procesando = true, error = false)
         viewModelScope.launch {
-            try {
-                servicio.actualizarMeta(vigente.copy(archivada = !vigente.archivada))
-                _accionDetalleMeta.value = AccionDetalleMeta()
-                _detalleMetaId.update { actual -> if (actual == id) null else actual }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _accionDetalleMeta.value = AccionDetalleMeta(procesando = false, error = true)
-            }
+            val guardado = intentar { servicio.actualizarMeta(vigente.copy(archivada = !vigente.archivada)) }
+            _accionDetalleMeta.value = AccionDetalleMeta(error = !guardado)
+            if (guardado) _detalleMetaId.update { actual -> if (actual == id) null else actual }
         }
     }
 
@@ -421,34 +336,14 @@ class AhorroViewModel(
         _metaPorEliminar.value = EliminacionMeta(meta)
     }
 
-    fun cancelarEliminarMeta() {
-        if (_metaPorEliminar.value?.eliminando == true) return
-        _metaPorEliminar.value = null
-    }
+    fun cancelarEliminarMeta() = _metaPorEliminar.cerrar()
 
     fun confirmarEliminarMeta() {
-        val actual = _metaPorEliminar.value ?: return
-        val id = actual.meta.id ?: return
-        if (actual.eliminando) return
-        _metaPorEliminar.value = actual.copy(eliminando = true, errorAlEliminar = false)
-        viewModelScope.launch {
-            try {
-                servicio.eliminarMeta(id)
-                _metaPorEliminar.update { dialog ->
-                    if (dialog?.eliminando == true && dialog.meta.id == id) null else dialog
-                }
-                _detalleMetaId.update { abierto -> if (abierto == id) null else abierto }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _metaPorEliminar.update { dialog ->
-                    if (dialog?.eliminando == true && dialog.meta.id == id) {
-                        dialog.copy(eliminando = false, errorAlEliminar = true)
-                    } else {
-                        dialog
-                    }
-                }
-            }
+        val id = _metaPorEliminar.value?.meta?.id ?: return
+        guardar(_metaPorEliminar) {
+            servicio.eliminarMeta(id)
+            _detalleMetaId.update { abierto -> if (abierto == id) null else abierto }
+            null
         }
     }
 
@@ -457,12 +352,9 @@ class AhorroViewModel(
             initializer {
                 val contenedor = (this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as FinanzasApp).contenedor
                 AhorroViewModel(
-                    libro = contenedor.repositorioLibro,
-                    tarjetas = contenedor.repositorioTarjetas,
-                    recurrentes = contenedor.repositorioRecurrentes,
+                    calculo = contenedor.calculoLinea,
                     repositorioMetas = contenedor.repositorioMetas,
                     servicio = contenedor.servicioMetas,
-                    calendario = contenedor.calendarioBancario,
                     fechaDeHoy = ::hoy,
                 )
             }

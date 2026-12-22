@@ -1,5 +1,10 @@
 package io.github.joako601.finanzas.ui.recurrentes
 
+import io.github.joako601.finanzas.ui.intentar
+import io.github.joako601.finanzas.ui.guardar
+import io.github.joako601.finanzas.ui.cerrar
+import io.github.joako601.finanzas.ui.editar
+import io.github.joako601.finanzas.ui.Formulario
 import io.github.joako601.finanzas.ui.componentes.RegistroGuardado
 import io.github.joako601.finanzas.ui.movimientos.PreferenciaPalabrasDictado
 import io.github.joako601.finanzas.ui.movimientos.PalabrasDictado
@@ -30,7 +35,6 @@ import io.github.joako601.finanzas.ui.componentes.limpiarMonto
 import io.github.joako601.finanzas.ui.diasDesde
 import io.github.joako601.finanzas.ui.hoy
 import io.github.joako601.finanzas.ui.movimientos.textoEditable
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -44,8 +48,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
 
@@ -117,8 +119,10 @@ data class NuevoRecurrente(
     val fechaModificada: Boolean = false,
     val errores: Set<ErrorRecurrente> = emptySet(),
     val errorAlGuardar: Boolean = false,
-    val guardando: Boolean = false,
-)
+    override val guardando: Boolean = false,
+) : Formulario<NuevoRecurrente> {
+    override fun marcar(guardando: Boolean, error: Boolean) = copy(guardando = guardando, errorAlGuardar = error)
+}
 
 /** Diálogo para registrar la ocurrencia pendiente con lo que pasó en realidad. */
 data class RegistroRecurrente(
@@ -131,8 +135,10 @@ data class RegistroRecurrente(
     /** Lo que alcanza en la cuenta elegida; solo viene con [ErrorRegistro.SIN_FONDOS]. */
     val disponible: Dinero? = null,
     val errorAlGuardar: Boolean = false,
-    val guardando: Boolean = false,
-)
+    override val guardando: Boolean = false,
+) : Formulario<RegistroRecurrente> {
+    override fun marcar(guardando: Boolean, error: Boolean) = copy(guardando = guardando, errorAlGuardar = error)
+}
 
 /**
  * ViewModel de la sección de pagos y cobros fijos. Como el de tarjetas, convive en la
@@ -201,98 +207,80 @@ class RecurrentesViewModel(
         return interpretarMovimiento(nombre, categorias, emptyList(), categorias.associate { it.id to palabrasDictado.de(it.nombre) }).categoriaId
     }
 
-    fun cerrarNuevo() {
-        _nuevo.value = null
-    }
+    fun cerrarNuevo() = _nuevo.cerrar()
 
     /** Cambia un campo; los errores se limpian para no regañar mientras se corrige. */
-    fun editarNuevo(cambio: NuevoRecurrente.() -> NuevoRecurrente) = _nuevo.update { actual ->
-        actual?.cambio()?.let { nuevo ->
-            val otraClase = nuevo.clase != actual.clase
-            // Las categorías de pago e ingreso son distintas: al cambiar de clase se vuelve a sugerir.
-            val aMano = !otraClase && (nuevo.categoriaAMano || (nuevo.categoriaId != actual.categoriaId && nuevo.nombre == actual.nombre))
-            val base = if (otraClase) null else nuevo.categoriaBase
-            val categoria = when {
-                aMano -> nuevo.categoriaId
-                // Sin coincidencia se vuelve a la base: "Gasolinera" quita la Luz que puso "Gas".
-                otraClase || nuevo.nombre != actual.nombre -> sugerida(nuevo.nombre, nuevo.clase) ?: base
-                else -> nuevo.categoriaId
-            }
-            // Un ingreso no llega a una tarjeta: al cambiar de clase se vuelve a elegir.
-            val cuenta = if (nuevo.clase != actual.clase) null else nuevo.cuentaId
-            val fechaModificada = actual.fechaModificada || nuevo.inicio != actual.inicio
-            val personalizada = if (nuevo.frecuencia != actual.frecuencia) null else nuevo.periodicidadPersonalizada
-            nuevo.copy(
-                monto = limpiarMonto(nuevo.monto),
-                categoriaId = categoria,
-                categoriaBase = base,
-                categoriaAMano = aMano,
-                cuentaId = cuenta,
-                fechaModificada = fechaModificada,
-                periodicidadPersonalizada = personalizada,
-                errores = emptySet(),
-                errorAlGuardar = false,
-            )
+    fun editarNuevo(cambio: NuevoRecurrente.() -> NuevoRecurrente) = _nuevo.editar { actual ->
+        val nuevo = actual.cambio()
+        val otraClase = nuevo.clase != actual.clase
+        // Las categorías de pago e ingreso son distintas: al cambiar de clase se vuelve a sugerir.
+        val aMano = !otraClase && (nuevo.categoriaAMano || (nuevo.categoriaId != actual.categoriaId && nuevo.nombre == actual.nombre))
+        val base = if (otraClase) null else nuevo.categoriaBase
+        val categoria = when {
+            aMano -> nuevo.categoriaId
+            // Sin coincidencia se vuelve a la base: "Gasolinera" quita la Luz que puso "Gas".
+            otraClase || nuevo.nombre != actual.nombre -> sugerida(nuevo.nombre, nuevo.clase) ?: base
+            else -> nuevo.categoriaId
         }
+        // Un ingreso no llega a una tarjeta: al cambiar de clase se vuelve a elegir.
+        val cuenta = if (nuevo.clase != actual.clase) null else nuevo.cuentaId
+        val fechaModificada = actual.fechaModificada || nuevo.inicio != actual.inicio
+        val personalizada = if (nuevo.frecuencia != actual.frecuencia) null else nuevo.periodicidadPersonalizada
+        nuevo.copy(
+            monto = limpiarMonto(nuevo.monto),
+            categoriaId = categoria,
+            categoriaBase = base,
+            categoriaAMano = aMano,
+            cuentaId = cuenta,
+            fechaModificada = fechaModificada,
+            periodicidadPersonalizada = personalizada,
+            errores = emptySet(),
+        )
     }
 
-    fun guardarNuevo() {
-        val actual = _nuevo.value ?: return
-        if (actual.guardando) return
+    fun guardarNuevo() = guardar(_nuevo) { actual ->
         val categoria = estado.value.categoriasDe(actual.clase).firstOrNull { it.id == actual.categoriaId }
         val cuenta = estado.value.cuentasPara(actual.clase).firstOrNull { it.id == actual.cuentaId }
         val errores = servicio.validarAlta(actual.nombre, actual.monto, actual.clase, categoria)
-        if (errores.isNotEmpty()) {
-            _nuevo.value = actual.copy(errores = errores)
-            return
-        }
-        _nuevo.value = actual.copy(guardando = true)
-        viewModelScope.launch {
-            try {
-                val idEditando = actual.editando
-                val periodicidadFinal = actual.periodicidadPersonalizada ?: actual.frecuencia.periodicidad
-                if (idEditando == null) {
-                    servicio.crear(
-                        nombre = actual.nombre,
-                        clase = actual.clase,
-                        montoEstimado = Dinero.parsear(actual.monto)!!,
-                        categoria = categoria!!,
-                        periodicidad = periodicidadFinal,
-                        inicio = actual.inicio,
-                        hoy = fechaDeHoy(),
-                        cuenta = cuenta,
-                    )
-                } else {
-                    val existente = estado.value.recurrentes.firstOrNull { it.recurrente.id == idEditando }?.recurrente
-                    val proximaAnterior = actual.proximaOriginal ?: existente?.proxima
-                    val periodicidadOriginal = actual.periodicidadOriginal ?: existente?.periodicidad
-                    val conservarAnclaYProxima = !actual.fechaModificada && periodicidadFinal == periodicidadOriginal
-                    val inicioFinal = if (conservarAnclaYProxima) {
-                        actual.inicioOriginal ?: existente?.inicio ?: actual.inicio
-                    } else {
-                        actual.inicio
-                    }
-                    servicio.actualizar(
-                        id = idEditando,
-                        nombre = actual.nombre,
-                        clase = actual.clase,
-                        montoEstimado = Dinero.parsear(actual.monto)!!,
-                        categoria = categoria!!,
-                        periodicidad = periodicidadFinal,
-                        inicio = inicioFinal,
-                        hoy = fechaDeHoy(),
-                        proximaAnterior = proximaAnterior,
-                        conservarProxima = conservarAnclaYProxima,
-                        cuenta = cuenta,
-                    )
-                }
-                _nuevo.value = null
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _nuevo.update { it?.copy(guardando = false, errorAlGuardar = true) }
+        if (errores.isNotEmpty()) return@guardar actual.copy(errores = errores)
+        val idEditando = actual.editando
+        val periodicidadFinal = actual.periodicidadPersonalizada ?: actual.frecuencia.periodicidad
+        if (idEditando == null) {
+            servicio.crear(
+                nombre = actual.nombre,
+                clase = actual.clase,
+                montoEstimado = Dinero.parsear(actual.monto)!!,
+                categoria = categoria!!,
+                periodicidad = periodicidadFinal,
+                inicio = actual.inicio,
+                hoy = fechaDeHoy(),
+                cuenta = cuenta,
+            )
+        } else {
+            val existente = estado.value.recurrentes.firstOrNull { it.recurrente.id == idEditando }?.recurrente
+            val proximaAnterior = actual.proximaOriginal ?: existente?.proxima
+            val periodicidadOriginal = actual.periodicidadOriginal ?: existente?.periodicidad
+            val conservarAnclaYProxima = !actual.fechaModificada && periodicidadFinal == periodicidadOriginal
+            val inicioFinal = if (conservarAnclaYProxima) {
+                actual.inicioOriginal ?: existente?.inicio ?: actual.inicio
+            } else {
+                actual.inicio
             }
+            servicio.actualizar(
+                id = idEditando,
+                nombre = actual.nombre,
+                clase = actual.clase,
+                montoEstimado = Dinero.parsear(actual.monto)!!,
+                categoria = categoria!!,
+                periodicidad = periodicidadFinal,
+                inicio = inicioFinal,
+                hoy = fechaDeHoy(),
+                proximaAnterior = proximaAnterior,
+                conservarProxima = conservarAnclaYProxima,
+                cuenta = cuenta,
+            )
         }
+        null
     }
 
     // ---- Registrar, editar, omitir, eliminar ----
@@ -331,35 +319,25 @@ class RecurrentesViewModel(
         )
     }
 
-    fun pedirConfirmarEliminar() {
-        _registro.update { it?.copy(confirmandoEliminar = true) }
-    }
+    fun pedirConfirmarEliminar() = _registro.editar { it.copy(confirmandoEliminar = true) }
 
-    fun cancelarConfirmarEliminar() {
-        _registro.update { it?.copy(confirmandoEliminar = false) }
-    }
+    fun cancelarConfirmarEliminar() = _registro.editar { it.copy(confirmandoEliminar = false) }
 
-    fun cerrarRegistro() {
-        _registro.value = null
-    }
+    fun cerrarRegistro() = _registro.cerrar()
 
     /** Selecciona explícitamente una cuenta recién creada desde "+ Agregar cuenta" mientras el diálogo de registro está abierto. */
-    fun seleccionarCuentaRegistro(id: CuentaId) {
-        _registro.update { actual ->
-            actual?.copy(cuentaId = id, errores = actual.errores - ErrorRegistro.SIN_CUENTA)
-        }
+    fun seleccionarCuentaRegistro(id: CuentaId) = _registro.editar { it.copy(cuentaId = id, errores = it.errores - ErrorRegistro.SIN_CUENTA) }
+
+    fun editarRegistro(cambio: RegistroRecurrente.() -> RegistroRecurrente) = _registro.editar {
+        it.cambio().let { r -> r.copy(monto = limpiarMonto(r.monto), errores = emptySet()) }
     }
 
-    fun editarRegistro(cambio: RegistroRecurrente.() -> RegistroRecurrente) = _registro.update {
-        it?.cambio()?.let { r -> r.copy(monto = limpiarMonto(r.monto), errores = emptySet(), errorAlGuardar = false) }
-    }
-
-    fun guardarRegistro() = conRegistro { actual ->
+    fun guardarRegistro() = guardar(_registro) { actual ->
         val recurrente = actual.resumen.recurrente
         val cuenta = estado.value.cuentasPara(recurrente.clase).firstOrNull { it.id == actual.cuentaId }
         val resultado = servicio.registrar(recurrente, actual.monto, cuenta, actual.resumen.categoria, actual.fecha)
         if (resultado is ResultadoRegistro.Invalido) {
-            actual.copy(errores = resultado.errores, disponible = resultado.disponible, guardando = false)
+            actual.copy(errores = resultado.errores, disponible = resultado.disponible)
         } else {
             val monto = Dinero.parsear(actual.monto) ?: recurrente.montoEstimado
             _registrados.send(RegistroGuardado(recurrente.clase, monto, recurrente.nombre, actual.resumen.categoria, mueveSaldo = cuenta?.tipo != TipoCuenta.PASIVO))
@@ -377,47 +355,18 @@ class RecurrentesViewModel(
     /** Cada pago fijo recién omitido, con su fecha previa, para ofrecer "Deshacer". */
     val omitidos: Flow<Recurrente> = _omitidos.receiveAsFlow()
 
-    fun omitir() = conRegistro { actual ->
+    fun omitir() = guardar(_registro) { actual ->
         servicio.omitir(actual.resumen.recurrente)
         _omitidos.send(actual.resumen.recurrente)
         null
     }
 
     /** `false` si la base falló. */
-    fun deshacerOmitir(recurrente: Recurrente): Deferred<Boolean> = viewModelScope.async {
-        try {
-            servicio.deshacerOmitir(recurrente)
-            true
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            false
-        }
-    }
+    fun deshacerOmitir(recurrente: Recurrente): Deferred<Boolean> = viewModelScope.async { intentar { servicio.deshacerOmitir(recurrente) } }
 
-    fun eliminar() = conRegistro { actual ->
+    fun eliminar() = guardar(_registro) { actual ->
         servicio.eliminar(actual.resumen.recurrente)
         null
-    }
-
-    /**
-     * Ejecuta una acción del diálogo de registro. La acción devuelve el estado con el que
-     * queda el diálogo, o null para cerrarlo. Si falla la base, el diálogo sigue abierto
-     * con el aviso de error.
-     */
-    private fun conRegistro(accion: suspend (RegistroRecurrente) -> RegistroRecurrente?) {
-        val actual = _registro.value ?: return
-        if (actual.guardando) return
-        _registro.value = actual.copy(guardando = true, errorAlGuardar = false)
-        viewModelScope.launch {
-            try {
-                _registro.value = accion(actual)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _registro.update { it?.copy(guardando = false, errorAlGuardar = true) }
-            }
-        }
     }
 
     companion object {

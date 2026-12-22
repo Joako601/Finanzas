@@ -1,8 +1,11 @@
 package io.github.joako601.finanzas.ui.tarjetas
 
+import io.github.joako601.finanzas.ui.guardar
+import io.github.joako601.finanzas.ui.cerrar
+import io.github.joako601.finanzas.ui.editar
+import io.github.joako601.finanzas.ui.Formulario
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.joako601.finanzas.FinanzasApp
@@ -15,12 +18,9 @@ import io.github.joako601.finanzas.core.domain.tarjetas.SituacionTarjeta
 import io.github.joako601.finanzas.core.domain.tarjetas.Tarjeta
 import io.github.joako601.finanzas.ui.hoy
 import io.github.joako601.finanzas.ui.movimientos.textoEditable
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 
 /** Diálogo de captura de estado de cuenta. */
@@ -33,10 +33,12 @@ data class CapturaEstadoDeCuenta(
     val pagoMinimo: String = "",
     val errores: Set<ErrorEstadoDeCuenta> = emptySet(),
     val errorAlGuardar: Boolean = false,
-    val guardando: Boolean = false,
+    override val guardando: Boolean = false,
     /** Al editar un estado guardado: el diálogo muestra la confirmación de eliminarlo. */
     val confirmandoEliminar: Boolean = false,
-)
+) : Formulario<CapturaEstadoDeCuenta> {
+    override fun marcar(guardando: Boolean, error: Boolean) = copy(guardando = guardando, errorAlGuardar = error)
+}
 
 /** Capturar, corregir o eliminar el estado de cuenta de una tarjeta. */
 class EstadoDeCuentaViewModel(
@@ -88,58 +90,34 @@ class EstadoDeCuentaViewModel(
         )
     }
 
-    fun cerrar() {
-        _captura.value = null
-    }
+    fun cerrar() = _captura.cerrar()
 
-    fun pedirEliminar() = _captura.update {
-        if (it?.fechaCorteOriginal == null || it.guardando) it else it.copy(confirmandoEliminar = true, errorAlGuardar = false)
-    }
+    fun pedirEliminar() = _captura.editar { it.copy(confirmandoEliminar = it.fechaCorteOriginal != null) }
 
-    fun cancelarEliminar() = _captura.update { it?.copy(confirmandoEliminar = false) }
+    fun cancelarEliminar() = _captura.editar { it.copy(confirmandoEliminar = false) }
 
     /** Borra un estado de cuenta capturado por error. Compras y pagos no cambian. */
     fun eliminar() {
-        val actual = _captura.value ?: return
-        val corte = actual.fechaCorteOriginal ?: return
-        if (actual.guardando || !actual.confirmandoEliminar) return
-        _captura.value = actual.copy(guardando = true, errorAlGuardar = false)
-        viewModelScope.launch {
-            try {
-                repositorioTarjetas.eliminarEstadoDeCuenta(actual.tarjeta.id, corte)
-                _captura.value = null
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _captura.update { it?.copy(guardando = false, errorAlGuardar = true) }
-            }
+        val corte = _captura.value?.takeIf { it.confirmandoEliminar }?.fechaCorteOriginal ?: return
+        guardar(_captura) {
+            repositorioTarjetas.eliminarEstadoDeCuenta(it.tarjeta.id, corte)
+            null
         }
     }
 
     fun editar(cambio: CapturaEstadoDeCuenta.() -> CapturaEstadoDeCuenta) =
-        _captura.update { it?.cambio()?.copy(errores = emptySet(), errorAlGuardar = false) }
+        _captura.editar { it.cambio().copy(errores = emptySet()) }
 
-    fun guardar() {
-        val actual = _captura.value ?: return
-        if (actual.guardando) return
-        _captura.value = actual.copy(guardando = true)
-        viewModelScope.launch {
-            try {
-                val errores = servicio.capturarEstadoDeCuenta(
-                    tarjeta = actual.tarjeta,
-                    fechaCorte = actual.fechaCorte,
-                    fechaLimite = actual.fechaLimite,
-                    pagoSinInteresesTexto = actual.pagoSinIntereses,
-                    pagoMinimoTexto = actual.pagoMinimo,
-                    fechaCorteAnterior = actual.fechaCorteOriginal,
-                )
-                _captura.value = if (errores.isEmpty()) null else actual.copy(errores = errores)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _captura.update { it?.copy(guardando = false, errorAlGuardar = true) }
-            }
-        }
+    fun guardar() = guardar(_captura) { actual ->
+        val errores = servicio.capturarEstadoDeCuenta(
+            tarjeta = actual.tarjeta,
+            fechaCorte = actual.fechaCorte,
+            fechaLimite = actual.fechaLimite,
+            pagoSinInteresesTexto = actual.pagoSinIntereses,
+            pagoMinimoTexto = actual.pagoMinimo,
+            fechaCorteAnterior = actual.fechaCorteOriginal,
+        )
+        if (errores.isEmpty()) null else actual.copy(errores = errores)
     }
 
     companion object {

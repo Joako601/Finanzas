@@ -1,26 +1,18 @@
 package io.github.joako601.finanzas.ui.analisis
 
+import io.github.joako601.finanzas.ui.disponible.CalculoLinea
 import io.github.joako601.finanzas.core.domain.analisis.CalculadorAnalisis
 import io.github.joako601.finanzas.core.domain.analisis.CortePeriodoAnalisis
 import io.github.joako601.finanzas.core.domain.analisis.PeriodoAnalisis
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.Flow
-import io.github.joako601.finanzas.core.domain.tarjetas.CalendarioBancario
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.joako601.finanzas.FinanzasApp
-import io.github.joako601.finanzas.core.domain.libro.RepositorioLibro
 import io.github.joako601.finanzas.core.domain.libro.TipoCuenta
-import io.github.joako601.finanzas.core.domain.metas.RepositorioMetas
-import io.github.joako601.finanzas.core.domain.recurrentes.RepositorioRecurrentes
-import io.github.joako601.finanzas.core.domain.tarjetas.RepositorioTarjetas
-import io.github.joako601.finanzas.ui.diasDesde
 import io.github.joako601.finanzas.ui.disponible.EstadoLineaDeTiempo
-import io.github.joako601.finanzas.ui.disponible.calcularLinea
-import io.github.joako601.finanzas.ui.hoy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -29,7 +21,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.datetime.LocalDate
 
 /**
  * Estado inmutable del apartado `Análisis`.
@@ -45,23 +36,14 @@ data class EstadoAnalisis(
     val mesDesplazamiento: Int = 0,
 )
 
-class AnalisisViewModel(
-    libro: RepositorioLibro,
-    tarjetas: RepositorioTarjetas,
-    recurrentes: RepositorioRecurrentes,
-    metas: RepositorioMetas,
-    fechaDeHoy: () -> LocalDate,
-    private val calendario: Flow<CalendarioBancario> = flowOf(CalendarioBancario.NINGUNO),
-) : ViewModel() {
-
-    private val dias = diasDesde(fechaDeHoy)
+class AnalisisViewModel(calculo: Flow<CalculoLinea>) : ViewModel() {
 
     private val mesDesplazamiento = MutableStateFlow(0)
 
     /** −1 = mes anterior; nunca pasa del mes actual. */
     fun moverMes(delta: Int) = mesDesplazamiento.update { (it + delta).coerceAtMost(0) }
 
-    val estado: StateFlow<EstadoAnalisis> = calcularLinea(libro, tarjetas, recurrentes, metas, dias, calendario)
+    val estado: StateFlow<EstadoAnalisis> = calculo
         .combine(mesDesplazamiento) { calculo, desplazamiento ->
             EstadoAnalisis(
                 cargando = false,
@@ -85,15 +67,7 @@ class AnalisisViewModel(
     companion object {
         val Fabrica: ViewModelProvider.Factory = viewModelFactory {
             initializer {
-                val contenedor = (this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as FinanzasApp).contenedor
-                AnalisisViewModel(
-                    libro = contenedor.repositorioLibro,
-                    tarjetas = contenedor.repositorioTarjetas,
-                    recurrentes = contenedor.repositorioRecurrentes,
-                    metas = contenedor.repositorioMetas,
-                    fechaDeHoy = ::hoy,
-                    calendario = contenedor.calendarioBancario,
-                )
+                AnalisisViewModel((this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as FinanzasApp).contenedor.calculoLinea)
             }
         }
     }

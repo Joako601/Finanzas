@@ -94,7 +94,11 @@ Piezas compartidas que ya existen (úsalas en vez de copiarlas):
 | "No se pudo guardar" | `ErrorAlGuardar` | `ui/componentes/Campos.kt` |
 | Monto escrito o resultado de una cuenta | `montoDeCaptura` | `ui/movimientos` |
 | Errores que van bajo el campo de monto | `ERRORES_MONTO` | `ui/movimientos` |
-| Línea de tiempo y disponible | `calcularLinea` | `ui/disponible` |
+| Línea de tiempo y disponible (se calcula una vez para toda la app) | `Contenedor.calculoLinea` | raíz de `:app` |
+| Hoja o diálogo que guarda: "guardando", "no se pudo guardar", no cerrarse a la mitad | `Formulario` con `guardar`, `editar` y `cerrar` | `ui/Formulario.kt` |
+| Intentar algo en la base y saber si falló, sin tragarse una cancelación | `intentar` | `ui/Formulario.kt` |
+| Hoja inferior que no se baja mientras guarda | `HojaFormulario`, `rememberEstadoHoja` | `ui/componentes/HojaFormulario.kt` |
+| Línea de tiempo, pagos fijos y pago de tarjeta sobre una pantalla; diálogo de cuenta | `DialogosDePagos`, `DialogoDeCuenta` | `ui/movimientos/DialogosDePagos.kt` |
 | Guardar algo que saca dinero de una cuenta (revisa fondos en la misma transacción) | `ServicioLibro.guardarCaptura`, `guardarTransferencia`, `guardarPagoDeTarjeta` | `core/domain/libro` |
 | Partida doble de dos asientos | `Registro.partida` (privada) | `core/domain/libro` |
 | Nombre de un archivo de preferencias | `ArchivosPreferencias` | raíz de `:app` |
@@ -126,7 +130,7 @@ Todas corren con `./gradlew check`:
 
 | Guardia | Qué detecta | Dónde se configura |
 |---|---|---|
-| `verificarCodigo` | Imports sin uso, clases de más de **373 líneas** o más de **20 funciones públicas**, funciones de más de **305 líneas**, archivos de más de **1,170 líneas** | `gradle/guardia-codigo.gradle.kts` |
+| `verificarCodigo` | Imports sin uso, clases de más de **373 líneas** o más de **20 funciones públicas**, funciones de más de **305 líneas**, archivos de más de **1,092 líneas** | `gradle/guardia-codigo.gradle.kts` |
 | Advertencias como errores | Variables o expresiones sin uso, `!!` innecesario, conversiones redundantes, API obsoleta (solo código de producción) | `build.gradle.kts` (raíz) |
 | `UnusedResources` como error | Strings, íconos y colores sin uso en `:app`, `:feature:nube` y `:core:voz` | `lint { }` en `app/build.gradle.kts` |
 | `verificarDependencias` | Red o Firebase fuera de `:feature:nube`; `:feature:nube` leyendo la base (D-020) | `gradle/guardia-dependencias.gradle.kts` |
