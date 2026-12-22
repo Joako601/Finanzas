@@ -28,7 +28,7 @@ interface CuentasPorBanco {
 }
 
 /** Una app que mandó avisos: candidata a leerse como banco. Solo se guarda su nombre. */
-data class AppQueAvisa(val paquete: String, val nombre: String, val leida: Boolean)
+data class AppQueAvisa(val paquete: String, val nombre: String, val leida: Boolean, val verificada: Boolean = false)
 
 /**
  * Qué apps se leen y lo aprendido de ellas, en las preferencias privadas de la app.
@@ -54,7 +54,7 @@ class PreferenciasLectura(context: Context) : CuentasPorBanco {
         _apps.value = leerApps()
     }
 
-    fun seLee(paquete: String): Boolean = paquete == LectorAvisos.PAQUETE_NU || paquete in elegidas()
+    fun seLee(paquete: String): Boolean = paquete in LectorAvisos.verificados || paquete in elegidas()
 
     fun cambiarLectura(paquete: String, leer: Boolean) {
         val nuevas = if (leer) elegidas() + paquete else elegidas() - paquete
@@ -107,17 +107,16 @@ class PreferenciasLectura(context: Context) : CuentasPorBanco {
         val elegidas = elegidas()
         val vistas = preferencias.getStringSet(VISTAS, emptySet()).orEmpty()
             .map { AppQueAvisa(it.substringBefore(SEPARADOR), it.substringAfter(SEPARADOR), it.substringBefore(SEPARADOR) in elegidas) }
-            .filter { it.paquete != LectorAvisos.PAQUETE_NU }
+            .filter { it.paquete !in LectorAvisos.verificados }
             .sortedBy { it.nombre.lowercase() }
-        // Nu aparece siempre, aunque todavía no haya mandado ningún aviso.
-        return listOf(AppQueAvisa(LectorAvisos.PAQUETE_NU, NOMBRE_NU, leida = true)) + vistas
+        // Los verificados aparecen siempre, aunque todavía no hayan mandado ningún aviso.
+        return LectorAvisos.verificados.map { (paquete, nombre) -> AppQueAvisa(paquete, nombre, leida = true, verificada = true) } + vistas
     }
 
     private companion object {
         const val ELEGIDAS = "apps_elegidas"
         /** Clave nueva: la versión anterior guardaba todas las apps, con o sin montos. */
         const val VISTAS = "apps_con_montos"
-        const val NOMBRE_NU = "Nu"
         const val CUENTA = "cuenta_"
         const val SEPARADOR = '\t'
         const val SIN_VALOR = Long.MIN_VALUE

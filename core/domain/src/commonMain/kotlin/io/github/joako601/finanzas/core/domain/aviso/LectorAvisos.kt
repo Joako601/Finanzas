@@ -36,13 +36,17 @@ public object LectorAvisos {
     public const val PAQUETE_NU: String = "com.nu.production"
     public const val CANAL_MOVIMIENTOS_NU: String = "NUBANK_NOTIFICATION_CHANNEL_TRANSACTION_UPDATES"
 
+    private class Banco(val nombre: String, val canal: String, val leer: (String) -> AvisoBancario?)
+
+    /** Bancos con formato comprobado. Para agregar uno: su paquete, su canal de movimientos y su lector. */
+    private val BANCOS = mapOf(PAQUETE_NU to Banco("Nu", CANAL_MOVIMIENTOS_NU) { leerNu(it) })
+
+    /** Paquete y nombre de los bancos con formato comprobado: se leen siempre. */
+    public val verificados: Map<String, String> = BANCOS.mapValues { it.value.nombre }
+
     public fun leer(paquete: String, canal: String?, titulo: String?, texto: String?): AvisoBancario? {
-        val cuerpo = texto?.trim().orEmpty()
-        return if (paquete == PAQUETE_NU) {
-            if (canal != CANAL_MOVIMIENTOS_NU) null else leerNu(cuerpo)
-        } else {
-            leerGenerico(listOfNotNull(titulo, texto).joinToString(" ").trim())
-        }
+        val banco = BANCOS[paquete] ?: return leerGenerico(listOfNotNull(titulo, texto).joinToString(" ").trim())
+        return if (canal == banco.canal) banco.leer(texto?.trim().orEmpty()) else null
     }
 
     // ---- Nu (verificado) ----
