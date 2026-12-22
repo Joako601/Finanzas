@@ -40,7 +40,7 @@ import io.github.joako601.finanzas.ui.tarjetas.TarjetasViewModel
 /**
  * Bienvenida del Día 1: una sola vez y solo con el historial vacío (quien actualiza no la ve).
  * Al terminarla, y con los datos cargados, las invitaciones de Inicio. [paso]: 0 = sin decidir,
- * 1..[PASOS_BIENVENIDA] = abierta, -1 = terminada; lo guarda quien llama porque los diálogos
+ * 1..[HOJAS_BIENVENIDA] = abierta, -1 = terminada; lo guarda quien llama porque los diálogos
  * que se abren encima necesitan saber si está abierta.
  */
 @Composable
@@ -67,17 +67,15 @@ internal fun BienvenidaInicio(
         privacidad.bienvenidaVista = true
         onCambiarPaso(-1)
     }
-    if (paso in 1..PASOS_BIENVENIDA) {
+    if (paso in 1..HOJAS_BIENVENIDA) {
         val fijos = estadoRecurrentes.recurrentes.map { it.recurrente }
         PantallaBienvenida(
-            paso = paso,
+            hoja = paso,
             linea = linea,
-            renglones = when (paso) {
-                1 -> estado.cuentasDeDinero.map { RenglonBienvenida(it.cuenta.nombre, it.saldo) }
-                2 -> fijos.map { RenglonBienvenida(it.nombre, it.montoEstimado, it.clase) }
-                3 -> estadoTarjetas.tarjetas.map { RenglonBienvenida(it.tarjeta.cuenta.nombre, it.deuda, apagado = true) }
-                else -> emptyList()
-            },
+            // Todo lo anotado; la hoja de cada paso enseña lo suyo y lo de los pasos anteriores.
+            renglones = estado.cuentasDeDinero.map { RenglonBienvenida(it.cuenta.nombre, it.saldo, HOJA_DINERO) } +
+                fijos.map { RenglonBienvenida(it.nombre, it.montoEstimado, HOJA_FIJOS, it.clase) } +
+                estadoTarjetas.tarjetas.map { RenglonBienvenida(it.tarjeta.cuenta.nombre, it.deuda, HOJA_TARJETA, apagado = true) },
             // Un chip ya usado desaparece: evita agregar dos veces la renta.
             sugerencias = SugerenciaFijo.entries.filter { sugerencia ->
                 val nombre = stringResource(sugerencia.nombre)
@@ -89,7 +87,7 @@ internal fun BienvenidaInicio(
                 agregarFijo = onAgregarFijo,
                 agregarTarjeta = onAgregarTarjeta,
                 anterior = { if (paso > 1) onCambiarPaso(paso - 1) else terminar() },
-                siguiente = { if (paso < PASOS_BIENVENIDA) onCambiarPaso(paso + 1) else terminar() },
+                siguiente = { if (paso < HOJAS_BIENVENIDA) onCambiarPaso(paso + 1) else terminar() },
                 saltar = terminar,
             ),
         )

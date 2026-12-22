@@ -1121,3 +1121,33 @@ fuera o Atrás cancelan. El papel es blanco también en modo oscuro.
 después (el dinero regresa al saldo desde la fila y sale "Deshacer") no cambian. Saldos
 iniciales, transferencias y pagos a tarjeta siguen con `DialogoConfirmarEliminar`, igual que
 topes, metas y pagos fijos.
+
+## D-033 El tutorial es un cuaderno en tinta
+
+**Fecha:** 2026-12-17
+
+**Contexto:** la bienvenida del Día 1 eran cuatro pasos con barra de progreso de Material,
+título, párrafo y botones. Se veía genérica y no explicaba las pestañas.
+
+**Decisión:** de tres direcciones probadas en un laboratorio (recibo que se arma, horizonte vivo
+y cuaderno), se eligió el **cuaderno en tinta**. Son 11 hojas que se pasan hacia arriba: una
+pregunta ("¿Cuánto puedo gastar hoy?"), las cuatro hojas que ya configuraban (mismos botones y
+mismas hojas de captura), una hoja por pestaña con su dibujo en miniatura y el cierre con la
+respuesta. En las hojas de configurar, lo guardado queda escrito en renglones y abajo va el
+Disponible real con doble raya de total. Las pestañas se ven como separadores del cuaderno.
+
+- **Letra a mano:** Caveat (licencia OFL, aviso en `assets/licencias/caveat-OFL.txt`), solo
+  para nombres y notas. Los montos van con la letra de Kren y `tnum`, en columna.
+- **Color por categoría:** la miniatura de Análisis enseña los Cien puntos reales y por eso
+  lleva sus colores; amplía la excepción de D-031 solo a esa miniatura.
+- **Textos:** cada hoja promete algo con un número. En las miniaturas los números son de
+  ejemplo ($1,840 = $8,840 − 499 − 620 − 4,800 − 1,081); en el cierre, el Disponible es el real
+  y "al día" se cuenta hasta el próximo ingreso esperado. Si no hay Disponible positivo, el
+  cierre no inventa una cifra.
+
+**Alcance:** la regla de cuándo se muestra (`bienvenidaVista` + historial vacío), "Saltar"
+siempre a la vista y Atrás una hoja hacia atrás no cambian.
+
+**Alternativas descartadas:** un recibo que se arma (el Disponible como total de un ticket) y
+la línea del Horizonte como hilo del recorrido; se vieron lado a lado en el laboratorio y se
+eligió el cuaderno.

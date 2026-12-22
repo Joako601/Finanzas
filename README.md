@@ -176,7 +176,7 @@ scripts/                 instalación en un teléfono sin perder datos
 El índice completo está en [docs/README.md](docs/README.md).
 
 - [Arquitectura](docs/arquitectura.md): contexto, módulos, capas, flujos, base de datos y pruebas.
-- [Decisiones](docs/decisiones.md): un registro tipo ADR, de D-001 a D-032, con índice.
+- [Decisiones](docs/decisiones.md): un registro tipo ADR, de D-001 a D-033, con índice.
 - [Privacidad y modelo de amenazas](docs/privacidad.md): qué se guarda, qué sale y por qué.
 - [Glosario](docs/glosario.md): corte, MSI, disponible real y las demás palabras del dominio.
 - [Reglas de código](docs/reglas-de-codigo.md): responsabilidades, capas y guardias.

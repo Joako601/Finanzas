@@ -727,10 +727,10 @@ private fun Subpantalla(
 
 /** Días desde el último respaldo: el anillo se llena hacia el mes y pasa a aviso después. */
 @Composable
-private fun AnilloRespaldo(dias: Int?) {
+internal fun AnilloRespaldo(dias: Int?, modifier: Modifier = Modifier) {
     val color = if (dias != null && dias <= DIAS_RESPALDO_RECIENTE) TemaFinanzas.colores.ingreso else TemaFinanzas.colores.aviso
     // Decorativo: la fecha escrita al lado dice lo mismo.
-    Box(Modifier.size(64.dp).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
+    Box(modifier.size(64.dp).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
         CircularProgressIndicator(
             progress = { ((dias ?: DIAS_RESPALDO_RECIENTE).toFloat() / DIAS_RESPALDO_RECIENTE).coerceIn(0f, 1f) },
             modifier = Modifier.fillMaxSize(),
