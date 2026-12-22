@@ -57,8 +57,8 @@ class AnalizadorTopesTest {
 
         assertEquals(EstadoRitmoTope.RITMO_ALTO, analisis.ritmo)
         assertEquals(1, resumen.cantidadRitmoAlto)
-        assertEquals(24, resumen.diasRestantes)
         // Quedan $1,500 para 25 días (incluyendo hoy) = $60/día.
+        assertEquals(25, resumen.diasRestantes)
         assertEquals(Dinero.pesos(60), analisis.disponiblePorDiaRestante)
     }
 
@@ -78,7 +78,7 @@ class AnalizadorTopesTest {
         val resumen = AnalizadorTopes.analizar(topes, cuentas, movimientos, hoy)
 
         assertEquals(29, resumen.diasDelMes)
-        assertEquals(0, resumen.diasRestantes)
+        assertEquals(1, resumen.diasRestantes, "el último día todavía cuenta")
         // Ordenado primero el excedido.
         assertEquals(super_.id, resumen.topes[0].categoria.id)
         assertEquals(EstadoRitmoTope.EXCEDIDO, resumen.topes[0].ritmo)

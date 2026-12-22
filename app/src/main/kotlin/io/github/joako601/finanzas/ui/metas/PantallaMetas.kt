@@ -457,7 +457,7 @@ private fun TarjetaResumenTopes(
                     resumen.totalExcedente.enPantalla(),
                 )
                 !resumen.totalRestante.esPositivo -> stringResource(R.string.metas_topes_sin_margen)
-                resumen.diasRestantes == 0 -> stringResource(
+                resumen.diasRestantes == 1 -> stringResource(
                     R.string.metas_topes_restante_ultimo_dia,
                     resumen.totalRestante.enPantalla(),
                 )

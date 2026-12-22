@@ -53,6 +53,7 @@ public data class ResumenTopesMes(
     val hoy: LocalDate,
     val diaDelMes: Int,
     val diasDelMes: Int,
+    /** Los que faltan del mes contando hoy, igual que [AnalisisTope.disponiblePorDiaRestante]: `1` es el último. */
     val diasRestantes: Int,
     val fraccionMesTranscurrido: Float,
     val totalLimite: Dinero,
@@ -110,8 +111,7 @@ public object AnalizadorTopes {
         val inicioHistorial = inicioMes.minus(MESES_HISTORIAL, DateTimeUnit.MONTH)
         val diasDelMes = inicioMesSiguiente.minus(1, DateTimeUnit.DAY).day
         val diaDelMes = hoy.day.coerceIn(1, diasDelMes)
-        val diasRestantes = (diasDelMes - diaDelMes).coerceAtLeast(0)
-        val diasIncluyendoHoy = (diasDelMes - diaDelMes + 1).coerceAtLeast(1)
+        val diasRestantes = diasDelMes - diaDelMes + 1
         val fraccionMesDouble = (diaDelMes.toDouble() / diasDelMes.toDouble()).coerceIn(0.0, 1.0)
         val fraccionMes = fraccionMesDouble.toFloat()
 
@@ -149,7 +149,7 @@ public object AnalizadorTopes {
             val restante = if (gastado < tope.limiteMensual) tope.limiteMensual - gastado else Dinero.CERO
             val excedente = if (gastado > tope.limiteMensual) gastado - tope.limiteMensual else Dinero.CERO
             val disponiblePorDia = if (restante.esPositivo) {
-                Dinero(restante.centavos / diasIncluyendoHoy.toLong())
+                Dinero(restante.centavos / diasRestantes.toLong())
             } else {
                 Dinero.CERO
             }

@@ -1,7 +1,7 @@
 name: Proponer una idea
 description: Una función nueva o una mejora.
 title: "[Idea] "
-labels: ["mejora"]
+labels: ["enhancement"]
 body:
   - type: textarea
     id: problema

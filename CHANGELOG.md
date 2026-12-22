@@ -79,6 +79,9 @@ las versiones siguen [Versionado Semántico 2.0.0](https://semver.org/lang/es/).
 - Ningún formulario se cierra ni se edita mientras guarda: si falla, el aviso siempre se ve.
 - "Borrar datos" también limpia la lectura de bancos, las palabras del dictado, los datos de Mercado
   y las imágenes descargadas, y cierra la sesión. Cerrar sesión también quita las imágenes.
+- "Usar sin cuenta" se recuerda: la app ya no pide el correo cada vez que se abre.
+- Metas: el resumen de los topes cuenta los mismos días que el "por día" de cada tope, con hoy incluido.
+- La barra inferior ya no deja ver los botones que quedan detrás.
 - La foto temporal de un ticket se borra al terminar de leerla.
 - El porcentaje global de los topes ya no dice 100 % cuando todavía queda dinero.
 
