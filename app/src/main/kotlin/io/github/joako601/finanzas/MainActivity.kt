@@ -1,5 +1,9 @@
 package io.github.joako601.finanzas
 
+import android.content.Intent
+import kotlinx.coroutines.launch
+import io.github.joako601.finanzas.widget.Accesos
+import io.github.joako601.finanzas.widget.WidgetDisponible
 import io.github.joako601.finanzas.core.ui.UltimoToque
 import androidx.compose.ui.geometry.Offset
 import android.view.MotionEvent
@@ -65,6 +69,8 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Al girar, el pedido del widget o del atajo ya se atendió.
+        if (savedInstanceState == null) Accesos.recibir(intent)
         // Se crea en onCreate: si la Activity se recrea con la hoja abierta, la hoja vuelve a este callback.
         promptDesbloqueo = BiometricPrompt(
             this,
@@ -172,9 +178,20 @@ class MainActivity : FragmentActivity() {
         bloqueada.value = debeBloquear()
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        Accesos.recibir(intent)
+    }
+
     override fun onStop() {
         super.onStop()
-        if (!isChangingConfigurations) enSegundoPlanoDesde = SystemClock.elapsedRealtime()
+        if (isChangingConfigurations) return
+        enSegundoPlanoDesde = SystemClock.elapsedRealtime()
+        val app = applicationContext as FinanzasApp
+        app.contenedor.alcance.launch {
+            WidgetDisponible.actualizar(app, app.contenedor)
+            Accesos.publicarAtajos(app)
+        }
     }
 
     // Si el teléfono ya no tiene PIN, no se puede confirmar nada: no se deja al usuario fuera.

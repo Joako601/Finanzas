@@ -41,6 +41,8 @@ que la reemplaza; no se borra la anterior.
 | [D-031](#d-031-gráficas-propias-en-análisis-y-color-por-categoría) | Gráficas propias en Análisis y color por categoría | 2026-12-14 | Vigente |
 | [D-032](#d-032-eliminar-un-gasto-o-ingreso-es-rasgar-su-ticket) | Eliminar un gasto o ingreso es rasgar su ticket | 2026-12-15 | Vigente |
 | [D-033](#d-033-el-tutorial-es-un-cuaderno-en-tinta) | El tutorial es un cuaderno en tinta | 2026-12-17 | Vigente |
+| [D-034](#d-034-widget-atajos-y-avisos-unidos-a-su-pago-fijo) | Widget, atajos y avisos unidos a su pago fijo | 2026-12-22 | Vigente |
+| [D-035](#d-035-préstamos-quincena-y-devoluciones-a-la-tarjeta) | Préstamos, quincena y devoluciones a la tarjeta | 2026-12-22 | Vigente |
 
 Al final están las [dependencias y su razón](#dependencias-y-su-razón).
 
@@ -1157,3 +1159,55 @@ siempre a la vista y Atrás una hoja hacia atrás no cambian.
 **Alternativas descartadas:** un recibo que se arma (el Disponible como total de un ticket) y
 la línea del Horizonte como hilo del recorrido; se vieron lado a lado en el laboratorio y se
 eligió el cuaderno.
+
+## D-034 Widget, atajos y avisos unidos a su pago fijo
+
+**Fecha:** 2026-12-22
+
+**Contexto:** para ver el disponible o registrar había que abrir la app. Y al confirmar el aviso del
+banco de un pago fijo quedaba un gasto suelto: el pago fijo seguía pendiente y se podía registrar
+otra vez.
+
+**Decisión:**
+
+- **Widget** con `RemoteViews` del sistema: Disponible real, registrar y dictar. Se actualiza al
+  salir de la app y cada 6 horas. El monto sale tapado si "Iniciar con montos ocultos" o "Bloquear
+  al abrir" están activos; en ese caso ni se calcula.
+- **Atajos del ícono** "Registrar" y "Dictar", creados por código porque el paquete cambia entre
+  debug y release. Aparecen después de abrir la app una vez.
+- Widget y atajos mandan solo una acción, sin datos. Con bloqueo, primero va la huella.
+- **Aviso y pago fijo:** se sugiere el pago fijo de la misma clase, a 5 días o menos de su fecha y
+  con su nombre en el comercio o su monto exacto. Si coincide más de uno, no se sugiere ninguno. El
+  usuario confirma; movimiento, aviso y fecha se guardan en la misma transacción.
+
+**Límites:** si el pago fijo se registra antes de confirmar el aviso, hay que descartar el aviso a
+mano. Borrar el movimiento no regresa la fecha del pago fijo.
+
+**Alternativas descartadas:** Glance (una dependencia más para un texto y dos botones) y unir el
+aviso con el pago fijo sin preguntar (un error ensuciaría el libro, contra D-027).
+
+## D-035 Préstamos, quincena y devoluciones a la tarjeta
+
+**Fecha:** 2026-12-22
+
+**Contexto:** prestar dinero contaba como gasto y cobrarlo como ingreso, así que los dos ensuciaban
+Análisis. Análisis no tenía la quincena, que es como se cobra. Y un reembolso a la tarjeta no se
+podía registrar: un ingreso solo llegaba a efectivo o débito.
+
+**Decisión:**
+
+- **Una persona es una cuenta** de tipo `PERSONA`: saldo positivo = te debe; negativo = le debes.
+  Prestar y cobrar son transferencias entre ella y una cuenta de efectivo o débito. No cambia el
+  esquema de la base, porque el tipo se guarda como texto.
+- No entra al Disponible ni se ofrece para pagar. Sí cuenta en el patrimonio: prestar no lo baja.
+- **Quincena** reemplaza a "30 días" en Análisis: del 1 al 15 y del 16 a fin de mes. En curso se
+  compara con los mismos primeros días de la anterior; cerrada, con la anterior completa.
+- **Devolución:** se abre desde el detalle de la tarjeta, como ingreso en "Reembolsos". En un ingreso
+  normal la tarjeta sigue sin ofrecerse, para que nadie mande ahí su sueldo por error.
+
+**Límites:** los préstamos no tienen fecha de pago y solo salen de efectivo o débito, no de una
+tarjeta. La quincena es de calendario, no desde el día de cobro. La devolución no reduce las
+mensualidades de una compra a meses. Un respaldo con personas no abre en una versión anterior.
+
+**Alternativas descartadas:** una tabla propia de préstamos (migración y saldos duplicados) y una
+categoría "Préstamos" (seguiría contando como gasto e ingreso).

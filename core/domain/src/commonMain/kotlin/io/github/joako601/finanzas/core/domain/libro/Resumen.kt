@@ -24,7 +24,7 @@ public data class MovimientoResumido(
 ) {
     /** Un saldo inicial que bajó una cuenta de dinero (editar Efectivo de $1,350 a $900): resta. */
     val esAjusteALaBaja: Boolean
-        get() = clase == ClaseMovimiento.SALDO_INICIAL && cuenta?.tipo == TipoCuenta.ACTIVO &&
+        get() = clase == ClaseMovimiento.SALDO_INICIAL && cuenta != null && cuenta.tipo != TipoCuenta.PASIVO &&
             movimiento.asientos.firstOrNull { it.cuenta == cuenta.id }?.monto?.esNegativo == true
 }
 
@@ -48,10 +48,10 @@ public fun Movimiento.resumir(cuentas: Map<CuentaId, Cuenta>): MovimientoResumid
     fun sumaDe(tipo: TipoCuenta): Dinero =
         conCuenta.filter { it.second?.tipo == tipo }.map { it.first.monto }.sumar()
 
-    val cuentaDeDinero = unicaDe { it.esDeDinero }
+    val cuentaDeDinero = unicaDe { it.llevaSaldo }
     // Lo que no es cuenta de dinero: categorías de gasto o ingreso, o capital.
-    val otrosTipos = tipos - DE_DINERO
-    val tocaDinero = tipos.any { it in DE_DINERO }
+    val otrosTipos = tipos.filterNot { it.llevaSaldo }.toSet()
+    val tocaDinero = tipos.any { it.llevaSaldo }
 
     return when {
         tocaDinero && otrosTipos == setOf(TipoCuenta.GASTO) ->
@@ -78,9 +78,9 @@ public fun Movimiento.resumir(cuentas: Map<CuentaId, Cuenta>): MovimientoResumid
                 unicaDe { it == TipoCuenta.ACTIVO }, null, unicaDe { it == TipoCuenta.PASIVO },
             )
 
-        // Entre cuentas propias: [cuenta] es de donde sale y [contraparte] a donde llega
+        // Entre cuentas propias o con una persona: [cuenta] es de donde sale y [contraparte] a donde llega
         // (null si el movimiento toca más de dos cuentas).
-        tipos.all { it in DE_DINERO } ->
+        otrosTipos.isEmpty() ->
             MovimientoResumido(
                 this, ClaseMovimiento.TRANSFERENCIA, montoBruto(),
                 conCuenta.singleOrNull { it.first.monto.esNegativo }?.second, null,
@@ -90,8 +90,6 @@ public fun Movimiento.resumir(cuentas: Map<CuentaId, Cuenta>): MovimientoResumid
         else -> MovimientoResumido(this, ClaseMovimiento.OTRO, montoBruto(), null, null)
     }
 }
-
-private val DE_DINERO = setOf(TipoCuenta.ACTIVO, TipoCuenta.PASIVO)
 
 /** Pago de tarjeta: todo lo que toca al pasivo es cargo (baja la deuda) y todo lo del activo, abono. */
 private fun esPagoDeTarjeta(conCuenta: List<Pair<Asiento, Cuenta?>>): Boolean = conCuenta.all { (asiento, cuenta) ->

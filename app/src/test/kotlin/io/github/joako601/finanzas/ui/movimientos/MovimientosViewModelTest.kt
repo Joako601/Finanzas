@@ -1,5 +1,8 @@
 package io.github.joako601.finanzas.ui.movimientos
 
+import io.github.joako601.finanzas.core.domain.recurrentes.Periodicidad
+import io.github.joako601.finanzas.core.domain.recurrentes.Recurrente
+import io.github.joako601.finanzas.core.domain.recurrentes.RecurrenteId
 import io.github.joako601.finanzas.ui.cuentas.UltimaCuentaUsada
 import io.github.joako601.finanzas.ui.dictado.PalabrasDictado
 import io.github.joako601.finanzas.core.domain.metas.AvisoTope
@@ -21,11 +24,13 @@ import io.github.joako601.finanzas.ui.movimientos.DePrueba.super_
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
 import io.github.joako601.finanzas.core.domain.escaneo.Fragmento
 import io.github.joako601.finanzas.core.domain.libro.ClaseRegistro
+import io.github.joako601.finanzas.core.domain.libro.CatalogoInicial
 import io.github.joako601.finanzas.core.domain.libro.CuentaId
 import io.github.joako601.finanzas.core.domain.libro.ErrorRegistro
 import io.github.joako601.finanzas.core.domain.libro.MovimientoId
 import io.github.joako601.finanzas.core.domain.libro.Registro
 import io.github.joako601.finanzas.core.domain.libro.ServicioLibro
+import io.github.joako601.finanzas.core.domain.libro.TipoCuenta
 import io.github.joako601.finanzas.core.domain.libro.saldosPorCuenta
 import io.github.joako601.finanzas.core.domain.metas.TopeCategoria
 import kotlinx.coroutines.Dispatchers
@@ -60,8 +65,11 @@ class MovimientosViewModelTest {
     fun despues() = Dispatchers.resetMain()
 
     /** Suscribe el estado como lo haría la pantalla y espera a que cargue. */
-    private suspend fun kotlinx.coroutines.test.TestScope.viewModel(lineas: Map<CuentaId, Dinero> = emptyMap()): MovimientosViewModel {
-        val vm = MovimientosViewModel(libro, ServicioLibro(libro) { lineas[it] }, fechaDeHoy = { hoy }, palabrasDictado = palabras)
+    private suspend fun kotlinx.coroutines.test.TestScope.viewModel(
+        lineas: Map<CuentaId, Dinero> = emptyMap(),
+        ultima: UltimaCuentaUsada = UltimaCuentaUsada.EnMemoria(),
+    ): MovimientosViewModel {
+        val vm = MovimientosViewModel(libro, ServicioLibro(libro) { lineas[it] }, { hoy }, ultima, palabras)
         backgroundScope.launch { vm.estado.collect {} }
         vm.estado.first { !it.cargando }
         return vm
@@ -269,6 +277,56 @@ class MovimientosViewModelTest {
         // La siguiente sugerencia de Nu ya llega con esa cuenta.
         vm.revisarAviso(compra.copy(id = 8))
         assertEquals(debito.id, vm.captura.value!!.cuentaId)
+    }
+
+    @Test
+    fun un_aviso_de_un_pago_fijo_avanza_su_fecha_solo_al_guardar() = runTest {
+        val internet = Recurrente(
+            RecurrenteId(1), "Internet", ClaseRegistro.GASTO, Dinero.pesos(599), super_.id,
+            Periodicidad.MENSUAL, LocalDate(2026, 11, 18), LocalDate(2026, 11, 18), cuenta = debito.id,
+        )
+        val pago = AvisoPendiente(
+            id = 7,
+            paquete = LectorAvisos.PAQUETE_NU,
+            aviso = AvisoBancario(
+                ClaseRegistro.GASTO, Dinero.pesos(599), "TOTALPLAY", LocalDateTime(2026, 11, 17, 9, 0), verificado = true,
+            ),
+            recibidoMillis = 0,
+        )
+        val avisos = AvisosEnMemoria(listOf(pago))
+        val avanzados = mutableListOf<Recurrente>()
+        val vm = MovimientosViewModel(
+            libro, ServicioLibro(libro), fechaDeHoy = { hoy }, palabrasDictado = palabras,
+            avisosBancarios = avisos, avanzarFijo = { avanzados += it },
+        )
+        backgroundScope.launch { vm.estado.collect {} }
+        vm.estado.first { !it.cargando }
+
+        vm.revisarAviso(pago, internet)
+        val c = vm.captura.value!!
+        assertEquals("Internet", c.nota)
+        assertEquals(super_.id, c.categoriaId)
+        assertEquals(debito.id, c.cuentaId)
+
+        // Más de lo que hay en la cuenta: no se guarda y nada cambia.
+        vm.cambiarMonto("99999")
+        vm.guardarCaptura()
+        assertTrue(avanzados.isEmpty())
+        assertEquals(1, avisos.observarPendientes().first().size)
+
+        vm.cambiarMonto("599")
+        vm.guardarCaptura()
+        assertEquals(listOf(internet), avanzados)
+        assertTrue(avisos.observarPendientes().first().isEmpty())
+        assertEquals(1, libro.observarMovimientos().first().size)
+
+        // Sin decir que es el pago fijo, no se toca su fecha.
+        vm.revisarAviso(pago)
+        vm.elegirCuenta(debito.id)
+        vm.elegirCategoria(super_.id)
+        vm.guardarCaptura()
+        assertEquals(2, libro.observarMovimientos().first().size)
+        assertEquals(1, avanzados.size)
     }
 
     @Test
@@ -525,6 +583,105 @@ class MovimientosViewModelTest {
         assertEquals(efectivo.id, guardada.actual.value)
     }
 
+    // ---- Devolución a una tarjeta y personas (D-035) ----
+
+    @Test
+    fun una_devolucion_abre_un_ingreso_a_la_tarjeta_y_al_guardar_baja_la_deuda() = runTest {
+        val reembolsos = libro.crearCuenta(CatalogoInicial.REEMBOLSOS, TipoCuenta.INGRESO)
+        libro.registrar(Registro.gasto(hoy, Dinero.pesos(1_000), nu, super_))
+        val ultima = UltimaCuentaUsada.EnMemoria(debito.id)
+        val vm = viewModel(ultima = ultima)
+
+        vm.abrirCaptura(devolucionA = nu.id)
+        val captura = vm.captura.value!!
+        assertEquals(ClaseRegistro.INGRESO, captura.clase)
+        assertEquals(nu.id, captura.cuentaId)
+        assertEquals(reembolsos.id, captura.categoriaId)
+        vm.cambiarMonto("300")
+        vm.guardarCaptura()
+
+        assertNull(vm.captura.value)
+        assertEquals(-Dinero.pesos(700), saldosPorCuenta(libro.movimientos.value)[nu.id])
+        assertEquals("no entró dinero a las cuentas", false, vm.registrados.first().mueveSaldo)
+
+        // El siguiente gasto abre con la cuenta de antes, no con la tarjeta.
+        assertEquals(debito.id, ultima.actual.value)
+        vm.abrirCaptura()
+        assertEquals(ClaseRegistro.GASTO to debito.id, vm.captura.value!!.let { it.clase to it.cuentaId })
+    }
+
+    @Test
+    fun una_devolucion_sin_reembolsos_activa_pide_la_categoria() = runTest {
+        val reembolsos = libro.crearCuenta(CatalogoInicial.REEMBOLSOS, TipoCuenta.INGRESO)
+        libro.cambiarArchivada(reembolsos.id, archivada = true)
+        val vm = viewModel()
+
+        vm.abrirCaptura(devolucionA = nu.id)
+        assertNull(vm.captura.value!!.categoriaId)
+        vm.cambiarMonto("300")
+        vm.guardarCaptura()
+
+        assertEquals(setOf(ErrorRegistro.SIN_CATEGORIA), vm.captura.value!!.errores)
+        assertTrue(libro.movimientos.value.isEmpty())
+    }
+
+    @Test
+    fun un_ingreso_solo_ofrece_la_tarjeta_de_su_devolucion() = runTest {
+        val otra = libro.crearCuenta("Plata", TipoCuenta.PASIVO)
+        val estado = viewModel().estado.value
+        val ingreso = Captura(clase = ClaseRegistro.INGRESO, fecha = hoy)
+
+        assertEquals(listOf(efectivo, debito), estado.cuentasPara(ingreso))
+        assertEquals(listOf(efectivo, debito, nu), estado.cuentasPara(ingreso.copy(devolucionA = nu.id)))
+        assertEquals(listOf(efectivo, debito, nu, otra), estado.cuentasPara(Captura(fecha = hoy)))
+        // La tarjeta de una devolución vieja sigue al editarla aunque ya esté archivada.
+        val archivada = otra.copy(archivada = true)
+        val vieja = ingreso.copy(devolucionA = otra.id, archivadas = listOf(archivada))
+        assertTrue(archivada in estado.copy(tarjetas = listOf(nu)).cuentasPara(vieja))
+    }
+
+    @Test
+    fun una_devolucion_se_edita_y_se_repite_hoy_en_su_tarjeta() = runTest {
+        val reembolsos = libro.crearCuenta(CatalogoInicial.REEMBOLSOS, TipoCuenta.INGRESO)
+        val id = libro.registrar(Registro.ingreso(LocalDate(2026, 11, 2), Dinero.pesos(300), nu, reembolsos, "zapatos"))
+        val vm = viewModel()
+
+        vm.abrirEdicion(resumenDe(vm, id))
+        assertEquals(nu.id, vm.captura.value!!.devolucionA)
+        vm.cambiarMonto("350")
+        vm.guardarCaptura()
+        assertNull(vm.captura.value)
+        assertEquals(id, libro.movimientos.value.single().id)
+        assertEquals(Dinero.pesos(350), saldosPorCuenta(libro.movimientos.value)[nu.id])
+
+        vm.estado.first { e -> e.dias.single().movimientos.single().monto == Dinero.pesos(350) }
+        vm.abrirEdicion(resumenDe(vm, id))
+        vm.repetirHoy()
+        vm.guardarCaptura()
+        assertNull(vm.captura.value)
+        val nueva = libro.movimientos.value.single { it.id != id }
+        assertEquals(hoy, nueva.fecha)
+        assertEquals(mapOf(nu.id to Dinero.pesos(350), reembolsos.id to -Dinero.pesos(350)), saldosPorCuenta(listOf(nueva)))
+    }
+
+    @Test
+    fun una_persona_no_se_ofrece_para_pagar_un_gasto() = runTest {
+        val ana = libro.crearCuenta("Ana", TipoCuenta.PERSONA)
+        val vm = viewModel()
+        val estado = vm.estado.value
+        assertEquals(listOf(ana), estado.personas.map { it.cuenta })
+        assertEquals(Dinero.pesos(20_000), estado.totalEnCuentas)
+        for (clase in ClaseRegistro.entries) assertFalse(ana in estado.cuentasPara(Captura(clase = clase, fecha = hoy)))
+
+        vm.abrirCaptura()
+        vm.cambiarMonto("100")
+        vm.elegirCategoria(super_.id)
+        vm.elegirCuenta(ana.id)
+        vm.guardarCaptura()
+
+        assertEquals(setOf(ErrorRegistro.SIN_CUENTA), vm.captura.value!!.errores)
+        assertTrue(libro.movimientos.value.isEmpty())
+    }
 }
 
 private class AvisosEnMemoria(iniciales: List<AvisoPendiente>) : RepositorioAvisos {

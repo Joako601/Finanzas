@@ -10,7 +10,7 @@ import kotlin.jvm.JvmInline
  * sueldo). La interfaz los muestra separados, pero el libro los trata igual.
  *
  * Convención de signos (la estándar de contabilidad, con cargo positivo):
- * - ACTIVO y GASTO aumentan con montos positivos.
+ * - ACTIVO, PERSONA y GASTO aumentan con montos positivos.
  * - PASIVO, CAPITAL e INGRESO aumentan con montos negativos.
  * Así, cada movimiento suma exactamente cero.
  */
@@ -29,10 +29,16 @@ public enum class TipoCuenta {
 
     /** Categorías de gasto: súper, transporte, servicios. */
     GASTO,
+
+    /** Alguien con quien hay un préstamo (D-035): saldo positivo = te debe; negativo = le debes. */
+    PERSONA,
     ;
 
     /** Cuentas donde vive el dinero, en contraste con las categorías. */
     public val esDeDinero: Boolean get() = this == ACTIVO || this == PASIVO
+
+    /** Tiene un saldo propio que se arrastra: el dinero y lo que se debe con cada persona. */
+    public val llevaSaldo: Boolean get() = esDeDinero || this == PERSONA
 }
 
 @JvmInline

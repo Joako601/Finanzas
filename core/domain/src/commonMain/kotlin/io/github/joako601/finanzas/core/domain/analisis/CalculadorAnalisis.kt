@@ -24,12 +24,13 @@ import kotlin.math.roundToLong
 /**
  * Horizontes de análisis del selector superior. [HOY] es solo el día de hoy;
  * [MES] es un mes de calendario (el actual
- * hasta hoy, o uno anterior con las flechas); los otros, los últimos 30 o 90 días.
+ * hasta hoy, o uno anterior con las flechas) y [QUINCENA], del 1 al 15 o del 16 a fin de mes;
+ * [TRES_MESES], los últimos 90 días.
  */
 public enum class PeriodoAnalisis {
     HOY,
+    QUINCENA,
     MES,
-    TREINTA_DIAS,
     TRES_MESES,
 }
 
@@ -67,7 +68,7 @@ public data class FlujoPeriodo(
     val variacionSalidas: Int? = null,
     /** Salidas pagadas con tarjeta de crédito; el resto salió de efectivo o débito. */
     val salidasConCredito: Dinero = Dinero.CERO,
-    /** Transferencias y pagos de tarjeta entre cuentas propias: no son ingreso ni gasto. */
+    /** Transferencias, préstamos y pagos de tarjeta: no son ingreso ni gasto. */
     val entreCuentas: Dinero = Dinero.CERO,
 ) {
     public val tieneDatos: Boolean get() = entradas.esPositivo || salidas.esPositivo
@@ -84,9 +85,12 @@ public data class FlujoDia(val fecha: LocalDate, val entradas: Dinero, val salid
 /** Patrimonio neto al cierre de un mes; el último es el de hoy. */
 public data class CierrePatrimonio(val fecha: LocalDate, val neto: Dinero)
 
-/** Lo que tienes menos lo que debes en tarjetas, hoy. No depende del periodo. */
-public data class Patrimonio(val enCuentas: Dinero, val deudaTarjetas: Dinero) {
-    public val neto: Dinero get() = enCuentas - deudaTarjetas
+/**
+ * Lo que tienes menos lo que debes en tarjetas, hoy. No depende del periodo. [conPersonas] es lo
+ * que te deben menos lo que debes: así prestar no baja el patrimonio (D-035).
+ */
+public data class Patrimonio(val enCuentas: Dinero, val deudaTarjetas: Dinero, val conPersonas: Dinero = Dinero.CERO) {
+    public val neto: Dinero get() = enCuentas - deudaTarjetas + conPersonas
 }
 
 /**
@@ -105,7 +109,7 @@ public data class GastoCategoria(
 )
 
 /**
- * Datos calculados para un [PeriodoAnalisis] específico (`15 días` o `30 días`).
+ * Datos calculados para un [PeriodoAnalisis] específico.
  */
 public data class CortePeriodoAnalisis(
     val periodo: PeriodoAnalisis,
@@ -130,7 +134,7 @@ public data class CortePeriodoAnalisis(
     /** Los gastos de la ventana, para ver los de una categoría al tocarla. */
     val gastos: List<MovimientoResumido> = emptyList(),
     val patrimonio: Patrimonio = Patrimonio(Dinero.CERO, Dinero.CERO),
-    /** Cada día del reloj: la semana que termina hoy en HOY, el mes completo en MES. */
+    /** Cada día del reloj: la semana que termina hoy en HOY, el mes o la quincena completos en MES y QUINCENA. */
     val flujoDiario: List<FlujoDia> = emptyList(),
     /** Fecha del primer movimiento; antes no hay datos, así que no son días sin gastar. */
     val primerRegistro: LocalDate? = null,
@@ -144,33 +148,51 @@ public data class CortePeriodoAnalisis(
  */
 public object CalculadorAnalisis {
 
-    private const val MAX_CATEGORIAS_INDIVIDUALES = 5
     private const val CIERRES_DE_PATRIMONIO = 5
 
-    /** Ventana [desde, hasta] del periodo; [mesDesplazamiento] (≤ 0) solo aplica a [PeriodoAnalisis.MES]. */
+    /** Ventana [desde, hasta] del periodo; [mesDesplazamiento] (≤ 0) aplica a MES y a QUINCENA, cada uno en su unidad. */
     public fun ventana(periodo: PeriodoAnalisis, hoy: LocalDate, mesDesplazamiento: Int = 0): Pair<LocalDate, LocalDate> = when (periodo) {
         PeriodoAnalisis.HOY -> hoy to hoy
         PeriodoAnalisis.MES -> {
             val inicio = LocalDate(hoy.year, hoy.month, 1).plus(mesDesplazamiento, DateTimeUnit.MONTH)
-            inicio to minOf(inicio.plus(1, DateTimeUnit.MONTH).minus(1, DateTimeUnit.DAY), hoy)
+            inicio to minOf(finDePeriodo(periodo, inicio), hoy)
         }
-        PeriodoAnalisis.TREINTA_DIAS -> hoy.minus(29, DateTimeUnit.DAY) to hoy
+        PeriodoAnalisis.QUINCENA -> {
+            // Medios meses contados desde la primera quincena de este mes.
+            val medios = (if (hoy.day <= 15) 0 else 1) + mesDesplazamiento
+            val inicio = LocalDate(hoy.year, hoy.month, 1).plus(medios.floorDiv(2), DateTimeUnit.MONTH)
+                .plus(medios.mod(2) * 15, DateTimeUnit.DAY)
+            inicio to minOf(finDePeriodo(periodo, inicio), hoy)
+        }
         PeriodoAnalisis.TRES_MESES -> hoy.minus(89, DateTimeUnit.DAY) to hoy
     }
 
     /**
+     * Último día de un mes o de una quincena que empieza en [desde]: el 15 si es la primera, o fin de mes.
+     */
+    private fun finDePeriodo(periodo: PeriodoAnalisis, desde: LocalDate): LocalDate =
+        if (periodo == PeriodoAnalisis.QUINCENA && desde.day == 1) {
+            desde.plus(14, DateTimeUnit.DAY)
+        } else {
+            LocalDate(desde.year, desde.month, 1).plus(1, DateTimeUnit.MONTH).minus(1, DateTimeUnit.DAY)
+        }
+
+    /**
      * El periodo anterior del mismo largo, para comparar. En meses: los mismos primeros días
      * del mes anterior (el 1–12 de octubre contra el 1–12 de noviembre), no el mes completo.
+     * Igual en quincenas, salvo que ya haya cerrado: entonces se compara con la anterior completa,
+     * para no perder el 31.
      */
     public fun ventanaAnterior(periodo: PeriodoAnalisis, desde: LocalDate, hasta: LocalDate): Pair<LocalDate, LocalDate> {
         val largo = desde.daysUntil(hasta)
         val finAnterior = desde.minus(1, DateTimeUnit.DAY)
-        return if (periodo == PeriodoAnalisis.MES) {
-            val inicio = desde.minus(1, DateTimeUnit.MONTH)
-            inicio to minOf(inicio.plus(largo, DateTimeUnit.DAY), finAnterior)
-        } else {
-            finAnterior.minus(largo, DateTimeUnit.DAY) to finAnterior
+        val inicio = when (periodo) {
+            PeriodoAnalisis.MES -> desde.minus(1, DateTimeUnit.MONTH)
+            PeriodoAnalisis.QUINCENA -> LocalDate(finAnterior.year, finAnterior.month, if (desde.day == 1) 16 else 1)
+            else -> finAnterior.minus(largo, DateTimeUnit.DAY)
         }
+        val cerrada = periodo == PeriodoAnalisis.QUINCENA && hasta == finDePeriodo(periodo, desde)
+        return inicio to if (cerrada) finAnterior else minOf(inicio.plus(largo, DateTimeUnit.DAY), finAnterior)
     }
 
     public fun calcularCorte(
@@ -185,7 +207,7 @@ public object CalculadorAnalisis {
             PeriodoAnalisis.HOY -> 7
             // La curva del mes empieza el día 1 (al menos un día de historia).
             PeriodoAnalisis.MES -> (hoy.day - 1).coerceAtLeast(1)
-            PeriodoAnalisis.TREINTA_DIAS -> 30
+            PeriodoAnalisis.QUINCENA -> ventana(periodo, hoy).first.daysUntil(hoy).coerceAtLeast(1)
             PeriodoAnalisis.TRES_MESES -> 90
         }
         val (desde, hasta) = ventana(periodo, hoy, mesDesplazamiento)
@@ -367,7 +389,12 @@ public object CalculadorAnalisis {
             .map { saldos[it.id] ?: Dinero.CERO }
             .sumar()
 
-        val patrimonio = Patrimonio(linea.enCuentas, deudaTarjetas)
+        val conPersonas = cuentasPorId.values
+            .filter { it.tipo == TipoCuenta.PERSONA && !it.archivada }
+            .map { saldos[it.id] ?: Dinero.CERO }
+            .sumar()
+
+        val patrimonio = Patrimonio(linea.enCuentas, deudaTarjetas, conPersonas)
 
         return CortePeriodoAnalisis(
             periodo = periodo,
@@ -404,7 +431,7 @@ public object CalculadorAnalisis {
         porDia: Map<LocalDate, List<MovimientoResumido>>,
     ): List<FlujoDia> {
         val inicio = if (periodo == PeriodoAnalisis.HOY) hoy.minus(6, DateTimeUnit.DAY) else desde
-        val fin = if (periodo == PeriodoAnalisis.MES) desde.plus(1, DateTimeUnit.MONTH).minus(1, DateTimeUnit.DAY) else hasta
+        val fin = if (periodo == PeriodoAnalisis.MES || periodo == PeriodoAnalisis.QUINCENA) finDePeriodo(periodo, desde) else hasta
         return (0..inicio.daysUntil(fin)).map { i ->
             val fecha = inicio.plus(i, DateTimeUnit.DAY)
             val del = porDia[fecha].orEmpty()
@@ -429,7 +456,7 @@ public object CalculadorAnalisis {
     ): List<CierrePatrimonio> {
         val primero = movimientos.minOfOrNull { it.fecha } ?: return listOf(CierrePatrimonio(hoy, netoHoy))
         val delNeto = cuentasPorId.values
-            .filter { (it.tipo == TipoCuenta.ACTIVO || it.tipo == TipoCuenta.PASIVO) && !it.archivada }
+            .filter { it.tipo.llevaSaldo && !it.archivada }
             .map { it.id }
             .toSet()
         val capital = cuentasPorId.values.filter { it.tipo == TipoCuenta.CAPITAL }.map { it.id }.toSet()
@@ -443,76 +470,78 @@ public object CalculadorAnalisis {
             .map { cierre -> CierrePatrimonio(cierre, netoHoy - cambios.filter { it.first > cierre }.map { it.second }.sumar()) }
         return cierres + CierrePatrimonio(hoy, netoHoy)
     }
+}
 
-    private fun construirRankingCategorias(
-        gastos: List<MovimientoResumido>,
-        base: Dinero,
-        maximoIndividuales: Int = MAX_CATEGORIAS_INDIVIDUALES,
-    ): List<GastoCategoria> {
-        if (gastos.isEmpty() || !base.esPositivo) return emptyList()
+private const val MAX_CATEGORIAS_INDIVIDUALES = 5
 
-        data class Acumulado(val id: CuentaId?, val nombre: String, val monto: Dinero, val icono: String?)
+private fun construirRankingCategorias(
+    gastos: List<MovimientoResumido>,
+    base: Dinero,
+    maximoIndividuales: Int = MAX_CATEGORIAS_INDIVIDUALES,
+): List<GastoCategoria> {
+    if (gastos.isEmpty() || !base.esPositivo) return emptyList()
 
-        val ordenadas = gastos
-            .groupBy { it.categoria?.id to (it.categoria?.nombre ?: "Otros gastos") }
-            .map { (clave, lista) ->
-                Acumulado(
-                    id = clave.first,
-                    nombre = clave.second,
-                    monto = lista.map { it.monto }.sumar(),
-                    icono = lista.first().categoria?.icono,
-                )
-            }
-            .filter { it.monto.esPositivo }
-            .sortedWith(compareByDescending<Acumulado> { it.monto.centavos }.thenBy { it.nombre })
+    data class Acumulado(val id: CuentaId?, val nombre: String, val monto: Dinero, val icono: String?)
 
-        if (ordenadas.isEmpty()) return emptyList()
-
-        val totalCentavos = base.centavos.toDouble()
-
-        fun aGastoCategoria(
-            id: CuentaId?,
-            nombre: String,
-            monto: Dinero,
-            esOtras: Boolean = false,
-            cantidadAgrupadas: Int = 0,
-            icono: String? = null,
-        ): GastoCategoria {
-            val proporcion = (monto.centavos.toDouble() / totalCentavos).toFloat().coerceIn(0f, 1f)
-            val porcentaje = ((monto.centavos.toDouble() * 100.0) / totalCentavos)
-                .roundToInt()
-                .coerceIn(if (monto.esPositivo) 1 else 0, 100)
-            return GastoCategoria(
-                categoriaId = id,
-                nombre = nombre,
-                monto = monto,
-                proporcionDelTotal = proporcion,
-                porcentajeRedondeado = porcentaje,
-                esAgrupacionOtras = esOtras,
-                cantidadAgrupadas = cantidadAgrupadas,
-                icono = icono,
+    val ordenadas = gastos
+        .groupBy { it.categoria?.id to (it.categoria?.nombre ?: "Otros gastos") }
+        .map { (clave, lista) ->
+            Acumulado(
+                id = clave.first,
+                nombre = clave.second,
+                monto = lista.map { it.monto }.sumar(),
+                icono = lista.first().categoria?.icono,
             )
         }
+        .filter { it.monto.esPositivo }
+        .sortedWith(compareByDescending<Acumulado> { it.monto.centavos }.thenBy { it.nombre })
 
-        if (ordenadas.size <= maximoIndividuales) {
-            return ordenadas.map { aGastoCategoria(it.id, it.nombre, it.monto, icono = it.icono) }
-        }
+    if (ordenadas.isEmpty()) return emptyList()
 
-        val principales = ordenadas.take(MAX_CATEGORIAS_INDIVIDUALES)
-        val restantes = ordenadas.drop(MAX_CATEGORIAS_INDIVIDUALES)
-        val montoRestantes = restantes.map { it.monto }.sumar()
+    val totalCentavos = base.centavos.toDouble()
 
-        return buildList(MAX_CATEGORIAS_INDIVIDUALES + 1) {
-            principales.forEach { add(aGastoCategoria(it.id, it.nombre, it.monto, icono = it.icono)) }
-            add(
-                aGastoCategoria(
-                    id = null,
-                    nombre = "",
-                    monto = montoRestantes,
-                    esOtras = true,
-                    cantidadAgrupadas = restantes.size,
-                ),
-            )
-        }
+    fun aGastoCategoria(
+        id: CuentaId?,
+        nombre: String,
+        monto: Dinero,
+        esOtras: Boolean = false,
+        cantidadAgrupadas: Int = 0,
+        icono: String? = null,
+    ): GastoCategoria {
+        val proporcion = (monto.centavos.toDouble() / totalCentavos).toFloat().coerceIn(0f, 1f)
+        val porcentaje = ((monto.centavos.toDouble() * 100.0) / totalCentavos)
+            .roundToInt()
+            .coerceIn(if (monto.esPositivo) 1 else 0, 100)
+        return GastoCategoria(
+            categoriaId = id,
+            nombre = nombre,
+            monto = monto,
+            proporcionDelTotal = proporcion,
+            porcentajeRedondeado = porcentaje,
+            esAgrupacionOtras = esOtras,
+            cantidadAgrupadas = cantidadAgrupadas,
+            icono = icono,
+        )
+    }
+
+    if (ordenadas.size <= maximoIndividuales) {
+        return ordenadas.map { aGastoCategoria(it.id, it.nombre, it.monto, icono = it.icono) }
+    }
+
+    val principales = ordenadas.take(MAX_CATEGORIAS_INDIVIDUALES)
+    val restantes = ordenadas.drop(MAX_CATEGORIAS_INDIVIDUALES)
+    val montoRestantes = restantes.map { it.monto }.sumar()
+
+    return buildList(MAX_CATEGORIAS_INDIVIDUALES + 1) {
+        principales.forEach { add(aGastoCategoria(it.id, it.nombre, it.monto, icono = it.icono)) }
+        add(
+            aGastoCategoria(
+                id = null,
+                nombre = "",
+                monto = montoRestantes,
+                esOtras = true,
+                cantidadAgrupadas = restantes.size,
+            ),
+        )
     }
 }

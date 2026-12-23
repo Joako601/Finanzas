@@ -77,15 +77,9 @@ import io.github.joako601.finanzas.ui.movimientos.FilaMovimiento
 import io.github.joako601.finanzas.ui.formatoMesEnFrase
 import io.github.joako601.finanzas.ui.formatoMes
 import io.github.joako601.finanzas.core.domain.libro.MovimientoResumido
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Icon
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
 import io.github.joako601.finanzas.core.domain.disponible.EventoFuturo
 import io.github.joako601.finanzas.core.domain.disponible.LineaDeTiempo
@@ -93,7 +87,6 @@ import io.github.joako601.finanzas.core.domain.disponible.TipoEvento
 import io.github.joako601.finanzas.core.domain.libro.CuentaId
 import io.github.joako601.finanzas.core.domain.libro.MovimientoId
 import io.github.joako601.finanzas.ui.componentes.IconoEnCirculo
-import io.github.joako601.finanzas.core.ui.SelectorSegmentadoSeda
 import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas
 import io.github.joako601.finanzas.ui.componentes.TextoMontoAnimado
 import io.github.joako601.finanzas.ui.componentes.iconoDeCategoria
@@ -205,13 +198,16 @@ fun ContenidoAnalisis(
                         if (nuevo != periodoSeleccionado) {
                             indiceInspeccionado = null
                             periodoSeleccionado = nuevo
+                            // "−2 meses" no debe volverse "−2 quincenas": cada periodo abre en el actual.
+                            onMoverMes(-estado.mesDesplazamiento)
                         }
                     },
                 )
 
-                if (periodoSeleccionado == PeriodoAnalisis.MES) {
+                if (periodoSeleccionado == PeriodoAnalisis.MES || periodoSeleccionado == PeriodoAnalisis.QUINCENA) {
                     SelectorMes(
-                        mes = corte.desde,
+                        periodo = periodoSeleccionado,
+                        desde = corte.desde,
                         puedeAvanzar = estado.mesDesplazamiento < 0,
                         onMover = onMoverMes,
                     )
@@ -309,50 +305,6 @@ private fun HojaMovimientosCategoria(
     }
 }
 
-/**
- * Control segmentado global de 3 opciones ("Mes" | "30 días" | "3 meses") con área táctil >= 48 dp.
- */
-@Composable
-private fun SelectorPeriodoAnalisis(
-    seleccionado: PeriodoAnalisis,
-    onSeleccionar: (PeriodoAnalisis) -> Unit,
-) {
-    SelectorSegmentadoSeda(
-        opciones = PeriodoAnalisis.entries,
-        seleccionada = seleccionado,
-        etiqueta = { opcion ->
-            stringResource(
-                when (opcion) {
-                    PeriodoAnalisis.HOY -> R.string.analisis_periodo_hoy
-                    PeriodoAnalisis.MES -> R.string.analisis_periodo_mes
-                    PeriodoAnalisis.TREINTA_DIAS -> R.string.analisis_periodo_30_dias
-                    PeriodoAnalisis.TRES_MESES -> R.string.analisis_periodo_3_meses
-                },
-            )
-        },
-        onSeleccionar = onSeleccionar,
-    )
-}
-
-/** "‹ Noviembre 2026 ›": cambia el mes de flujo y categorías; no pasa del mes actual. */
-@Composable
-private fun SelectorMes(mes: LocalDate, puedeAvanzar: Boolean, onMover: (Int) -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = { onMover(-1) }) {
-            Icon(painterResource(R.drawable.ic_volver), contentDescription = stringResource(R.string.analisis_mes_anterior))
-        }
-        Text(
-            text = "${mes.formatoMes()} ${mes.year}",
-            style = MaterialTheme.typography.titleSmall,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
-        )
-        IconButton(onClick = { onMover(1) }, enabled = puedeAvanzar) {
-            Icon(painterResource(R.drawable.ic_flecha_derecha), contentDescription = stringResource(R.string.analisis_mes_siguiente))
-        }
-    }
-}
-
 /** Lo que tienes menos lo que debes en tarjetas, hoy, y la escalera de los últimos cierres. */
 @Composable
 private fun TarjetaPatrimonio(patrimonio: Patrimonio, cierres: List<CierrePatrimonio>) {
@@ -382,6 +334,13 @@ private fun TarjetaPatrimonio(patrimonio: Patrimonio, cierres: List<CierrePatrim
                 style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (!patrimonio.conPersonas.esCero) {
+                TextoDiscreto(
+                    text = stringResource(R.string.analisis_patrimonio_personas, formatearConSigno(patrimonio.conPersonas)),
+                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
@@ -672,7 +631,7 @@ private fun TarjetaFlujoPeriodo(
     val titulo = when (periodo) {
         PeriodoAnalisis.HOY -> stringResource(R.string.analisis_flujo_titulo_hoy)
         PeriodoAnalisis.MES -> stringResource(R.string.analisis_flujo_titulo_mes, mes.formatoMesEnFrase())
-        PeriodoAnalisis.TREINTA_DIAS -> stringResource(R.string.analisis_flujo_titulo_30)
+        PeriodoAnalisis.QUINCENA -> stringResource(R.string.analisis_flujo_titulo_quincena)
         PeriodoAnalisis.TRES_MESES -> stringResource(R.string.analisis_flujo_titulo_3_meses)
     }
     val subtitulo = if (flujo.salidas.esPositivo && periodo != PeriodoAnalisis.HOY) {

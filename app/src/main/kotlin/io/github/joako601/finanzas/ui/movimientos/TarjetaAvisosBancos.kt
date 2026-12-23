@@ -1,5 +1,9 @@
 package io.github.joako601.finanzas.ui.movimientos
 
+import androidx.compose.material3.AssistChip
+import androidx.compose.runtime.remember
+import io.github.joako601.finanzas.core.domain.recurrentes.Recurrente
+import io.github.joako601.finanzas.core.domain.recurrentes.fijoDelAviso
 import io.github.joako601.finanzas.ui.componentes.TextoDiscreto
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -32,15 +36,14 @@ import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas
 import io.github.joako601.finanzas.ui.componentes.enPantalla
 import io.github.joako601.finanzas.ui.formatoCorto
 import io.github.joako601.finanzas.ui.tema.TemaFinanzas
-import java.time.Instant
-import java.time.ZoneId
-import kotlinx.datetime.toKotlinLocalDate
 
 /** Lo que Inicio necesita para mostrar las sugerencias de los bancos. */
 class AvisosBancos(
     val pendientes: List<AvisoPendiente> = emptyList(),
-    val revisar: (AvisoPendiente) -> Unit = {},
+    val revisar: (AvisoPendiente, Recurrente?) -> Unit = { _, _ -> },
     val descartar: (AvisoPendiente) -> Unit = {},
+    /** Pagos y cobros fijos, para ofrecer el que corresponda a cada aviso. */
+    val fijos: List<Recurrente> = emptyList(),
 )
 
 /**
@@ -62,7 +65,21 @@ fun TarjetaAvisosBancos(avisos: AvisosBancos, modifier: Modifier = Modifier) {
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
             )
             avisos.pendientes.take(MAXIMO).forEach { p ->
-                FilaAviso(p, nombres[p.paquete] ?: p.paquete, onRevisar = { avisos.revisar(p) }, onDescartar = { avisos.descartar(p) })
+                FilaAviso(
+                    p,
+                    nombres[p.paquete] ?: p.paquete,
+                    onRevisar = { avisos.revisar(p, null) },
+                    onDescartar = { avisos.descartar(p) },
+                )
+                val fijo = remember(p, avisos.fijos) { fijoDelAviso(p.aviso, p.fecha(), avisos.fijos) }
+                if (fijo != null) {
+                    val texto = if (fijo.clase == ClaseRegistro.GASTO) R.string.avisos_bancos_es_pago else R.string.avisos_bancos_es_cobro
+                    AssistChip(
+                        onClick = { avisos.revisar(p, fijo) },
+                        label = { Text(stringResource(texto, fijo.nombre)) },
+                        modifier = Modifier.padding(horizontal = 20.dp),
+                    )
+                }
             }
             val resto = avisos.pendientes.size - MAXIMO
             if (resto > 0) {
@@ -81,14 +98,12 @@ fun TarjetaAvisosBancos(avisos: AvisosBancos, modifier: Modifier = Modifier) {
 private fun FilaAviso(p: AvisoPendiente, banco: String, onRevisar: () -> Unit, onDescartar: () -> Unit) {
     val aviso = p.aviso
     val (signo, color) = if (aviso.clase == ClaseRegistro.GASTO) "−" to TemaFinanzas.colores.gasto else "+" to TemaFinanzas.colores.ingreso
-    val fecha = aviso.fecha?.date
-        ?: Instant.ofEpochMilli(p.recibidoMillis).atZone(ZoneId.systemDefault()).toLocalDate().toKotlinLocalDate()
     val titulo = aviso.detalle ?: stringResource(
         if (aviso.clase == ClaseRegistro.GASTO) R.string.avisos_bancos_pago else R.string.avisos_bancos_recibido,
     )
     val detalle = listOfNotNull(
         banco,
-        fecha.formatoCorto(),
+        p.fecha().formatoCorto(),
         stringResource(R.string.avisos_bancos_sin_verificar).takeUnless { aviso.verificado },
     ).joinToString(" · ")
 

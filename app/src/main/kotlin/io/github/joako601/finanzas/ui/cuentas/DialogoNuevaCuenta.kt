@@ -42,6 +42,8 @@ fun DialogoNuevaCuenta(
     onCambiarSaldo: (String) -> Unit,
     onCambiarClabe: (String) -> Unit,
     onCambiarTerminacion: (String) -> Unit,
+    /** Solo en una persona: quién le debe a quién. */
+    onCambiarLeDebo: (Boolean) -> Unit,
     /** Solo al crear: el usuario marcó Crédito; la tarjeta tiene su propio formulario. */
     onElegirCredito: () -> Unit,
     onGuardar: () -> Unit,
@@ -57,7 +59,7 @@ fun DialogoNuevaCuenta(
     if (editando != null && nuevaCuenta.confirmandoArchivar) {
         ConfirmarArchivar(
             nombre = editando.cuenta.nombre,
-            ayuda = stringResource(R.string.archivar_cuenta_ayuda),
+            ayuda = stringResource(if (nuevaCuenta.persona) R.string.archivar_persona_ayuda else R.string.archivar_cuenta_ayuda),
             trabajando = nuevaCuenta.guardando,
             error = nuevaCuenta.errorAlGuardar,
             onArchivar = onArchivar,
@@ -68,15 +70,20 @@ fun DialogoNuevaCuenta(
     val esEdicion = editando != null
     // Efectivo solo cambia de saldo: sin nombre, banco ni archivar.
     val esEfectivo = editando?.cuenta?.esEfectivo == true
+    val persona = nuevaCuenta.persona
+    val titulo = when {
+        persona -> if (esEdicion) R.string.editar_persona else R.string.nueva_persona
+        else -> if (esEdicion) R.string.editar_cuenta else R.string.nueva_cuenta
+    }
     AlertDialog(
         modifier = Modifier.llegaDelDedo(),
         onDismissRequest = onCerrar,
         title = {
-            Text(if (esEfectivo) editando.cuenta.nombre else stringResource(if (esEdicion) R.string.editar_cuenta else R.string.nueva_cuenta))
+            Text(if (esEfectivo) editando.cuenta.nombre else stringResource(titulo))
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
-                if (!esEdicion) {
+                if (!esEdicion && !persona) {
                     if (nuevaCuenta.permitirCredito) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             FilterChip(selected = true, onClick = {}, label = { Text(stringResource(R.string.debito)) })
@@ -94,20 +101,31 @@ fun DialogoNuevaCuenta(
                     Campo(
                         valor = nuevaCuenta.nombre,
                         onCambio = onCambiarNombre,
-                        etiqueta = stringResource(R.string.nombre_cuenta),
+                        etiqueta = stringResource(if (persona) R.string.nombre_persona else R.string.nombre_cuenta),
                         error = if (nuevaCuenta.errorNombre) stringResource(R.string.error_nombre_vacio) else null,
                         teclado = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
                     )
                 }
+                if (persona) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(false to R.string.me_debe, true to R.string.le_debo).forEach { (leDebo, texto) ->
+                            FilterChip(
+                                selected = nuevaCuenta.leDebo == leDebo,
+                                onClick = { onCambiarLeDebo(leDebo) },
+                                label = { Text(stringResource(texto)) },
+                            )
+                        }
+                    }
+                }
                 Campo(
                     valor = nuevaCuenta.saldoTexto,
                     onCambio = onCambiarSaldo,
-                    etiqueta = stringResource(R.string.saldo_actual),
+                    etiqueta = stringResource(if (persona) R.string.cuanto_hoy else R.string.saldo_actual),
                     prefijo = "$",
                     error = if (nuevaCuenta.errorSaldo) stringResource(R.string.error_saldo_invalido) else null,
-                    teclado = TECLADO_MONTO.copy(imeAction = if (esEfectivo) ImeAction.Done else ImeAction.Next),
+                    teclado = TECLADO_MONTO.copy(imeAction = if (esEfectivo || persona) ImeAction.Done else ImeAction.Next),
                 )
-                if (!esEfectivo) {
+                if (!esEfectivo && !persona) {
                     Text(
                         text = stringResource(R.string.datos_opcionales),
                         style = MaterialTheme.typography.bodySmall,
@@ -141,7 +159,7 @@ fun DialogoNuevaCuenta(
                             onClick = onPedirArchivar,
                             enabled = !nuevaCuenta.guardando,
                             modifier = Modifier.heightIn(min = 48.dp),
-                        ) { Text(stringResource(R.string.archivar_cuenta)) }
+                        ) { Text(stringResource(if (persona) R.string.archivar else R.string.archivar_cuenta)) }
                     }
                 }
                 ErrorAlGuardar(nuevaCuenta.errorAlGuardar)

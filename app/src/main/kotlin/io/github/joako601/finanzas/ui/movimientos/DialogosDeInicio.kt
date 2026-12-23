@@ -215,6 +215,7 @@ internal fun DialogosDeInicio(
                 onEditarTarjeta = { tarjetasViewModel.abrirEdicionTarjeta(resumen.tarjeta) },
                 onCapturarEstado = { estadoDeCuentaViewModel.abrir(resumen) },
                 onPagar = { pagoViewModel.abrir(resumen) },
+                onDevolucion = { viewModel.abrirCaptura(devolucionA = resumen.tarjeta.id) },
                 onCerrar = tarjetasViewModel::cerrarDetalle,
                 onEditarEstado = { estadoDeCuentaViewModel.abrirEdicion(resumen.tarjeta, it) },
                 onElegirAjuste = { tarjetasViewModel.elegirAjusteInhabil(resumen.tarjeta.id, it) },

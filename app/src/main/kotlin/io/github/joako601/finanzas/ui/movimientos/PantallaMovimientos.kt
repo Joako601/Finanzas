@@ -200,8 +200,17 @@ fun PantallaMovimientos(
         onRegistrarPorVoz = { viewModel.abrirCaptura(porVoz = true) }.takeIf { conVoz },
         onAgregarCuenta = { cuentasViewModel.abrirNuevaCuenta(permitirCredito = true) },
         onEditarCuenta = cuentasViewModel::abrirEditarCuenta,
-        onTransferir = transferenciaViewModel::abrir,
-        avisosBancos = AvisosBancos(avisosPendientes, viewModel::revisarAviso, viewModel::descartarAviso),
+        onTransferir = { transferenciaViewModel.abrir() },
+        accionesPersonas = AccionesPersonas(
+            agregar = { cuentasViewModel.abrirNuevaCuenta(persona = true) },
+            mover = transferenciaViewModel::abrir,
+        ),
+        avisosBancos = AvisosBancos(
+            avisosPendientes,
+            viewModel::revisarAviso,
+            viewModel::descartarAviso,
+            fijos = estadoRecurrentes.recurrentes.map { it.recurrente },
+        ),
         lineaDeTiempo = estadoLinea.linea,
         desgloseMetas = estadoLinea.desgloseMetas,
         onVerLineaDeTiempo = { verLineaDeTiempo = true },
@@ -301,6 +310,7 @@ fun ContenidoMovimientos(
     busqueda: Busqueda = Busqueda(),
     onAlternarMontos: () -> Unit = {},
     avisosBancos: AvisosBancos = AvisosBancos(),
+    accionesPersonas: AccionesPersonas = AccionesPersonas(),
 ) {
     Scaffold(
         topBar = {
@@ -359,6 +369,7 @@ fun ContenidoMovimientos(
                         onAgregarCuenta = onAgregarCuenta,
                         onEditarCuenta = onEditarCuenta,
                         onTransferir = onTransferir,
+                        onPrestamo = accionesPersonas.agregar,
                         onVerLineaDeTiempo = onVerLineaDeTiempo,
                         onAlternarMontos = onAlternarMontos,
                     )
@@ -395,6 +406,12 @@ fun ContenidoMovimientos(
                             onAgregar = accionesRecurrentes.agregar,
                             onTocar = accionesRecurrentes.tocar,
                         )
+                    }
+                }
+
+                if (estado.personas.isNotEmpty()) {
+                    item(key = "personas", contentType = "personas") {
+                        SeccionPersonas(estado.personas, accionesPersonas, onEditarCuenta)
                     }
                 }
 
@@ -497,6 +514,7 @@ private fun TarjetaSaldos(
     onAgregarCuenta: () -> Unit,
     onEditarCuenta: (SaldoCuenta) -> Unit,
     onTransferir: () -> Unit,
+    onPrestamo: () -> Unit,
     onVerLineaDeTiempo: () -> Unit,
     onAlternarMontos: () -> Unit,
 ) {
@@ -577,6 +595,12 @@ private fun TarjetaSaldos(
                         Text(stringResource(R.string.transferir))
                     }
                 }
+                // Con alguien ya dado de alta, su sección tiene su propio "Agregar".
+                if (estado.personas.isEmpty()) {
+                    TextButton(onClick = onPrestamo, contentPadding = PaddingValues(0.dp)) {
+                        Text(stringResource(R.string.personas_titulo))
+                    }
+                }
             }
         }
     }
@@ -591,8 +615,8 @@ internal fun FilaMovimiento(movimiento: MovimientoResumido, onClick: (() -> Unit
         ClaseMovimiento.INGRESO -> "+" to TemaFinanzas.colores.ingreso
         // Una deuda inicial no es dinero que entra: sin signo. Un ajuste negativo en activo lleva "−" neutro.
         ClaseMovimiento.SALDO_INICIAL -> when {
-            esDeuda -> "" to neutro
             movimiento.esAjusteALaBaja -> "−" to neutro
+            esDeuda || movimiento.cuenta?.tipo == TipoCuenta.PERSONA -> "" to neutro
             else -> "+" to TemaFinanzas.colores.ingreso
         }
         // Pagar la tarjeta mueve dinero entre cuentas propias: no es gasto ni ingreso.
@@ -696,7 +720,7 @@ private fun PanelBusqueda(
     cerrar: () -> Unit,
 ) {
     val meses = remember(estado.dias) { estado.dias.map { LocalDate(it.fecha.year, it.fecha.month, 1) }.distinct() }
-    val cuentas = estado.cuentasDeDinero.map { it.cuenta } + estado.tarjetas + estado.archivadas.map { it.cuenta }
+    val cuentas = estado.cuentasDeDinero.map { it.cuenta } + estado.tarjetas + (estado.personas + estado.archivadas).map { it.cuenta }
     // Solo las que aparecen en el historial (incluidas archivadas), del tipo elegido si hay uno.
     val categorias = remember(estado.dias, filtro.clase) {
         estado.dias.asSequence().flatMap { it.movimientos }

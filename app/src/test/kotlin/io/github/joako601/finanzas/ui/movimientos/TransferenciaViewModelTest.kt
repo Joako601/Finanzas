@@ -12,6 +12,7 @@ import io.github.joako601.finanzas.core.domain.libro.Movimiento
 import io.github.joako601.finanzas.core.domain.libro.MovimientoId
 import io.github.joako601.finanzas.core.domain.libro.Registro
 import io.github.joako601.finanzas.core.domain.libro.ServicioLibro
+import io.github.joako601.finanzas.core.domain.libro.TipoCuenta
 import io.github.joako601.finanzas.core.domain.libro.saldosPorCuenta
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -167,5 +168,60 @@ class TransferenciaViewModelTest {
 
         assertEquals(true, vm.transferencia.value?.errorAlGuardar)
         assertEquals(false, vm.transferencia.value?.guardando)
+    }
+
+    // ---- Me deben / Debo (D-035) ----
+
+    @Test
+    fun le_di_y_me_dio_abren_en_el_sentido_correcto_y_registran() = runTest {
+        val ana = libro.crearCuenta("Ana", TipoCuenta.PERSONA)
+        val vm = viewModel()
+
+        vm.abrir(ana, leDoy = true)
+        assertEquals(efectivo.id to ana.id, vm.transferencia.value!!.let { it.desdeId to it.haciaId })
+        vm.editar { copy(montoTexto = "500") }
+        vm.guardar()
+        assertNull(vm.transferencia.value)
+        assertEquals(Dinero.pesos(500), saldosPorCuenta(libro.movimientos.value)[ana.id])
+
+        // Me da más de lo que debía: no se limita y quedo a deber.
+        vm.abrir(ana, leDoy = false)
+        assertEquals(ana.id to efectivo.id, vm.transferencia.value!!.let { it.desdeId to it.haciaId })
+        vm.editar { copy(montoTexto = "700") }
+        vm.guardar()
+        assertNull(vm.transferencia.value)
+        val saldos = saldosPorCuenta(libro.movimientos.value)
+        assertEquals(-Dinero.pesos(200), saldos[ana.id])
+        assertEquals(Dinero.pesos(200), saldos[efectivo.id])
+    }
+
+    @Test
+    fun una_transferencia_normal_no_ofrece_personas() = runTest {
+        libro.crearCuenta("Ana", TipoCuenta.PERSONA)
+        val vm = viewModel()
+
+        vm.abrir()
+
+        assertEquals(listOf(efectivo, debito), vm.transferencia.value!!.cuentas)
+    }
+
+    @Test
+    fun editar_un_prestamo_actualiza_el_mismo() = runTest {
+        val ana = libro.crearCuenta("Ana", TipoCuenta.PERSONA)
+        val id = libro.registrar(Registro.transferencia(hoy, Dinero.pesos(500), debito, ana, "cena"))
+        val vm = viewModel()
+        assertTrue(resumenDe(id).esTransferenciaEditable)
+
+        vm.abrirEdicion(resumenDe(id))
+        val abierta = vm.transferencia.value!!
+        assertEquals(debito to ana, abierta.desde to abierta.hacia)
+        assertEquals("500", abierta.montoTexto)
+        vm.editar { copy(montoTexto = "650", desdeId = efectivo.id) }
+        vm.guardar()
+
+        assertNull(vm.transferencia.value)
+        val unico = libro.movimientos.value.single()
+        assertEquals(id, unico.id)
+        assertEquals(mapOf(ana.id to Dinero.pesos(650), efectivo.id to -Dinero.pesos(650)), saldosPorCuenta(listOf(unico)))
     }
 }

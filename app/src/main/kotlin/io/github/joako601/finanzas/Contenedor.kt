@@ -1,5 +1,8 @@
 package io.github.joako601.finanzas
 
+import io.github.joako601.finanzas.core.domain.libro.TipoCuenta
+import kotlinx.coroutines.flow.first
+import io.github.joako601.finanzas.core.domain.dinero.Dinero
 import kotlinx.coroutines.flow.flowOn
 import io.github.joako601.finanzas.ui.perfil.PreferenciasApp
 import io.github.joako601.finanzas.ui.hoy
@@ -122,11 +125,16 @@ class Contenedor(context: Context) {
         combine(datosPublicos, ajustesInhabiles.ajustes) { d, a -> d.calendario(a) }
             .stateIn(alcance, SharingStarted.Eagerly, CalendarioBancario.NINGUNO)
 
-    /** El disponible real y su línea de tiempo: Inicio, Análisis y Ahorro muestran siempre el mismo. */
-    val calculoLinea: Flow<CalculoLinea> =
+    private val lineaAlDia: Flow<CalculoLinea> =
         calcularLinea(repositorioLibro, repositorioTarjetas, repositorioRecurrentes, repositorioMetas, diasDesde(::hoy), calendarioBancario)
             .flowOn(Dispatchers.Default)
-            .compartido("el cálculo del disponible")
+
+    /** El disponible real y su línea de tiempo: Inicio, Análisis y Ahorro muestran siempre el mismo. */
+    val calculoLinea: Flow<CalculoLinea> = lineaAlDia.compartido("el cálculo del disponible")
+
+    /** Para el widget: [calculoLinea] sin pantallas que lo observen repetiría su último valor, quizá de ayer. `null` sin cuentas. */
+    suspend fun disponibleAlDia(): Dinero? =
+        lineaAlDia.first().takeIf { c -> c.cuentas.any { it.tipo == TipoCuenta.ACTIVO } }?.linea?.disponible
 
     val programador: Programador = Programador(
         repositorioLibro,

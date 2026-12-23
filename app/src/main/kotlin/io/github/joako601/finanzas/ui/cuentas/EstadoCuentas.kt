@@ -17,6 +17,8 @@ data class EstadoCuentas(
     val cuentasDeDinero: List<SaldoCuenta> = emptyList(),
     val tarjetas: List<Cuenta> = emptyList(),
     val archivadas: List<SaldoCuenta> = emptyList(),
+    /** Con quien hay préstamos; saldo positivo = te debe (D-035). */
+    val personas: List<SaldoCuenta> = emptyList(),
     /** Saldo de cada cuenta; en una tarjeta es negativo cuando se debe. */
     val saldos: Map<CuentaId, Dinero> = emptyMap(),
 )
@@ -24,10 +26,12 @@ data class EstadoCuentas(
 /** Una sola regla para separar activas y archivadas en Inicio y en Perfil → Cuentas. */
 fun estadoCuentas(cuentas: List<Cuenta>, saldos: Map<CuentaId, Dinero>): EstadoCuentas {
     val activas = cuentas.filterNot { it.archivada }
+    fun conSaldo(lista: List<Cuenta>) = lista.map { SaldoCuenta(it, saldos[it.id] ?: Dinero.CERO) }
     return EstadoCuentas(
-        cuentasDeDinero = activas.filter { it.tipo == TipoCuenta.ACTIVO }.map { SaldoCuenta(it, saldos[it.id] ?: Dinero.CERO) },
+        cuentasDeDinero = conSaldo(activas.filter { it.tipo == TipoCuenta.ACTIVO }),
         tarjetas = activas.filter { it.tipo == TipoCuenta.PASIVO },
-        archivadas = cuentas.filter { it.archivada && it.tipo.esDeDinero }.map { SaldoCuenta(it, saldos[it.id] ?: Dinero.CERO) },
+        archivadas = conSaldo(cuentas.filter { it.archivada && it.tipo.llevaSaldo }),
+        personas = conSaldo(activas.filter { it.tipo == TipoCuenta.PERSONA }),
         saldos = saldos,
     )
 }
@@ -42,6 +46,9 @@ data class NuevaCuenta(
     val editando: SaldoCuenta? = null,
     /** Solo desde la lista de cuentas o la bienvenida; en un pago o un ingreso una tarjeta no sirve. */
     val permitirCredito: Boolean = false,
+    /** Es alguien con quien hay un préstamo: sin banco, y [leDebo] da el signo del saldo (D-035). */
+    val persona: Boolean = false,
+    val leDebo: Boolean = false,
     val saldoModificado: Boolean = false,
     val errorNombre: Boolean = false,
     val errorSaldo: Boolean = false,

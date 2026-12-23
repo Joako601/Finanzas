@@ -1,5 +1,6 @@
 package io.github.joako601.finanzas.recordatorios
 
+import io.github.joako601.finanzas.Contenedor
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -12,28 +13,31 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 
 /**
- * Corre el programador fuera del hilo principal. `goAsync` mantiene vivo el receptor
+ * Corre [tarea] fuera del hilo principal. `goAsync` mantiene vivo el receptor
  * mientras termina la corrutina; el sistema da ~10 s antes de un ANR, así que se corta
  * antes (consultar la base y publicar un aviso tarda mucho menos).
  */
-private fun BroadcastReceiver.ejecutarProgramador(context: Context) {
+internal fun BroadcastReceiver.enSegundoPlano(context: Context, nombre: String, tarea: suspend (Contenedor) -> Unit) {
     val pendiente = goAsync()
     val contenedor = (context.applicationContext as FinanzasApp).contenedor
     contenedor.alcance.launch {
         try {
-            withTimeout(LIMITE_RECEPTOR_MS) { contenedor.programador.ejecutar() }
+            withTimeout(LIMITE_RECEPTOR_MS) { tarea(contenedor) }
         } catch (e: TimeoutCancellationException) {
-            Log.w(ETIQUETA_LOG, "El programador de avisos tardó demasiado", e)
+            Log.w(ETIQUETA_LOG, "Tardó demasiado $nombre", e)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.w(ETIQUETA_LOG, "Falló el programador de avisos", e)
+            Log.w(ETIQUETA_LOG, "Falló $nombre", e)
             // Un error transitorio en segundo plano no debe cerrar el proceso ni omitir pendiente.finish().
         } finally {
             pendiente.finish()
         }
     }
 }
+
+private fun BroadcastReceiver.ejecutarProgramador(context: Context) =
+    enSegundoPlano(context, "el programador de avisos") { it.programador.ejecutar() }
 
 private const val LIMITE_RECEPTOR_MS = 8_000L
 

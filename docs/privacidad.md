@@ -81,6 +81,8 @@ más (D-026).
 | Una librería nueva manda datos por la red | La red solo existe en `:feature:nube`, que no puede depender de `:core:data`; la guardia de dependencias rechaza librerías HTTP en `:core:*` | D-020, D-026 |
 | Dependencia alterada en el repositorio de Maven | SHA-256 de cada artefacto y repositorio de Google limitado a sus grupos | D-010 |
 | Alguien toma el teléfono desbloqueado | Bloqueo con huella o PIN al volver tras 30 s, modo discreto, `FLAG_SECURE` opcional | D-028 |
+| El widget deja ver el disponible sin desbloquear la app | Sale tapado con "Iniciar con montos ocultos" o "Bloquear al abrir"; sin ninguno de los dos, el monto se ve en la pantalla de inicio | D-034 |
+| Otra app abre Kren con la acción de registrar o dictar | La acción no lleva datos: solo abre la hoja vacía, y después del bloqueo | D-034 |
 | El respaldo cae en otras manos | Cifrado con contraseña propia; sin la contraseña no se abre | D-018 |
 | Copia por el respaldo de Google o la transferencia entre teléfonos | La base y las preferencias están excluidas | D-006 |
 | Un aviso falso o mal leído ensucia el libro | Nada se guarda sin confirmar; solo los formatos verificados se marcan como tales | D-027 |

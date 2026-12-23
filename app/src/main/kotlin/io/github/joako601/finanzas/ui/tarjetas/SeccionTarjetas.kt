@@ -125,6 +125,7 @@ fun SeccionTarjetas(
                 compacta = compacta,
             )
         }
+        RenglonMeses(estado.tarjetas)
     }
 }
 

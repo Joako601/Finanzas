@@ -1,5 +1,6 @@
 package io.github.joako601.finanzas.ui.movimientos
 
+import io.github.joako601.finanzas.core.domain.recurrentes.Recurrente
 import io.github.joako601.finanzas.ui.cuentas.SaldoCuenta
 import io.github.joako601.finanzas.ui.Formulario
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
@@ -32,7 +33,9 @@ data class EstadoMovimientos(
     val categoriasDeGasto: List<Cuenta> = emptyList(),
     val categoriasDeIngreso: List<Cuenta> = emptyList(),
     val dias: List<DiaDeMovimientos> = emptyList(),
-    /** Efectivo, débito y tarjetas archivadas, para reactivarlas desde Perfil. */
+    /** Con quien hay préstamos (D-035). */
+    val personas: List<SaldoCuenta> = emptyList(),
+    /** Efectivo, débito, tarjetas y personas archivadas, para reactivarlas desde Perfil. */
     val archivadas: List<SaldoCuenta> = emptyList(),
     /** Saldo de cada cuenta; en una tarjeta es negativo cuando se debe. */
     val saldos: Map<CuentaId, Dinero> = emptyMap(),
@@ -137,11 +140,11 @@ fun EstadoMovimientos.categoriasPara(captura: Captura): List<Cuenta> = when (cap
     ClaseRegistro.INGRESO -> categoriasDeIngreso + captura.archivadas.filter { it.tipo == TipoCuenta.INGRESO }
 }
 
-/** Un gasto se puede pagar con tarjeta; un ingreso solo llega a efectivo o débito. */
+/** Un gasto se puede pagar con tarjeta; un ingreso llega a efectivo o débito, o a la tarjeta de una devolución. */
 fun EstadoMovimientos.cuentasPara(captura: Captura): List<Cuenta> {
     val esGasto = captura.clase == ClaseRegistro.GASTO
-    return cuentasDeDinero.map { it.cuenta } + (if (esGasto) tarjetas else emptyList()) +
-        captura.archivadas.filter { if (esGasto) it.tipo.esDeDinero else it.tipo == TipoCuenta.ACTIVO }
+    return cuentasDeDinero.map { it.cuenta } + tarjetas.filter { esGasto || it.id == captura.devolucionA } +
+        captura.archivadas.filter { if (esGasto) it.tipo.esDeDinero else it.tipo == TipoCuenta.ACTIVO || it.id == captura.devolucionA }
 }
 
 /** Formulario de captura abierto. `null` en el ViewModel significa hoja cerrada. */
@@ -167,6 +170,10 @@ data class Captura(
     val meses: Int? = null,
     /** Sugerencia de un aviso bancario que se está confirmando; al guardar se quita de pendientes. */
     val aviso: AvisoPendiente? = null,
+    /** Pago o cobro fijo que corresponde a [aviso]; al guardar pasa a su siguiente fecha (D-034). */
+    val fijo: Recurrente? = null,
+    /** La tarjeta que recibe una devolución: la única que se ofrece en un ingreso (D-035). */
+    val devolucionA: CuentaId? = null,
 ) : Formulario<Captura> {
     override fun marcar(guardando: Boolean, error: Boolean) = copy(guardando = guardando, errorAlGuardar = error)
 }

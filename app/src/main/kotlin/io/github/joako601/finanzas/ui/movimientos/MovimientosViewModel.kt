@@ -1,5 +1,7 @@
 package io.github.joako601.finanzas.ui.movimientos
 
+import io.github.joako601.finanzas.core.domain.libro.CatalogoInicial
+import io.github.joako601.finanzas.core.domain.recurrentes.Recurrente
 import io.github.joako601.finanzas.ui.componentes.textoEditable
 import io.github.joako601.finanzas.ui.cuentas.UltimaCuentaUsada
 import io.github.joako601.finanzas.ui.cuentas.estadoCuentas
@@ -80,6 +82,7 @@ class MovimientosViewModel(
     topes: Flow<List<TopeCategoria>> = flowOf(emptyList()),
     private val avisosBancarios: RepositorioAvisos? = null,
     private val cuentasPorBanco: CuentasPorBanco = CuentasPorBanco.EnMemoria(),
+    private val avanzarFijo: suspend (Recurrente) -> Unit = {},
 ) : ViewModel() {
 
     /** Movimientos que sugirieron los avisos de los bancos, del más reciente al más viejo. */
@@ -90,8 +93,9 @@ class MovimientosViewModel(
     /**
      * Abre la hoja llena con lo que dijo el aviso; el usuario confirma o corrige. La cuenta es
      * la que se usó la última vez con ese banco; la categoría se adivina por el comercio.
+     * Con [fijo], el usuario dijo que es ese pago o cobro fijo: mandan su nombre, categoría y cuenta.
      */
-    fun revisarAviso(pendiente: AvisoPendiente) {
+    fun revisarAviso(pendiente: AvisoPendiente, fijo: Recurrente? = null) {
         abrirCaptura()
         val aviso = pendiente.aviso
         cambiarClase(aviso.clase)
@@ -105,8 +109,13 @@ class MovimientosViewModel(
                 .categoriaId?.let(::elegirCategoria)
             cambiarNota(detalle)
         }
-        cambiarFecha(aviso.fecha?.date ?: fechaLocal(pendiente.recibidoMillis))
-        _captura.editar { it.copy(aviso = pendiente) }
+        fijo?.let {
+            cambiarNota(it.nombre)
+            elegirCategoria(it.categoria)
+            it.cuenta?.takeIf { id -> id in cuentas }?.let(::elegirCuenta)
+        }
+        cambiarFecha(pendiente.fecha())
+        _captura.editar { it.copy(aviso = pendiente, fijo = fijo) }
     }
 
     fun descartarAviso(pendiente: AvisoPendiente) {
@@ -131,6 +140,7 @@ class MovimientosViewModel(
             categoriasDeIngreso = ordenarPorUso(activas.filter { it.tipo == TipoCuenta.INGRESO }, dias, fechaDeHoy()),
             dias = dias,
             archivadas = deCuentas.archivadas,
+            personas = deCuentas.personas,
             saldos = saldos,
             categoriasArchivadas = cuentas.filter { it.archivada && (it.tipo == TipoCuenta.GASTO || it.tipo == TipoCuenta.INGRESO) },
         )
@@ -202,12 +212,16 @@ class MovimientosViewModel(
     }
 
     /** [monto] y [nota] llegan prellenados desde "Retirar y registrar gasto" de una meta. */
-    fun abrirCaptura(monto: Dinero? = null, nota: String = "", porVoz: Boolean = false) {
+    /** [devolucionA]: la tarjeta a la que una tienda regresó dinero; abre un ingreso en Reembolsos. */
+    fun abrirCaptura(monto: Dinero? = null, nota: String = "", porVoz: Boolean = false, devolucionA: CuentaId? = null) {
         val cuentas = estado.value.cuentasDeDinero.map { it.cuenta.id } + estado.value.tarjetas.map { it.id }
         val preseleccion = ultimaCuenta?.takeIf { it in cuentas } ?: cuentas.firstOrNull()
         _captura.value = Captura(
             fecha = fechaDeHoy(),
-            cuentaId = preseleccion,
+            clase = if (devolucionA == null) ClaseRegistro.GASTO else ClaseRegistro.INGRESO,
+            cuentaId = devolucionA ?: preseleccion,
+            categoriaId = devolucionA?.let { estado.value.categoriasDeIngreso.firstOrNull { it.nombre == CatalogoInicial.REEMBOLSOS }?.id },
+            devolucionA = devolucionA,
             montoTexto = monto?.textoEditable().orEmpty(),
             nota = nota,
             porVoz = porVoz,
@@ -235,6 +249,7 @@ class MovimientosViewModel(
             editando = id,
             archivadas = listOfNotNull(resumen.cuenta, resumen.categoria).filter { it.archivada },
             meses = movimiento.meses,
+            devolucionA = resumen.cuenta?.takeIf { clase == ClaseRegistro.INGRESO && it.tipo == TipoCuenta.PASIVO }?.id,
         )
     }
 
@@ -264,7 +279,7 @@ class MovimientosViewModel(
     fun repetirHoy() = _captura.editar { c ->
         Captura(
             clase = c.clase, montoTexto = c.montoTexto, cuentaId = c.cuentaId, categoriaId = c.categoriaId,
-            fecha = fechaDeHoy(), nota = c.nota, meses = c.meses,
+            fecha = fechaDeHoy(), nota = c.nota, meses = c.meses, devolucionA = c.devolucionA,
         )
     }
 
@@ -294,11 +309,14 @@ class MovimientosViewModel(
             // El movimiento y el aviso que lo originó cambian juntos: si el proceso muere
             // en medio, el aviso no queda pendiente para registrarse dos veces.
             actual.aviso?.let { avisosBancarios?.quitar(it.id) }
+            // Si lo cambió de gasto a ingreso (o al revés), ya no es ese pago fijo.
+            actual.fijo?.takeIf { it.clase == actual.clase }?.let { avanzarFijo(it) }
         }
         when (resultado) {
             is ResultadoRegistro.Invalido -> actual.copy(errores = resultado.errores, disponible = resultado.disponible)
             is ResultadoRegistro.Valido -> {
-                ultimaCuenta = actual.cuentaId
+                // Tras una devolución, el siguiente gasto no debe abrir con esa tarjeta.
+                if (actual.cuentaId != actual.devolucionA) ultimaCuenta = actual.cuentaId
                 actual.aviso?.let { pendiente ->
                     actual.cuentaId?.let { cuentasPorBanco.guardar(pendiente.paquete, it) }
                 }
@@ -385,6 +403,7 @@ class MovimientosViewModel(
                     topes = app.contenedor.repositorioMetas.observarTopes(),
                     avisosBancarios = app.contenedor.repositorioAvisos,
                     cuentasPorBanco = app.contenedor.preferenciasLectura,
+                    avanzarFijo = app.contenedor.servicioRecurrentes::omitir,
                 )
             }
         }
@@ -401,9 +420,9 @@ internal fun montoDeCaptura(texto: String): Dinero? = evaluarMonto(texto)?.takeI
 /** El resultado de una cuenta ("940÷4" → "235") si da más de cero; si no, el texto tal cual. */
 internal fun montoCalculado(texto: String): String = montoDeCaptura(texto)?.textoEditable() ?: texto
 
-/** Día local de un instante en milisegundos (la hora de un aviso). */
-private fun fechaLocal(millis: Long): LocalDate =
-    java.time.Instant.ofEpochMilli(millis).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toKotlinLocalDate()
+/** El día que trae el texto del aviso o, si no trae, el día local en que llegó. */
+internal fun AvisoPendiente.fecha(): LocalDate = aviso.fecha?.date
+    ?: java.time.Instant.ofEpochMilli(recibidoMillis).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toKotlinLocalDate()
 
 /** Interpreta una frase con las palabras de cada categoría (sugeridas o propias). */
 private fun PalabrasDictado.entender(frase: String, categorias: List<Cuenta>, cuentas: List<Cuenta>) =

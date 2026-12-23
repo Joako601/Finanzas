@@ -29,6 +29,16 @@ las versiones siguen [Versionado Semántico 2.0.0](https://semver.org/lang/es/).
 - Tutorial del primer día como un cuaderno de 11 hojas: explica cada pestaña, ayuda a dar de alta
   cuentas, pagos fijos y tarjetas, y cierra con tu Disponible real (D-033). En pagos fijos,
   "Quincena", "Renta", "CFE" e "Internet" abren la hoja ya con nombre y frecuencia.
+- Meses sin intereses juntos: bajo las tarjetas de Inicio, cuánto pagas al mes entre todas y, al
+  tocarlo, cada compra con el mes en que termina.
+- Un aviso del banco que parece un pago o cobro fijo lo dice ("Es tu pago de Internet"). Al
+  confirmarlo, el pago fijo pasa a su siguiente fecha y no se registra dos veces (D-034).
+- Widget con el Disponible real y botones para registrar y dictar, y los mismos dos atajos al dejar
+  presionado el ícono. El monto sale tapado si la app abre con montos ocultos o con bloqueo (D-034).
+- "Me deben / Debo" en Inicio: lo que prestas y lo que te prestan, por persona, con "Le di" y "Me dio".
+  No cuenta como gasto ni ingreso, y sí en tu patrimonio (D-035).
+- "Registrar devolución" en el detalle de una tarjeta: baja su deuda (D-035).
+- Análisis por quincena, con flechas a las anteriores. Reemplaza al periodo de 30 días (D-035).
 
 ### Documentación
 

@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lo dibuja el lanzador con RemoteViews: aquí no llega el tema de Compose; colores iguales a Tema.kt.
+     UseAppTint no aplica: app:tint necesita AppCompat y RemoteViews no lo usa. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/widget_raiz"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_fondo"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="16dp"
+    android:paddingEnd="8dp"
+    tools:ignore="UseAppTint">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/disponible_real"
+            android:textColor="@color/widget_secundario"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/widget_cifra"
+            android:layout_width="match_parent"
+            android:layout_height="28dp"
+            android:autoSizeMaxTextSize="22sp"
+            android:autoSizeMinTextSize="12sp"
+            android:autoSizeTextType="uniform"
+            android:fontFeatureSettings="tnum"
+            android:maxLines="1"
+            android:text="@string/widget_sin_dato"
+            android:textColor="@color/widget_texto"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <ImageView
+        android:id="@+id/widget_dictar"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginStart="8dp"
+        android:background="@drawable/widget_boton"
+        android:contentDescription="@string/registrar_por_voz"
+        android:padding="13dp"
+        android:src="@drawable/ic_microfono"
+        android:tint="@color/widget_texto" />
+
+    <ImageView
+        android:id="@+id/widget_registrar"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginStart="8dp"
+        android:background="@drawable/widget_boton"
+        android:contentDescription="@string/registrar"
+        android:padding="13dp"
+        android:src="@drawable/ic_agregar"
+        android:tint="@color/widget_texto" />
+
+</LinearLayout>

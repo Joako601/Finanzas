@@ -68,6 +68,17 @@ class ComprasAMesesTest {
     }
 
     @Test
+    fun termina_en_el_corte_que_factura_la_ultima_mensualidad() {
+        assertEquals(fecha("2027-10-15"), unica(compra("2026-11-10", 1_200_000, 12)).terminaEl)
+        // Corte el 31: en un mes corto cae en su último día.
+        val alFinal = nu.copy(diaDeCorte = 31)
+        val c = comprasAMeses(listOf(compra("2026-12-05", 300_000, 3)), cuentas, listOf(alFinal)).single()
+        assertEquals(fecha("2027-02-28"), c.terminaEl)
+        assertEquals(2, c.facturadasAl(fecha("2027-02-27")))
+        assertEquals(3, c.facturadasAl(c.terminaEl))
+    }
+
+    @Test
     fun solo_cuentan_gastos_con_tarjeta_a_meses() {
         val deContado = compra("2026-11-10", 100_000, null)
         val ingreso = Registro.ingreso(fecha("2026-11-10"), Dinero(100_000), debito, sueldo)

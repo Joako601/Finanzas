@@ -249,10 +249,7 @@ private fun etiquetasDelReloj(dias: List<FlujoDia>, periodo: PeriodoAnalisis): L
         when (periodo) {
             PeriodoAnalisis.HOY -> i to d.fecha.formatoDiaSemana()
             PeriodoAnalisis.TRES_MESES -> if (dia == 1) i to d.fecha.formatoMesCorto() else null
-            else -> when {
-                periodo == PeriodoAnalisis.TREINTA_DIAS && dia == 1 -> i to d.fecha.formatoMesCorto()
-                dia in setOf(1, 8, 15, 22, 29) -> i to dia.toString()
-                else -> null
-            }
+            PeriodoAnalisis.QUINCENA -> if (i % 3 == 0) i to dia.toString() else null
+            PeriodoAnalisis.MES -> if (dia in setOf(1, 8, 15, 22, 29)) i to dia.toString() else null
         }
     }

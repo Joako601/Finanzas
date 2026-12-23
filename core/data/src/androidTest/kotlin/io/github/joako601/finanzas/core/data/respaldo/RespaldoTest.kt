@@ -317,4 +317,18 @@ class RespaldoTest {
         val sobrantes = contexto.getDatabasePath("x").parentFile!!.listFiles()!!.map { it.name }.filter { it.startsWith("respaldo-") }
         assertEquals(emptyList(), sobrantes)
     }
+
+    @Test
+    fun una_persona_y_lo_que_se_le_debe_sobreviven_a_respaldar_y_restaurar() = runTest {
+        val ana = ServicioLibro(libro).crearCuentaDeDinero("Ana", -Dinero.pesos(300), hoy, tipo = TipoCuenta.PERSONA)
+        val antes = volcado(db)
+        val archivo = respaldo.crear(contrasena)
+
+        respaldo.borrarTodo()
+        respaldo.restaurar(archivo, contrasena)
+
+        assertEquals(antes, volcado(db))
+        assertEquals(ana, cuenta("Ana"))
+        assertEquals(-Dinero.pesos(300), libro.saldoDe(ana.id))
+    }
 }

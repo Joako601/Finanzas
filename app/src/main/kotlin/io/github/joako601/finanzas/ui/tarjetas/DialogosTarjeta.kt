@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -49,7 +48,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.github.joako601.finanzas.R
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
-import io.github.joako601.finanzas.core.domain.dinero.sumar
 import io.github.joako601.finanzas.core.domain.libro.Cuenta
 import io.github.joako601.finanzas.core.domain.libro.CuentaId
 import io.github.joako601.finanzas.core.domain.libro.ErrorRegistro
@@ -612,6 +610,7 @@ fun HojaDetalleTarjeta(
     onEditarTarjeta: () -> Unit,
     onCapturarEstado: () -> Unit,
     onPagar: () -> Unit,
+    onDevolucion: () -> Unit,
     onCerrar: () -> Unit,
     onEditarEstado: (EstadoDeCuenta) -> Unit = {},
     onElegirAjuste: (AjusteInhabil) -> Unit = {},
@@ -716,30 +715,7 @@ fun HojaDetalleTarjeta(
             resumen.contraCetes?.let { BloqueContraCetes(it) }
 
             // Compras a meses activas (D-022): mensualidades facturadas y cuota.
-            if (resumen.compras.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = stringResource(R.string.msi_activas),
-                        style = MaterialTheme.typography.titleSmall,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                    resumen.compras.forEach { compra ->
-                        FilaDatoDetalle(
-                            etiqueta = stringResource(
-                                R.string.msi_fila,
-                                compra.movimiento.descripcion.ifBlank { compra.total.enPantalla() },
-                                compra.facturadasAl(analisis.ultimoCorte),
-                                compra.meses,
-                            ),
-                            valor = stringResource(R.string.msi_cuota, compra.cuota.enPantalla()),
-                        )
-                    }
-                    FilaDatoDetalle(
-                        etiqueta = stringResource(R.string.msi_por_facturar),
-                        valor = resumen.compras.map { it.porFacturarAl(analisis.ultimoCorte) }.sumar().enPantalla(),
-                    )
-                }
-            }
+            if (resumen.compras.isNotEmpty()) BloqueCompras(resumen, stringResource(R.string.msi_activas))
 
             // Acciones rápidas desde la hoja
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -754,6 +730,7 @@ fun HojaDetalleTarjeta(
                     modifier = Modifier.weight(1f),
                 )
             }
+            TextButton(onClick = { cerrarYEjecutar(onDevolucion) }) { Text(stringResource(R.string.registrar_devolucion)) }
 
             // Historial de Estados de Cuenta Capturados
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -833,7 +810,7 @@ fun HojaDetalleTarjeta(
 }
 
 @Composable
-private fun FilaDatoDetalle(
+internal fun FilaDatoDetalle(
     etiqueta: String,
     valor: String,
     resaltar: Boolean = false,
@@ -847,8 +824,9 @@ private fun FilaDatoDetalle(
             text = etiqueta,
             style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            // Una etiqueta larga baja de renglón en vez de aplastar el monto.
+            modifier = Modifier.weight(1f).padding(end = 12.dp),
         )
-        Spacer(Modifier.height(4.dp))
         TextoDiscreto(
             text = valor,
             style = MaterialTheme.typography.titleSmall.copy(

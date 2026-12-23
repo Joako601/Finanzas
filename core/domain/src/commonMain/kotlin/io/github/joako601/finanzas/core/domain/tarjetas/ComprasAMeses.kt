@@ -44,15 +44,16 @@ public data class CompraAMeses(
     }
 
     /** Cuántas mensualidades se han facturado al [fecha]: los cortes desde la compra, hasta el plazo. */
-    public fun facturadasAl(fecha: LocalDate): Int {
-        var n = 0
-        var corte = CalendarioTarjeta.siguienteCorteDesde(tarjeta, movimiento.fecha)
-        while (corte <= fecha && n < meses) {
-            n++
-            corte = CalendarioTarjeta.siguienteCorteDesde(tarjeta, corte.plus(1, DateTimeUnit.DAY))
-        }
-        return n
-    }
+    public fun facturadasAl(fecha: LocalDate): Int = cortes().takeWhile { it <= fecha }.count()
+
+    /** El corte que factura la última mensualidad. */
+    public val terminaEl: LocalDate get() = cortes().last()
+
+    /** Los cortes que facturan cada mensualidad, en orden. */
+    private fun cortes(): Sequence<LocalDate> =
+        generateSequence(CalendarioTarjeta.siguienteCorteDesde(tarjeta, movimiento.fecha)) {
+            CalendarioTarjeta.siguienteCorteDesde(tarjeta, it.plus(1, DateTimeUnit.DAY))
+        }.take(meses)
 
     /** Lo que sigue en la deuda pero el banco todavía no pide: las mensualidades sin facturar. */
     public fun porFacturarAl(fecha: LocalDate): Dinero = total - facturadoTras(facturadasAl(fecha))

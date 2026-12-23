@@ -191,7 +191,8 @@ flowchart LR
 ```
 
 - **Aviso del banco:** del texto solo se guardan monto, comercio, fecha y si el formato está
-  verificado; el texto completo se descarta. Nu se lee con formatos comprobados en avisos
+  verificado; el texto completo se descarta. Si parece un pago o cobro fijo (`fijoDelAviso`), Inicio
+  lo ofrece y al guardar avanza su fecha en la misma transacción (D-034). Nu se lee con formatos comprobados en avisos
   reales; otras apps, de forma genérica y marcadas como no verificadas.
 - **Dictado:** `SpeechRecognizer` en el teléfono; el audio nunca sale (D-026).
 - **Escaneo:** ML Kit descargado por Play Services. La imagen y el texto se procesan en el
@@ -273,6 +274,9 @@ teléfono ya no tiene PIN, la app no bloquea para no dejar al usuario fuera. Con
 la ventana usa `FLAG_SECURE`: el sistema no permite capturas y la miniatura de recientes sale
 en blanco (D-028).
 
+El widget y los atajos del ícono abren `MainActivity` con una acción propia, sin datos. `Accesos`
+guarda el pedido hasta que la app se desbloquea y `ContenedorPrincipal` abre la hoja de captura (D-034).
+
 ## 5. Base de datos (esquema v9)
 
 ```mermaid
@@ -288,7 +292,7 @@ erDiagram
     cuenta {
         long id PK
         string nombre
-        string tipo "ACTIVO, PASIVO, GASTO, INGRESO, CAPITAL"
+        string tipo "ACTIVO, PASIVO, GASTO, INGRESO, CAPITAL, PERSONA"
         bool archivada
         int orden
         string icono
@@ -400,7 +404,8 @@ comprometido para la tarjeta (D-017).
 
 Se calcula una sola vez para toda la app: `Contenedor.calculoLinea` es un `Flow` compartido que leen
 Inicio, Análisis y Metas (ahorro), así que las tres muestran siempre el mismo número. Si una lectura
-falla, se reintenta en lugar de dejar a las pantallas con el último valor.
+falla, se reintenta en lugar de dejar a las pantallas con el último valor. El widget hace la misma
+cuenta con `Contenedor.disponibleAlDia`, una lectura nueva cada vez, para no repetir la de ayer.
 
 ## 7. Recordatorios
 

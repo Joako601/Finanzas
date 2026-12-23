@@ -144,6 +144,7 @@ internal fun DialogoDeCuenta(
         onCambiarSaldo = viewModel::cambiarSaldoCuenta,
         onCambiarClabe = viewModel::cambiarClabe,
         onCambiarTerminacion = viewModel::cambiarTerminacion,
+        onCambiarLeDebo = viewModel::cambiarLeDebo,
         onElegirCredito = {
             viewModel.cerrarNuevaCuenta()
             onElegirCredito(actual.nombre, actual.terminacion)
