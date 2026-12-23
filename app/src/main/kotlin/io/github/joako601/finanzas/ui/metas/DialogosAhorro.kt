@@ -55,6 +55,7 @@ import io.github.joako601.finanzas.ui.componentes.textoEditable
 import io.github.joako601.finanzas.ui.tema.TemaKren
 import kotlinx.coroutines.launch
 import io.github.joako601.finanzas.ui.componentes.DialogoConfirmarEliminar
+import io.github.joako601.finanzas.ui.componentes.TituloSeccion
 
 /** Diálogo para crear o editar una meta / apartado de ahorro. */
 @Composable
@@ -347,11 +348,7 @@ fun DialogoMovimientoMeta(
 @Composable
 private fun HistorialAportes(aportes: List<AporteMeta>) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            stringResource(R.string.metas_ahorro_historial),
-            style = MaterialTheme.typography.titleSmall,
-            modifier = Modifier.semantics { heading() },
-        )
+        TituloSeccion(stringResource(R.string.metas_ahorro_historial))
         if (aportes.isEmpty()) {
             Text(
                 stringResource(R.string.metas_ahorro_historial_vacio),

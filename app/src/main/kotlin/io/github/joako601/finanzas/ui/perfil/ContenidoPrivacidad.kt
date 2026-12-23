@@ -41,6 +41,7 @@ import io.github.joako601.finanzas.ui.componentes.IconoEnCirculo
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.LaunchedEffect
+import io.github.joako601.finanzas.ui.componentes.AccionTexto
 import io.github.joako601.finanzas.ui.tema.TemaKren
 
 /** Privacidad y seguridad: modo discreto, pantalla segura, bloqueo y borrar los datos locales. */
@@ -107,11 +108,12 @@ internal fun ContenidoPrivacidad(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     if (borrado == Borrado.FALLO) Text(stringResource(R.string.privacidad_borrar_error), color = MaterialTheme.colorScheme.error)
-    TextButton(
-        onClick = { confirmarBorrado = true },
-        enabled = !borrando,
-        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-    ) { Text(stringResource(R.string.privacidad_borrar)) }
+    AccionTexto(
+        stringResource(R.string.privacidad_borrar),
+        { confirmarBorrado = true },
+        habilitado = !borrando,
+        color = MaterialTheme.colorScheme.error,
+    )
     }
 
     // Mientras borra el diálogo no se cierra: salir de aquí dejaría la app abierta con datos viejos.

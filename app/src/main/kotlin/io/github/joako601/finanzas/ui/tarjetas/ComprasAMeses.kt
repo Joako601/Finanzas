@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import io.github.joako601.finanzas.R
 import io.github.joako601.finanzas.core.domain.dinero.sumar
 import io.github.joako601.finanzas.ui.componentes.TextoDiscreto
+import io.github.joako601.finanzas.ui.componentes.TituloSeccion
 import io.github.joako601.finanzas.ui.componentes.enPantalla
 import io.github.joako601.finanzas.ui.formatoMesCorto
 
@@ -36,11 +37,7 @@ import io.github.joako601.finanzas.ui.formatoMesCorto
 internal fun BloqueCompras(resumen: ResumenTarjeta, titulo: String) {
     val ultimoCorte = resumen.analisis.ultimoCorte
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = titulo,
-            style = MaterialTheme.typography.titleSmall,
-            modifier = Modifier.semantics { heading() },
-        )
+        TituloSeccion(titulo)
         resumen.compras.forEach { compra ->
             FilaDatoDetalle(
                 etiqueta = stringResource(
