@@ -28,6 +28,9 @@ Las reglas de clase y capa (qué va en un ViewModel y qué en el dominio) están
 
 ## Tipos de build
 
+El paquete conserva `finanzas`, el nombre anterior del proyecto: Android trataría otro paquete como
+otra app, sin los datos.
+
 | Tipo | Paquete | Para qué |
 |---|---|---|
 | `debug` | `io.github.joako601.finanzas.nube.debug` | Desarrollo |
