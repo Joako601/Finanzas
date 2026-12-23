@@ -36,7 +36,7 @@ flowchart LR
         db[("SQLite<br/>el libro")]
     end
     subgraph net ["Internet (opcional)"]
-        fb["Firebase Auth<br/>correo, Google y GitHub"]
+        fb["Firebase Auth<br/>correo y Google"]
         api["Backend Spring Boot<br/>repositorio aparte"]
         gem["Gemini<br/>(lo llama el backend)"]
     end
@@ -58,14 +58,17 @@ Qué cruza la frontera del teléfono y qué no está detallado en [privacidad.md
 flowchart TB
     app[":app<br/>Compose · ViewModels · Contenedor<br/>recordatorios · lectura de avisos · escaneo"]
     nube[":feature:nube<br/>sesión · Mercado · catálogo · asistente<br/><b>único módulo con red</b>"]
+    ui[":core:ui<br/>botones · movimiento · página"]
     voz[":core:voz<br/>dictado en el teléfono"]
     data[":core:data<br/>Room v9 · respaldo cifrado"]
     domain[":core:domain<br/>Kotlin Multiplatform (JVM + JS)<br/>reglas puras y puertos"]
 
     app --> nube
+    app --> ui
     app --> voz
     app --> data
     app --> domain
+    nube --> ui
     nube --> voz
     nube --> domain
     data -->|api| domain
@@ -79,8 +82,9 @@ flowchart TB
 |---|---|---|---|
 | [`:core:domain`](../core/domain/README.md) | kotlinx-datetime y coroutines | Tipos de valor, servicios con las reglas, puertos `Repositorio*`, lectores de avisos, tickets y dictado | Compila también para JS: no puede importar nada de Android ni de la JVM (D-004) |
 | [`:core:data`](../core/data/README.md) | `:core:domain` (como `api`) | Room, DAOs, adaptadores que implementan los puertos, respaldo cifrado | `verificarDependencias` rechaza Firebase, Play Services y librerías HTTP |
+| [`:core:ui`](../core/ui/README.md) | Compose y Lottie | Botones, animaciones, movimiento de Kren y `PaginaKren` | Sin red ni `:core:data`; no conoce el dominio |
 | [`:core:voz`](../core/voz/README.md) | Compose y el `SpeechRecognizer` del sistema | Dictado en vivo y su aviso | Sin red ni `:core:data`; solo `createOnDeviceSpeechRecognizer`, nunca el de la nube |
-| [`:feature:nube`](../feature/nube/README.md) | `:core:domain`, `:core:voz`, Firebase Auth, Credential Manager | Login, registro, Mercado, catálogo, asistente, cliente REST | No puede depender de `:core:data`: nunca lee la base (D-020, D-025) |
+| [`:feature:nube`](../feature/nube/README.md) | `:core:domain`, `:core:ui`, `:core:voz`, Firebase Auth, Credential Manager | Login, registro, Mercado, catálogo, asistente, cliente REST | No puede depender de `:core:data`: nunca lee la base (D-020, D-025) |
 | [`:app`](../app/README.md) | Todos los anteriores, ML Kit, biometric, Lottie | Pantallas, ViewModels, `Contenedor`, recordatorios, `ServicioLecturaBancos`, escáner | `verificarPermisos*` falla si aparece un permiso fuera de la lista (D-026) |
 | `:herramientas:registrador-notificaciones` | — | App aparte para juntar avisos reales de bancos (fase 0) | No entra al APK de Kren ([README](../herramientas/registrador-notificaciones/README.md)) |
 
@@ -187,7 +191,8 @@ flowchart LR
 ```
 
 - **Aviso del banco:** del texto solo se guardan monto, comercio, fecha y si el formato está
-  verificado; el texto completo se descarta. Nu se lee con formatos comprobados en avisos
+  verificado; el texto completo se descarta. Si parece un pago o cobro fijo (`fijoDelAviso`), Inicio
+  lo ofrece y al guardar avanza su fecha en la misma transacción (D-034). Nu se lee con formatos comprobados en avisos
   reales; otras apps, de forma genérica y marcadas como no verificadas.
 - **Dictado:** `SpeechRecognizer` en el teléfono; el audio nunca sale (D-026).
 - **Escaneo:** ML Kit descargado por Play Services. La imagen y el texto se procesan en el
@@ -269,6 +274,9 @@ teléfono ya no tiene PIN, la app no bloquea para no dejar al usuario fuera. Con
 la ventana usa `FLAG_SECURE`: el sistema no permite capturas y la miniatura de recientes sale
 en blanco (D-028).
 
+El widget y los atajos del ícono abren `MainActivity` con una acción propia, sin datos. `Accesos`
+guarda el pedido hasta que la app se desbloquea y `ContenedorPrincipal` abre la hoja de captura (D-034).
+
 ## 5. Base de datos (esquema v9)
 
 ```mermaid
@@ -284,7 +292,7 @@ erDiagram
     cuenta {
         long id PK
         string nombre
-        string tipo "ACTIVO, PASIVO, GASTO, INGRESO, CAPITAL"
+        string tipo "ACTIVO, PASIVO, GASTO, INGRESO, CAPITAL, PERSONA"
         bool archivada
         int orden
         string icono
@@ -377,7 +385,7 @@ erDiagram
 
 Los esquemas exportados de cada versión están en `core/data/schemas/` y cada salto es una
 `AutoMigration` con su prueba en un dispositivo real (D-012). La guardia de documentación
-comprueba que el número de este título sea el de `FinanzasDatabase`.
+comprueba que el número de este título sea el de `KrenDatabase`.
 
 ## 6. Disponible real
 
@@ -396,7 +404,8 @@ comprometido para la tarjeta (D-017).
 
 Se calcula una sola vez para toda la app: `Contenedor.calculoLinea` es un `Flow` compartido que leen
 Inicio, Análisis y Metas (ahorro), así que las tres muestran siempre el mismo número. Si una lectura
-falla, se reintenta en lugar de dejar a las pantallas con el último valor.
+falla, se reintenta en lugar de dejar a las pantallas con el último valor. El widget hace la misma
+cuenta con `Contenedor.disponibleAlDia`, una lectura nueva cada vez, para no repetir la de ayer.
 
 ## 7. Recordatorios
 

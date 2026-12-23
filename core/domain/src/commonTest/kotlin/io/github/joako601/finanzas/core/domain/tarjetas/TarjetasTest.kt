@@ -328,4 +328,21 @@ class TarjetasTest {
             estado("2026-11-15", "2026-12-05", 1_000).copy(pagoMinimo = Dinero.pesos(1_001))
         }
     }
+
+    // ---- Devolución de una tienda (D-035) ----
+
+    @Test
+    fun una_devolucion_baja_la_deuda_y_es_ingreso_no_pago_de_tarjeta() {
+        val reembolsos = Cuenta(CuentaId(6), "Reembolsos", TipoCuenta.INGRESO)
+        val porId = cuentas + (reembolsos.id to reembolsos)
+        val devolucion = Registro.ingreso(fecha("2026-11-20"), Dinero.pesos(300), cuentaNu, reembolsos)
+        val movimientos = listOf(Registro.gasto(fecha("2026-11-18"), Dinero.pesos(1_000), cuentaNu, super_), devolucion)
+
+        assertEquals(Dinero.pesos(700), deudaDe(nu, saldosPorCuenta(movimientos)))
+        val resumen = devolucion.resumir(porId)
+        assertEquals(ClaseMovimiento.INGRESO, resumen.clase)
+        assertEquals(cuentaNu, resumen.cuenta)
+        assertEquals(reembolsos, resumen.categoria)
+        assertTrue(pagosATarjetas(movimientos, porId).isEmpty())
+    }
 }

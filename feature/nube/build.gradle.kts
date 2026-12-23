@@ -97,6 +97,8 @@ apply(from = rootProject.file("gradle/guardia-dependencias.gradle.kts"))
 dependencies {
     // Dominio puro (KMP, sin Android): evaluador de alertas de tipo de cambio.
     implementation(project(":core:domain"))
+    // Botones y animaciones de Kren.
+    implementation(project(":core:ui"))
     // Dictado en el teléfono para buscar en el Catálogo hablando.
     implementation(project(":core:voz"))
 

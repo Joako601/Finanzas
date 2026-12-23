@@ -108,6 +108,7 @@ public object Registro {
      * Dinero que pasa entre cuentas propias de efectivo o débito (retirar del cajero,
      * mover a otra cuenta): baja el origen y sube el destino. No es gasto ni ingreso y no
      * cambia el total en cuentas. Pasar dinero a una tarjeta es [pagoDeTarjeta].
+     * Uno de los dos lados puede ser una persona: prestarle, que pague, o al revés (D-035).
      */
     public fun transferencia(
         fecha: LocalDate,
@@ -117,7 +118,7 @@ public object Registro {
         nota: String = "",
     ): Movimiento {
         require(monto.esPositivo) { "El monto de una transferencia debe ser positivo" }
-        require(desde.tipo == TipoCuenta.ACTIVO && hacia.tipo == TipoCuenta.ACTIVO) { "Solo entre efectivo y débito" }
+        require(setOf(desde.tipo, hacia.tipo) in TRASPASOS) { "Solo entre efectivo y débito, o con una persona" }
         require(desde.id != hacia.id) { "Origen y destino deben ser distintos" }
         return partida(fecha, nota.trim(), cargo = hacia, abono = desde, monto = monto)
     }
@@ -134,7 +135,7 @@ public object Registro {
         descripcion: String = "Saldo inicial",
     ): Movimiento {
         require(!saldo.esCero) { "Un saldo inicial en cero no se registra" }
-        require(cuenta.tipo.esDeDinero) { "Solo las cuentas de dinero tienen saldo inicial" }
+        require(cuenta.tipo.llevaSaldo) { "Una categoría no tiene saldo inicial" }
         require(contrapartida.tipo == TipoCuenta.CAPITAL) { "La contrapartida debe ser de capital" }
         return partida(fecha, descripcion, cargo = cuenta, abono = contrapartida, monto = saldo)
     }
@@ -192,8 +193,10 @@ public object Registro {
     ): ResultadoRegistro {
         val errores = mutableSetOf<ErrorRegistro>()
         val monto = montoCapturado(montoTexto, errores)
-        if (desde == null || desde.tipo != TipoCuenta.ACTIVO) errores += ErrorRegistro.SIN_CUENTA
-        if (hacia == null || hacia.tipo != TipoCuenta.ACTIVO) errores += ErrorRegistro.SIN_DESTINO
+        if (desde == null || setOf(desde.tipo, TipoCuenta.ACTIVO) !in TRASPASOS) errores += ErrorRegistro.SIN_CUENTA
+        if (hacia == null || setOf(hacia.tipo, TipoCuenta.ACTIVO) !in TRASPASOS || (desde?.tipo == TipoCuenta.PERSONA && hacia.tipo == TipoCuenta.PERSONA)) {
+            errores += ErrorRegistro.SIN_DESTINO
+        }
         if (desde != null && desde.id == hacia?.id) errores += ErrorRegistro.MISMA_CUENTA
         if (nota.trim().length > Movimiento.LARGO_MAXIMO_DESCRIPCION) errores += ErrorRegistro.NOTA_DEMASIADO_LARGA
 
@@ -235,6 +238,9 @@ public object Registro {
         // Nunca menos de lo que el movimiento editado ya sacaba: editar sin empeorar una cuenta en negativo se permite.
         return maxOf(limite + yaSacado, yaSacado, Dinero.CERO)
     }
+
+    /** Entre qué tipos se pasa dinero: cuentas propias, o una cuenta propia y una persona. */
+    private val TRASPASOS = setOf(setOf(TipoCuenta.ACTIVO), setOf(TipoCuenta.ACTIVO, TipoCuenta.PERSONA))
 
     private fun sinFondos(monto: Dinero, disponible: Dinero?): ResultadoRegistro.Invalido? =
         if (disponible != null && monto > disponible) ResultadoRegistro.Invalido(setOf(ErrorRegistro.SIN_FONDOS), disponible) else null

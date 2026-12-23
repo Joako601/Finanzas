@@ -5,7 +5,7 @@ import android.content.pm.ApplicationInfo
 import android.os.Build
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
-import io.github.joako601.finanzas.FinanzasApp
+import io.github.joako601.finanzas.KrenApp
 import io.github.joako601.finanzas.core.domain.aviso.LectorAvisos
 import kotlinx.coroutines.launch
 
@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 class ServicioLecturaBancos : NotificationListenerService() {
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
-        val app = application as FinanzasApp
+        val app = application as KrenApp
         val preferencias = app.contenedor.preferenciasLectura
         val n = sbn.notification
         if (sbn.packageName == packageName || n.flags and Notification.FLAG_ONGOING_EVENT != 0) return

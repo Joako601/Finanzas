@@ -14,7 +14,7 @@ import java.io.File
 @RunWith(AndroidJUnit4::class)
 class BorrarDatosTest {
 
-    private val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as FinanzasApp
+    private val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as KrenApp
 
     @Test
     fun borrar_datos_no_deja_archivos_de_mercado_imagenes_ni_fotos() {

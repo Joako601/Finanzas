@@ -1,5 +1,7 @@
 package io.github.joako601.finanzas.ui.movimientos
 
+import io.github.joako601.finanzas.ui.cuentas.CuentasViewModel
+import io.github.joako601.finanzas.ui.cuentas.SaldoCuenta
 import io.github.joako601.finanzas.ui.componentes.disponibleCompartido
 import io.github.joako601.finanzas.ui.componentes.tarjetaCompartida
 import kotlinx.datetime.plus
@@ -94,11 +96,11 @@ import io.github.joako601.finanzas.core.domain.libro.Registro
 import io.github.joako601.finanzas.core.domain.libro.TipoCuenta
 import io.github.joako601.finanzas.core.domain.metas.DesgloseDisponibleMetas
 import io.github.joako601.finanzas.core.voz.dictadoDisponible
-import io.github.joako601.finanzas.nube.componentes.CargandoKren
-import io.github.joako601.finanzas.nube.componentes.AnimacionLottie
+import io.github.joako601.finanzas.core.ui.CargandoKren
+import io.github.joako601.finanzas.core.ui.AnimacionLottie
 import io.github.joako601.finanzas.ui.componentes.IconoEnCirculo
 import io.github.joako601.finanzas.ui.componentes.BotonModoDiscreto
-import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas
+import io.github.joako601.finanzas.ui.componentes.TarjetaKren
 import io.github.joako601.finanzas.ui.componentes.TextoMontoAnimado
 import io.github.joako601.finanzas.ui.componentes.enPantalla
 import io.github.joako601.finanzas.ui.componentes.iconoDe
@@ -119,7 +121,7 @@ import io.github.joako601.finanzas.ui.tarjetas.SeccionTarjetas
 import io.github.joako601.finanzas.ui.tarjetas.EstadoDeCuentaViewModel
 import io.github.joako601.finanzas.ui.tarjetas.PagoTarjetaViewModel
 import io.github.joako601.finanzas.ui.tarjetas.TarjetasViewModel
-import io.github.joako601.finanzas.ui.tema.TemaFinanzas
+import io.github.joako601.finanzas.ui.tema.TemaKren
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
@@ -198,8 +200,17 @@ fun PantallaMovimientos(
         onRegistrarPorVoz = { viewModel.abrirCaptura(porVoz = true) }.takeIf { conVoz },
         onAgregarCuenta = { cuentasViewModel.abrirNuevaCuenta(permitirCredito = true) },
         onEditarCuenta = cuentasViewModel::abrirEditarCuenta,
-        onTransferir = transferenciaViewModel::abrir,
-        avisosBancos = AvisosBancos(avisosPendientes, viewModel::revisarAviso, viewModel::descartarAviso),
+        onTransferir = { transferenciaViewModel.abrir() },
+        accionesPersonas = AccionesPersonas(
+            agregar = { cuentasViewModel.abrirNuevaCuenta(persona = true) },
+            mover = transferenciaViewModel::abrir,
+        ),
+        avisosBancos = AvisosBancos(
+            avisosPendientes,
+            viewModel::revisarAviso,
+            viewModel::descartarAviso,
+            fijos = estadoRecurrentes.recurrentes.map { it.recurrente },
+        ),
         lineaDeTiempo = estadoLinea.linea,
         desgloseMetas = estadoLinea.desgloseMetas,
         onVerLineaDeTiempo = { verLineaDeTiempo = true },
@@ -299,6 +310,7 @@ fun ContenidoMovimientos(
     busqueda: Busqueda = Busqueda(),
     onAlternarMontos: () -> Unit = {},
     avisosBancos: AvisosBancos = AvisosBancos(),
+    accionesPersonas: AccionesPersonas = AccionesPersonas(),
 ) {
     Scaffold(
         topBar = {
@@ -357,6 +369,7 @@ fun ContenidoMovimientos(
                         onAgregarCuenta = onAgregarCuenta,
                         onEditarCuenta = onEditarCuenta,
                         onTransferir = onTransferir,
+                        onPrestamo = accionesPersonas.agregar,
                         onVerLineaDeTiempo = onVerLineaDeTiempo,
                         onAlternarMontos = onAlternarMontos,
                     )
@@ -393,6 +406,12 @@ fun ContenidoMovimientos(
                             onAgregar = accionesRecurrentes.agregar,
                             onTocar = accionesRecurrentes.tocar,
                         )
+                    }
+                }
+
+                if (estado.personas.isNotEmpty()) {
+                    item(key = "personas", contentType = "personas") {
+                        SeccionPersonas(estado.personas, accionesPersonas, onEditarCuenta)
                     }
                 }
 
@@ -442,7 +461,7 @@ fun ContenidoMovimientos(
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(top = 20.dp, bottom = 8.dp, start = 4.dp),
                     )
-                    TarjetaFinanzas(Modifier.fillMaxWidth()) {
+                    TarjetaKren(Modifier.fillMaxWidth()) {
                         FilasVivas(dia.movimientos, clave = { it.movimiento.id ?: it }, animar = filtro == null) { indice, movimiento ->
                             // Un día recién creado aparece entero: su única fila no espera a la píldora.
                             Column(Modifier.esperaSuPildora(movimiento.movimiento.id.takeIf { dia.movimientos.size > 1 })) {
@@ -495,6 +514,7 @@ private fun TarjetaSaldos(
     onAgregarCuenta: () -> Unit,
     onEditarCuenta: (SaldoCuenta) -> Unit,
     onTransferir: () -> Unit,
+    onPrestamo: () -> Unit,
     onVerLineaDeTiempo: () -> Unit,
     onAlternarMontos: () -> Unit,
 ) {
@@ -502,7 +522,7 @@ private fun TarjetaSaldos(
     SideEffect { if (linea != null) camino.disponible = linea.disponible }
     var abierto by rememberSaveable { mutableStateOf(false) }
     var diaPrevisto by remember { mutableIntStateOf(0) }
-    TarjetaFinanzas(Modifier.fillMaxWidth().padding(16.dp).tarjetaCompartida().graphicsLayer { translationY = camino.golpeTarjeta.value }) {
+    TarjetaKren(Modifier.fillMaxWidth().padding(16.dp).tarjetaCompartida().graphicsLayer { translationY = camino.golpeTarjeta.value }) {
         Column(Modifier.padding(20.dp)) {
             if (estado.cuentasDeDinero.isEmpty()) {
                 // Sin efectivo ni débito el disponible sería una alarma falsa.
@@ -575,6 +595,12 @@ private fun TarjetaSaldos(
                         Text(stringResource(R.string.transferir))
                     }
                 }
+                // Con alguien ya dado de alta, su sección tiene su propio "Agregar".
+                if (estado.personas.isEmpty()) {
+                    TextButton(onClick = onPrestamo, contentPadding = PaddingValues(0.dp)) {
+                        Text(stringResource(R.string.personas_titulo))
+                    }
+                }
             }
         }
     }
@@ -585,13 +611,13 @@ internal fun FilaMovimiento(movimiento: MovimientoResumido, onClick: (() -> Unit
     val esDeuda = movimiento.cuenta?.tipo == TipoCuenta.PASIVO
     val neutro = MaterialTheme.colorScheme.onSurfaceVariant
     val (signo, color) = when (movimiento.clase) {
-        ClaseMovimiento.GASTO -> "−" to TemaFinanzas.colores.gasto
-        ClaseMovimiento.INGRESO -> "+" to TemaFinanzas.colores.ingreso
+        ClaseMovimiento.GASTO -> "−" to TemaKren.colores.gasto
+        ClaseMovimiento.INGRESO -> "+" to TemaKren.colores.ingreso
         // Una deuda inicial no es dinero que entra: sin signo. Un ajuste negativo en activo lleva "−" neutro.
         ClaseMovimiento.SALDO_INICIAL -> when {
-            esDeuda -> "" to neutro
             movimiento.esAjusteALaBaja -> "−" to neutro
-            else -> "+" to TemaFinanzas.colores.ingreso
+            esDeuda || movimiento.cuenta?.tipo == TipoCuenta.PERSONA -> "" to neutro
+            else -> "+" to TemaKren.colores.ingreso
         }
         // Pagar la tarjeta mueve dinero entre cuentas propias: no es gasto ni ingreso.
         ClaseMovimiento.PAGO_TARJETA, ClaseMovimiento.TRANSFERENCIA, ClaseMovimiento.OTRO -> "" to neutro
@@ -694,14 +720,14 @@ private fun PanelBusqueda(
     cerrar: () -> Unit,
 ) {
     val meses = remember(estado.dias) { estado.dias.map { LocalDate(it.fecha.year, it.fecha.month, 1) }.distinct() }
-    val cuentas = estado.cuentasDeDinero.map { it.cuenta } + estado.tarjetas + estado.archivadas.map { it.cuenta }
+    val cuentas = estado.cuentasDeDinero.map { it.cuenta } + estado.tarjetas + (estado.personas + estado.archivadas).map { it.cuenta }
     // Solo las que aparecen en el historial (incluidas archivadas), del tipo elegido si hay uno.
     val categorias = remember(estado.dias, filtro.clase) {
         estado.dias.asSequence().flatMap { it.movimientos }
             .filter { filtro.clase == null || it.clase == filtro.clase }
             .mapNotNull { it.categoria }.distinctBy { it.id }.sortedBy { it.nombre }.toList()
     }
-    TarjetaFinanzas(Modifier.fillMaxWidth().padding(16.dp)) {
+    TarjetaKren(Modifier.fillMaxWidth().padding(16.dp)) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedTextField(
                 value = filtro.texto,

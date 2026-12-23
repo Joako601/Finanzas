@@ -1,7 +1,7 @@
 package io.github.joako601.finanzas.core.data.libro
 
 import androidx.room.withTransaction
-import io.github.joako601.finanzas.core.data.FinanzasDatabase
+import io.github.joako601.finanzas.core.data.KrenDatabase
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
 import io.github.joako601.finanzas.core.domain.libro.Cuenta
 import io.github.joako601.finanzas.core.domain.libro.CuentaId
@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.map
 
 /** Implementación del puerto del dominio sobre Room. */
 internal class RepositorioLibroRoom(
-    private val baseDeDatos: FinanzasDatabase,
+    private val baseDeDatos: KrenDatabase,
     private val relojMillis: () -> Long = System::currentTimeMillis,
 ) : RepositorioLibro {
 

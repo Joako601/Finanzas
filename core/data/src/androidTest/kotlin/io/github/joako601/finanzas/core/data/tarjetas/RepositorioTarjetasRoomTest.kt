@@ -3,7 +3,7 @@ package io.github.joako601.finanzas.core.data.tarjetas
 import android.database.sqlite.SQLiteConstraintException
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import io.github.joako601.finanzas.core.data.FinanzasDatabase
+import io.github.joako601.finanzas.core.data.KrenDatabase
 import io.github.joako601.finanzas.core.data.libro.RepositorioLibroRoom
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
 import io.github.joako601.finanzas.core.domain.libro.Cuenta
@@ -25,7 +25,7 @@ import kotlin.test.assertTrue
 @RunWith(AndroidJUnit4::class)
 class RepositorioTarjetasRoomTest {
 
-    private lateinit var baseDeDatos: FinanzasDatabase
+    private lateinit var baseDeDatos: KrenDatabase
     private lateinit var libro: RepositorioLibroRoom
     private lateinit var tarjetas: RepositorioTarjetasRoom
     private lateinit var servicio: ServicioTarjetas
@@ -33,7 +33,7 @@ class RepositorioTarjetasRoomTest {
 
     @Before
     fun abrir() {
-        baseDeDatos = FinanzasDatabase.enMemoria(InstrumentationRegistry.getInstrumentation().targetContext)
+        baseDeDatos = KrenDatabase.enMemoria(InstrumentationRegistry.getInstrumentation().targetContext)
         libro = RepositorioLibroRoom(baseDeDatos)
         tarjetas = RepositorioTarjetasRoom(baseDeDatos.tarjetasDao())
         servicio = ServicioTarjetas(libro, tarjetas)

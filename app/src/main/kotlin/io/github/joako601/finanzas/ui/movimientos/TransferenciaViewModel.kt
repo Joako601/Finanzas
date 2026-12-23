@@ -1,5 +1,7 @@
 package io.github.joako601.finanzas.ui.movimientos
 
+import io.github.joako601.finanzas.core.domain.libro.Cuenta
+import io.github.joako601.finanzas.ui.componentes.textoEditable
 import io.github.joako601.finanzas.ui.guardar
 import io.github.joako601.finanzas.ui.cerrar
 import io.github.joako601.finanzas.ui.editar
@@ -8,7 +10,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import io.github.joako601.finanzas.FinanzasApp
+import io.github.joako601.finanzas.KrenApp
 import io.github.joako601.finanzas.core.domain.libro.ClaseMovimiento
 import io.github.joako601.finanzas.core.domain.libro.MovimientoResumido
 import io.github.joako601.finanzas.core.domain.libro.Registro
@@ -30,7 +32,9 @@ import kotlinx.datetime.LocalDate
  * (disposición de efectivo) no tiene formulario todavía: solo se puede eliminar.
  */
 val MovimientoResumido.esTransferenciaEditable: Boolean
-    get() = clase == ClaseMovimiento.TRANSFERENCIA && cuenta?.tipo == TipoCuenta.ACTIVO && contraparte?.tipo == TipoCuenta.ACTIVO
+    get() = clase == ClaseMovimiento.TRANSFERENCIA && cuenta.traspasable && contraparte.traspasable
+
+private val Cuenta?.traspasable: Boolean get() = this?.tipo == TipoCuenta.ACTIVO || this?.tipo == TipoCuenta.PERSONA
 
 /** Diálogo de transferencia entre cuentas propias: registrar, corregir y repetir. */
 class TransferenciaViewModel(
@@ -44,12 +48,20 @@ class TransferenciaViewModel(
 
     private suspend fun cuentasActivas() = libro.observarCuentas().first().filter { it.tipo == TipoCuenta.ACTIVO && !it.archivada }
 
-    /** Propone de la primera cuenta a la segunda; lo normal es cambiar una de las dos. */
-    fun abrir() {
+    /**
+     * Propone de la primera cuenta a la segunda; lo normal es cambiar una de las dos. Con [persona],
+     * de la primera cuenta a ella si [leDoy], o al revés (D-035).
+     */
+    fun abrir(persona: Cuenta? = null, leDoy: Boolean = true) {
         viewModelScope.launch {
             val cuentas = cuentasActivas()
+            val propia = cuentas.getOrNull(0)?.id
+            val otra = (persona ?: cuentas.getOrNull(1))?.id
             _transferencia.value = Transferencia(
-                cuentas = cuentas, fecha = fechaDeHoy(), desdeId = cuentas.getOrNull(0)?.id, haciaId = cuentas.getOrNull(1)?.id,
+                cuentas = cuentas + listOfNotNull(persona),
+                fecha = fechaDeHoy(),
+                desdeId = if (leDoy) propia else otra,
+                haciaId = if (leDoy) otra else propia,
             )
         }
     }
@@ -60,7 +72,7 @@ class TransferenciaViewModel(
         if (!resumen.esTransferenciaEditable) return
         viewModelScope.launch {
             _transferencia.value = Transferencia(
-                cuentas = cuentasActivas() + listOfNotNull(resumen.cuenta, resumen.contraparte).filter { it.archivada },
+                cuentas = cuentasActivas() + listOfNotNull(resumen.cuenta, resumen.contraparte).filter { it.archivada || it.tipo == TipoCuenta.PERSONA },
                 montoTexto = resumen.monto.textoEditable(),
                 desdeId = resumen.cuenta?.id,
                 haciaId = resumen.contraparte?.id,
@@ -103,7 +115,7 @@ class TransferenciaViewModel(
     companion object {
         val Fabrica: ViewModelProvider.Factory = viewModelFactory {
             initializer {
-                val contenedor = (this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as FinanzasApp).contenedor
+                val contenedor = (this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as KrenApp).contenedor
                 TransferenciaViewModel(contenedor.repositorioLibro, contenedor.servicioLibro, ::hoy)
             }
         }

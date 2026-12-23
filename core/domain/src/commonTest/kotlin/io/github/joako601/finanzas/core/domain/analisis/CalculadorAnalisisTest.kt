@@ -104,15 +104,15 @@ class CalculadorAnalisisTest {
         )
 
         val corte = CalculadorAnalisis.calcularCorte(
-            periodo = PeriodoAnalisis.TREINTA_DIAS,
+            periodo = PeriodoAnalisis.TRES_MESES,
             cuentasPorId = cuentasPorId,
             movimientos = movimientos,
             linea = linea,
         )
 
-        // 30 días históricos + hoy + 30 días proyectados = 61 puntos
-        assertEquals(61, corte.puntosCurva.size)
-        assertEquals(30, corte.indiceHoy)
+        // 90 días históricos + hoy + 30 días proyectados = 121 puntos
+        assertEquals(121, corte.puntosCurva.size)
+        assertEquals(90, corte.indiceHoy)
 
         // En hoy y ayer (después del gasto de $2,000) el saldo en cuentas es $8,000
         assertEquals(Dinero.pesos(8_000), corte.puntosCurva[corte.indiceHoy].saldo)
@@ -148,7 +148,7 @@ class CalculadorAnalisisTest {
         assertEquals(Dinero.pesos(2_000), corte.flujo.salidasConDinero)
         assertEquals(Dinero.pesos(1_500), corte.patrimonio.deudaTarjetas)
         assertEquals(Dinero.pesos(6_500), corte.patrimonio.neto)
-        // Sin salidas en los 30 días anteriores no hay comparación.
+        // Sin salidas en los 90 días anteriores no hay comparación.
         assertEquals(null, corte.flujo.variacionSalidas)
     }
 
@@ -193,9 +193,9 @@ class CalculadorAnalisisTest {
         val (desde, hasta) = CalculadorAnalisis.ventanaAnterior(PeriodoAnalisis.MES, LocalDate(2026, 3, 1), LocalDate(2026, 3, 31))
         assertEquals(LocalDate(2026, 2, 1), desde)
         assertEquals(LocalDate(2026, 2, 28), hasta)
-        val (desde30, hasta30) = CalculadorAnalisis.ventanaAnterior(PeriodoAnalisis.TREINTA_DIAS, hoy.minus(29, DateTimeUnit.DAY), hoy)
-        assertEquals(hoy.minus(59, DateTimeUnit.DAY), desde30)
-        assertEquals(hoy.minus(30, DateTimeUnit.DAY), hasta30)
+        val (desde90, hasta90) = CalculadorAnalisis.ventanaAnterior(PeriodoAnalisis.TRES_MESES, hoy.minus(89, DateTimeUnit.DAY), hoy)
+        assertEquals(hoy.minus(179, DateTimeUnit.DAY), desde90)
+        assertEquals(hoy.minus(90, DateTimeUnit.DAY), hasta90)
     }
 
     @Test
@@ -214,7 +214,7 @@ class CalculadorAnalisisTest {
         )
         val linea = LineaDeTiempo(hoy = hoy, enCuentas = Dinero.pesos(8_000), fin = hoy.plus(30, DateTimeUnit.DAY), eventos = emptyList())
 
-        val corte = CalculadorAnalisis.calcularCorte(PeriodoAnalisis.TREINTA_DIAS, cuentasPorId, movimientos, linea)
+        val corte = CalculadorAnalisis.calcularCorte(PeriodoAnalisis.TRES_MESES, cuentasPorId, movimientos, linea)
 
         assertEquals(Dinero.pesos(9_000), corte.puntosCurva[corte.indiceHoy].saldo)
         assertEquals(Dinero.pesos(9_000), corte.puntosCurva[corte.indiceHoy - 15].saldo)
@@ -252,7 +252,7 @@ class CalculadorAnalisisTest {
         )
 
         val corte = CalculadorAnalisis.calcularCorte(
-            periodo = PeriodoAnalisis.TREINTA_DIAS,
+            periodo = PeriodoAnalisis.TRES_MESES,
             cuentasPorId = cuentasPorId,
             movimientos = movimientos,
             linea = linea,
@@ -285,7 +285,7 @@ class CalculadorAnalisisTest {
             gasto(2, hoy, 300),
         )
 
-        val corte = CalculadorAnalisis.calcularCorte(PeriodoAnalisis.TREINTA_DIAS, cuentas, movimientos, linea)
+        val corte = CalculadorAnalisis.calcularCorte(PeriodoAnalisis.TRES_MESES, cuentas, movimientos, linea)
 
         assertEquals("salud", corte.categorias.single { it.nombre == "Gimnasio" }.icono)
         // Las del catálogo sin ícono elegido siguen resolviéndose por nombre.

@@ -1,5 +1,7 @@
 package io.github.joako601.finanzas.ui.movimientos
 
+import io.github.joako601.finanzas.core.domain.recurrentes.Recurrente
+import io.github.joako601.finanzas.ui.cuentas.SaldoCuenta
 import io.github.joako601.finanzas.ui.Formulario
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
 import io.github.joako601.finanzas.core.domain.dinero.sumar
@@ -17,9 +19,6 @@ import io.github.joako601.finanzas.core.domain.metas.AnalizadorTopes
 import io.github.joako601.finanzas.core.domain.metas.AvisoTope
 import io.github.joako601.finanzas.core.domain.metas.TopeCategoria
 import io.github.joako601.finanzas.core.domain.aviso.AvisoPendiente
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
@@ -34,7 +33,9 @@ data class EstadoMovimientos(
     val categoriasDeGasto: List<Cuenta> = emptyList(),
     val categoriasDeIngreso: List<Cuenta> = emptyList(),
     val dias: List<DiaDeMovimientos> = emptyList(),
-    /** Efectivo, débito y tarjetas archivadas, para reactivarlas desde Perfil. */
+    /** Con quien hay préstamos (D-035). */
+    val personas: List<SaldoCuenta> = emptyList(),
+    /** Efectivo, débito, tarjetas y personas archivadas, para reactivarlas desde Perfil. */
     val archivadas: List<SaldoCuenta> = emptyList(),
     /** Saldo de cada cuenta; en una tarjeta es negativo cuando se debe. */
     val saldos: Map<CuentaId, Dinero> = emptyMap(),
@@ -125,28 +126,6 @@ fun avisoTope(captura: Captura, topes: List<TopeCategoria>, dias: List<DiaDeMovi
 private fun String.sinAcentos(): String =
     java.text.Normalizer.normalize(lowercase(), java.text.Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "")
 
-data class SaldoCuenta(val cuenta: Cuenta, val saldo: Dinero)
-
-/** Efectivo, débito y tarjetas con su saldo, activas y archivadas: lo que muestra Perfil → Cuentas. */
-data class EstadoCuentas(
-    val cuentasDeDinero: List<SaldoCuenta> = emptyList(),
-    val tarjetas: List<Cuenta> = emptyList(),
-    val archivadas: List<SaldoCuenta> = emptyList(),
-    /** Saldo de cada cuenta; en una tarjeta es negativo cuando se debe. */
-    val saldos: Map<CuentaId, Dinero> = emptyMap(),
-)
-
-/** Una sola regla para separar activas y archivadas en Inicio y en Perfil → Cuentas. */
-fun estadoCuentas(cuentas: List<Cuenta>, saldos: Map<CuentaId, Dinero>): EstadoCuentas {
-    val activas = cuentas.filterNot { it.archivada }
-    return EstadoCuentas(
-        cuentasDeDinero = activas.filter { it.tipo == TipoCuenta.ACTIVO }.map { SaldoCuenta(it, saldos[it.id] ?: Dinero.CERO) },
-        tarjetas = activas.filter { it.tipo == TipoCuenta.PASIVO },
-        archivadas = cuentas.filter { it.archivada && it.tipo.esDeDinero }.map { SaldoCuenta(it, saldos[it.id] ?: Dinero.CERO) },
-        saldos = saldos,
-    )
-}
-
 data class DiaDeMovimientos(val fecha: LocalDate, val movimientos: List<MovimientoResumido>)
 
 /** El historial agrupado por día, en el orden en que llega. */
@@ -161,11 +140,11 @@ fun EstadoMovimientos.categoriasPara(captura: Captura): List<Cuenta> = when (cap
     ClaseRegistro.INGRESO -> categoriasDeIngreso + captura.archivadas.filter { it.tipo == TipoCuenta.INGRESO }
 }
 
-/** Un gasto se puede pagar con tarjeta; un ingreso solo llega a efectivo o débito. */
+/** Un gasto se puede pagar con tarjeta; un ingreso llega a efectivo o débito, o a la tarjeta de una devolución. */
 fun EstadoMovimientos.cuentasPara(captura: Captura): List<Cuenta> {
     val esGasto = captura.clase == ClaseRegistro.GASTO
-    return cuentasDeDinero.map { it.cuenta } + (if (esGasto) tarjetas else emptyList()) +
-        captura.archivadas.filter { if (esGasto) it.tipo.esDeDinero else it.tipo == TipoCuenta.ACTIVO }
+    return cuentasDeDinero.map { it.cuenta } + tarjetas.filter { esGasto || it.id == captura.devolucionA } +
+        captura.archivadas.filter { if (esGasto) it.tipo.esDeDinero else it.tipo == TipoCuenta.ACTIVO || it.id == captura.devolucionA }
 }
 
 /** Formulario de captura abierto. `null` en el ViewModel significa hoja cerrada. */
@@ -191,6 +170,10 @@ data class Captura(
     val meses: Int? = null,
     /** Sugerencia de un aviso bancario que se está confirmando; al guardar se quita de pendientes. */
     val aviso: AvisoPendiente? = null,
+    /** Pago o cobro fijo que corresponde a [aviso]; al guardar pasa a su siguiente fecha (D-034). */
+    val fijo: Recurrente? = null,
+    /** La tarjeta que recibe una devolución: la única que se ofrece en un ingreso (D-035). */
+    val devolucionA: CuentaId? = null,
 ) : Formulario<Captura> {
     override fun marcar(guardando: Boolean, error: Boolean) = copy(guardando = guardando, errorAlGuardar = error)
 }
@@ -215,45 +198,4 @@ data class Transferencia(
 
     val desde: Cuenta? get() = cuentas.firstOrNull { it.id == desdeId }
     val hacia: Cuenta? get() = cuentas.firstOrNull { it.id == haciaId }
-}
-
-/** Diálogo de nueva cuenta o edición de cuenta existente abierto. */
-data class NuevaCuenta(
-    val nombre: String = "",
-    val saldoTexto: String = "",
-    /** Opcionales: vacío = sin dato. */
-    val clabe: String = "",
-    val terminacion: String = "",
-    val editando: SaldoCuenta? = null,
-    /** Solo desde la lista de cuentas o la bienvenida; en un pago o un ingreso una tarjeta no sirve. */
-    val permitirCredito: Boolean = false,
-    val saldoModificado: Boolean = false,
-    val errorNombre: Boolean = false,
-    val errorSaldo: Boolean = false,
-    val errorClabe: Boolean = false,
-    val errorTerminacion: Boolean = false,
-    val errorAlGuardar: Boolean = false,
-    override val guardando: Boolean = false,
-    /** Al editar: el diálogo muestra la confirmación de archivar en lugar de los campos. */
-    val confirmandoArchivar: Boolean = false,
-) : Formulario<NuevaCuenta> {
-    override fun marcar(guardando: Boolean, error: Boolean) = copy(guardando = guardando, errorAlGuardar = error)
-}
-
-/**
- * Dónde se recuerda la última cuenta usada entre aperturas de la app. La app tiene una sola
- * (en el contenedor): lo que guarda Cuentas lo ve la captura de Inicio al momento.
- */
-interface UltimaCuentaUsada {
-    val actual: StateFlow<CuentaId?>
-    fun guardar(id: CuentaId?)
-
-    /** Para pruebas y vistas previas: solo vive mientras exista el objeto. */
-    class EnMemoria(id: CuentaId? = null) : UltimaCuentaUsada {
-        private val valor = MutableStateFlow(id)
-        override val actual: StateFlow<CuentaId?> = valor.asStateFlow()
-        override fun guardar(id: CuentaId?) {
-            valor.value = id
-        }
-    }
 }

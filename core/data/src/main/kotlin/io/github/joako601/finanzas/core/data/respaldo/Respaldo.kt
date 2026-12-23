@@ -7,7 +7,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteException
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
-import io.github.joako601.finanzas.core.data.FinanzasDatabase
+import io.github.joako601.finanzas.core.data.KrenDatabase
 import io.github.joako601.finanzas.core.data.SembrarCatalogo
 import io.github.joako601.finanzas.core.data.avisos.RepositorioAvisosRoom
 import io.github.joako601.finanzas.core.data.libro.RepositorioLibroRoom
@@ -32,7 +32,7 @@ import java.io.File
  * cual porque Room la usa en modo WAL: el archivo solo no tiene los cambios recientes.
  * (`VACUUM INTO` lo resolvería, pero llega hasta Android 11 y aquí el mínimo es Android 8.)
  *
- * **Restaurar:** se descifra a un archivo temporal, se revisa que sea una base de Finanzas
+ * **Restaurar:** se descifra a un archivo temporal, se revisa que sea una base de Kren
  * sana y de una versión que esta app conoce, y se abre con Room, que la migra a la versión
  * actual si es de una versión anterior. Luego, en UNA transacción de la base principal, se
  * borra todo y se copian las filas del respaldo. Si algo falla, no cambia nada. Como pasa
@@ -40,7 +40,7 @@ import java.io.File
  */
 public class Respaldo internal constructor(
     private val context: Context,
-    private val base: FinanzasDatabase,
+    private val base: KrenDatabase,
 ) {
     /** Serializa respaldos, restauraciones y limpieza para nunca competir por los archivos temporales. */
     private val candado = Mutex()
@@ -136,7 +136,7 @@ public class Respaldo internal constructor(
      * mismos repositorios que usa la app. Así cualquier regla del dominio (partida doble,
      * metas, periodicidades) se valida sin copiarla aquí. Si algo falla, [ErrorRespaldo.Motivo.BASE_INVALIDA].
      */
-    private suspend fun validarConElDominio(copia: FinanzasDatabase) {
+    private suspend fun validarConElDominio(copia: KrenDatabase) {
         val db = copia.openHelper.writableDatabase
         if (db.query("PRAGMA foreign_key_check").use { it.moveToFirst() }) {
             throw ErrorRespaldo(ErrorRespaldo.Motivo.BASE_INVALIDA)
@@ -190,8 +190,8 @@ public class Respaldo internal constructor(
     }
 
     /** Sin WAL: al cerrarse, todo queda en el archivo principal. Sin el catálogo inicial: llegan las filas copiadas. */
-    private fun abrirConRoom(archivo: File): FinanzasDatabase =
-        FinanzasDatabase.constructor(context, archivo.path)
+    private fun abrirConRoom(archivo: File): KrenDatabase =
+        KrenDatabase.constructor(context, archivo.path)
             .setJournalMode(RoomDatabase.JournalMode.TRUNCATE)
             .build()
 
@@ -210,7 +210,7 @@ public class Respaldo internal constructor(
         private const val SALIDA = "respaldo-salida.db"
         private const val ENTRADA = "respaldo-entrada.db"
 
-        /** Si el archivo empieza como un respaldo de Finanzas, para avisar antes de pedir la contraseña. */
+        /** Si el archivo empieza como un respaldo de Kren, para avisar antes de pedir la contraseña. */
         public fun pareceRespaldo(archivo: ByteArray): Boolean = CifradoRespaldo.pareceRespaldo(archivo)
     }
 }

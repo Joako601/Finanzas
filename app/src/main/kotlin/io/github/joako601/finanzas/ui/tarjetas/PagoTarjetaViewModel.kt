@@ -10,7 +10,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import io.github.joako601.finanzas.FinanzasApp
+import io.github.joako601.finanzas.KrenApp
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
 import io.github.joako601.finanzas.core.domain.libro.ClaseMovimiento
 import io.github.joako601.finanzas.core.domain.libro.Cuenta
@@ -27,7 +27,7 @@ import io.github.joako601.finanzas.core.domain.tarjetas.AnalizadorTarjeta
 import io.github.joako601.finanzas.core.domain.tarjetas.RepositorioTarjetas
 import io.github.joako601.finanzas.core.domain.tarjetas.Tarjeta
 import io.github.joako601.finanzas.ui.hoy
-import io.github.joako601.finanzas.ui.movimientos.textoEditable
+import io.github.joako601.finanzas.ui.componentes.textoEditable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -158,7 +158,7 @@ class PagoTarjetaViewModel(
     companion object {
         val Fabrica: ViewModelProvider.Factory = viewModelFactory {
             initializer {
-                val contenedor = (this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as FinanzasApp).contenedor
+                val contenedor = (this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as KrenApp).contenedor
                 PagoTarjetaViewModel(contenedor.repositorioLibro, contenedor.repositorioTarjetas, contenedor.servicioLibro, ::hoy)
             }
         }

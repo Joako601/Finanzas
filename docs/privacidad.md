@@ -8,7 +8,7 @@ vulnerabilidad, sigue [SECURITY.md](../SECURITY.md).
 
 | Dato | Dónde | ¿Entra al respaldo de Android? | ¿Se borra con "Borrar datos"? |
 |---|---|---|---|
-| Libro: cuentas, movimientos, tarjetas, estados de cuenta, pagos fijos, metas, topes | Room (`FinanzasDatabase`, esquema v9) | No (D-006) | Sí |
+| Libro: cuentas, movimientos, tarjetas, estados de cuenta, pagos fijos, metas, topes | Room (`KrenDatabase`, esquema v9) | No (D-006) | Sí |
 | Sugerencias de los avisos del banco: monto, comercio, fecha, si está verificado | Tabla `aviso_pendiente` | No | Sí |
 | Preferencias: privacidad, lectura de bancos, palabras del dictado | `SharedPreferences` (`ArchivosPreferencias`) | No | Sí, salvo el tema y la fecha del último respaldo |
 | Alertas de Mercado | `noBackupFilesDir/mercado` | No | Sí (y también al cerrar sesión) |
@@ -38,7 +38,7 @@ flowchart LR
     google["Google<br/>(métricas de ML Kit)"]
     img["Servidores de imágenes"]
 
-    nube -->|"correo y contraseña,<br/>o acceso con Google o GitHub"| fb
+    nube -->|"correo y contraseña,<br/>o acceso con Google"| fb
     nube -->|"token de Firebase<br/>+ pregunta del asistente"| api
     nube -->|"petición de la imagen<br/>sin token"| img
     mlkit -->|"modelo, versión, tiempos<br/>sin imágenes ni texto"| google
@@ -47,7 +47,7 @@ flowchart LR
 
 | Envío | Qué lleva | Cuándo | Decisión |
 |---|---|---|---|
-| Firebase Auth | Correo y contraseña, o el token de la cuenta de Google. Con GitHub, la contraseña se escribe en la página de GitHub que abre Firebase y Kren no la ve | Al entrar, registrarse o recuperar la contraseña | D-020 |
+| Firebase Auth | Correo y contraseña, o el token de la cuenta de Google | Al entrar, registrarse o recuperar la contraseña | D-020 |
 | Backend, lectura | Token de Firebase en `Authorization: Bearer` | Al abrir Mercado, como mucho cada 15 min | D-025 |
 | Backend, asistente | El texto de la pregunta (hasta un largo máximo) y el token. El backend manda la pregunta a Gemini | Al preguntar | — |
 | Servidores de imágenes | Solo la petición de la imagen, por `https` y sin token; como en cualquier descarga, el servidor ve la dirección IP | Al ver el catálogo, o con sesión si la cuenta tiene foto | — |
@@ -81,6 +81,8 @@ más (D-026).
 | Una librería nueva manda datos por la red | La red solo existe en `:feature:nube`, que no puede depender de `:core:data`; la guardia de dependencias rechaza librerías HTTP en `:core:*` | D-020, D-026 |
 | Dependencia alterada en el repositorio de Maven | SHA-256 de cada artefacto y repositorio de Google limitado a sus grupos | D-010 |
 | Alguien toma el teléfono desbloqueado | Bloqueo con huella o PIN al volver tras 30 s, modo discreto, `FLAG_SECURE` opcional | D-028 |
+| El widget deja ver el disponible sin desbloquear la app | Sale tapado con "Iniciar con montos ocultos" o "Bloquear al abrir"; sin ninguno de los dos, el monto se ve en la pantalla de inicio | D-034 |
+| Otra app abre Kren con la acción de registrar o dictar | La acción no lleva datos: solo abre la hoja vacía, y después del bloqueo | D-034 |
 | El respaldo cae en otras manos | Cifrado con contraseña propia; sin la contraseña no se abre | D-018 |
 | Copia por el respaldo de Google o la transferencia entre teléfonos | La base y las preferencias están excluidas | D-006 |
 | Un aviso falso o mal leído ensucia el libro | Nada se guarda sin confirmar; solo los formatos verificados se marcan como tales | D-027 |

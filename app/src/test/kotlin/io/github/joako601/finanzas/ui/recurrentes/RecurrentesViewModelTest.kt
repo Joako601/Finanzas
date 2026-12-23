@@ -1,13 +1,11 @@
 package io.github.joako601.finanzas.ui.recurrentes
 
+import io.github.joako601.finanzas.ui.movimientos.LibroEnMemoria
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
 import io.github.joako601.finanzas.core.domain.libro.ClaseRegistro
 import io.github.joako601.finanzas.core.domain.libro.Cuenta
 import io.github.joako601.finanzas.core.domain.libro.CuentaId
 import io.github.joako601.finanzas.core.domain.libro.ErrorRegistro
-import io.github.joako601.finanzas.core.domain.libro.Movimiento
-import io.github.joako601.finanzas.core.domain.libro.MovimientoId
-import io.github.joako601.finanzas.core.domain.libro.RepositorioLibro
 import io.github.joako601.finanzas.core.domain.libro.ServicioLibro
 import io.github.joako601.finanzas.core.domain.libro.TipoCuenta
 import io.github.joako601.finanzas.core.domain.recurrentes.Periodicidad
@@ -20,7 +18,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -62,7 +59,11 @@ class RecurrentesViewModelTest {
         assertEquals(emptyList<ResumenRecurrente>(), recurrentesCercanos(emptyList()))
     }
 
-    private val libro = LibroFalso(listOf(efectivo, luz, nu, suscripciones, gasolina, sueldo))
+    private val libro = LibroEnMemoria(
+        listOf(efectivo, luz, nu, suscripciones, gasolina, sueldo),
+        // Con saldo en efectivo para poder registrar los pagos fijos.
+        fondos = mapOf(efectivo.id to Dinero.pesos(10_000)),
+    )
     private val recurrentes = RecurrentesFalso(listOf(cfe))
 
     @Before
@@ -93,7 +94,7 @@ class RecurrentesViewModelTest {
 
         assertEquals(setOf(ErrorRegistro.MONTO_VACIO), vm.registro.value?.errores)
         assertEquals(false, vm.registro.value?.guardando)
-        assertTrue(libro.registrados.isEmpty())
+        assertTrue(libro.movimientos.value.isEmpty())
     }
 
     @Test
@@ -105,7 +106,7 @@ class RecurrentesViewModelTest {
         advanceUntilIdle()
 
         assertNull(vm.registro.value)
-        assertEquals(1, libro.registrados.size)
+        assertEquals(1, libro.movimientos.value.size)
         assertEquals(LocalDate(2027, 1, 25), recurrentes.lista.value.single().proxima)
     }
 
@@ -294,29 +295,6 @@ class RecurrentesViewModelTest {
         assertEquals(LocalDate(2026, 2, 28), actualizado.proxima)
         assertEquals(LocalDate(2026, 3, 31), actualizado.despuesDeProxima())
     }
-}
-
-private class LibroFalso(cuentas: List<Cuenta>) : RepositorioLibro {
-    private val cuentas = MutableStateFlow(cuentas)
-    val registrados = mutableListOf<Movimiento>()
-
-    override fun observarCuentas(): Flow<List<Cuenta>> = cuentas
-    // Con saldo en efectivo para poder registrar los pagos fijos.
-    override fun observarSaldos(): Flow<Map<CuentaId, Dinero>> = flowOf(mapOf(CuentaId(1) to Dinero.pesos(10_000)))
-    override fun observarMovimientos(): Flow<List<Movimiento>> = flowOf(registrados.toList())
-    override suspend fun registrar(movimiento: Movimiento): MovimientoId {
-        registrados += movimiento
-        return MovimientoId(registrados.size.toLong())
-    }
-    override suspend fun eliminar(id: MovimientoId) = Unit
-    override suspend fun actualizar(movimiento: Movimiento) = Unit
-    override suspend fun crearCuenta(nombre: String, tipo: TipoCuenta): Cuenta = error("no se usa")
-    override suspend fun actualizarNombreCuenta(id: CuentaId, nombre: String) = error("no se usa")
-    override suspend fun actualizarIcono(id: CuentaId, icono: String?) = error("no se usa")
-    override suspend fun actualizarDatosBanco(id: CuentaId, clabe: String?, terminacion: String?) = error("no se usa")
-    override suspend fun cambiarArchivada(id: CuentaId, archivada: Boolean) = error("no se usa")
-    override suspend fun cuentaDeSaldosIniciales(): Cuenta = error("no se usa")
-    override suspend fun <T> enTransaccion(bloque: suspend () -> T): T = bloque()
 }
 
 internal class RecurrentesFalso(inicial: List<Recurrente>) : RepositorioRecurrentes {

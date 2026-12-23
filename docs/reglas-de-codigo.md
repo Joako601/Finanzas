@@ -82,18 +82,21 @@ Piezas compartidas que ya existen (úsalas en vez de copiarlas):
 
 | Necesitas | Usa | Dónde |
 |---|---|---|
-| Botón principal o secundario | `BotonPrincipal`, `BotonSecundario` | `nube/componentes/ComponentesNube.kt` |
-| Animación Lottie, "sin animaciones" | `AnimacionLottie`, `rememberAnimacionesDesactivadas` | `nube/componentes/ComponentesNube.kt` |
-| Toque con resorte, selección que se estira, paso o subpantalla, entrada de un diálogo, vibrar según el monto | `toqueTactil`, `rememberTinta`, `cambioVertical`, `llegaDelDedo`, `segunPeso` | `nube/componentes/Movimiento.kt` |
+| Botón principal o secundario | `BotonPrincipal`, `BotonSecundario` | `core/ui/Componentes.kt` |
+| Cuerpo de una pestaña o subpantalla: márgenes, desplazamiento y ancho máximo | `PaginaKren` | `core/ui/PaginaKren.kt` |
+| Lo que llevas y de cuánto, en un tope o una meta | `FilaAvance` | `ui/metas/FilaAvance.kt` |
+| Elegir banco, terminación, confirmar archivar | `SelectorBanco`, `CampoTerminacion`, `ConfirmarArchivar` | `ui/cuentas/DialogoNuevaCuenta.kt` |
+| Animación Lottie, "sin animaciones" | `AnimacionLottie`, `rememberAnimacionesDesactivadas` | `core/ui/Componentes.kt` |
+| Toque con resorte, selección que se estira, paso o subpantalla, entrada de un diálogo, vibrar según el monto | `toqueTactil`, `rememberTinta`, `cambioVertical`, `llegaDelDedo`, `segunPeso` | `core/ui/Movimiento.kt` |
 | Un monto solo (rueda al cambiar) o dentro de un texto; los dos se tapan en modo discreto | `TextoMontoAnimado`, `TextoDiscreto` | `ui/componentes/Cifras.kt` |
 | Filas que entran y salen empujando a las demás | `FilasVivas` | `ui/componentes/FilasVivas.kt` |
 | Tarjeta o cifra que viaja al cambiar de pestaña | `tarjetaCompartida`, `disponibleCompartido` | `ui/componentes/CambioDePestana.kt` |
-| Monto oculto donde no cabe la tinta (botones) | `MONTO_OCULTO` | `nube/componentes` |
+| Monto oculto donde no cabe la tinta (botones) | `MONTO_OCULTO` | `core/ui/Componentes.kt` |
 | "¿Eliminar…?" | `DialogoConfirmarEliminar` | `ui/componentes` |
 | Insignia de estado | `Insignia` | `ui/componentes` |
 | "No se pudo guardar" | `ErrorAlGuardar` | `ui/componentes/Campos.kt` |
 | Monto escrito o resultado de una cuenta | `montoDeCaptura` | `ui/movimientos` |
-| Errores que van bajo el campo de monto | `ERRORES_MONTO` | `ui/movimientos` |
+| Errores que van bajo el campo de monto | `ERRORES_MONTO`, `textoError`, `textoEditable` | `ui/componentes/TextosDeFormulario.kt` |
 | Línea de tiempo y disponible (se calcula una vez para toda la app) | `Contenedor.calculoLinea` | raíz de `:app` |
 | Hoja o diálogo que guarda: "guardando", "no se pudo guardar", no cerrarse a la mitad | `Formulario` con `guardar`, `editar` y `cerrar` | `ui/Formulario.kt` |
 | Intentar algo en la base y saber si falló, sin tragarse una cancelación | `intentar` | `ui/Formulario.kt` |
@@ -107,8 +110,8 @@ Piezas compartidas que ya existen (úsalas en vez de copiarlas):
 Reglas:
 
 - **La segunda copia ya se extrae.** No se espera a la tercera.
-- **Lo que usan `:app` y `:feature:nube` vive en `:feature:nube`**, porque `:feature:nube` no
-  puede depender de `:app`. Así nacieron tres ayudantes copiados letra por letra en los dos módulos.
+- **Lo visual que usan `:app` y `:feature:nube` vive en `:core:ui`**, porque `:feature:nube` no
+  puede depender de `:app` y un botón no debe arrastrar Firebase. Así nacieron tres ayudantes copiados letra por letra en los dos módulos.
 - **Nada de cadenas mágicas repetidas.** `"finanzas_avisos"` estaba escrito a mano en tres
   clases y en la lista de "Borrar datos".
 - **Los dobles de prueba también se comparten** dentro de su módulo de pruebas, en vez de
@@ -130,16 +133,15 @@ Todas corren con `./gradlew check`:
 
 | Guardia | Qué detecta | Dónde se configura |
 |---|---|---|
-| `verificarCodigo` | Imports sin uso, clases de más de **373 líneas** o más de **20 funciones públicas**, funciones de más de **305 líneas**, archivos de más de **1,092 líneas** | `gradle/guardia-codigo.gradle.kts` |
+| `verificarCodigo` | Imports sin uso, paquetes de `ui/` que se importan en círculo, clases de más de **373 líneas** o más de **20 funciones públicas**, funciones de más de **273 líneas**, archivos de más de **1,074 líneas** | `gradle/guardia-codigo.gradle.kts` |
 | Advertencias como errores | Variables o expresiones sin uso, `!!` innecesario, conversiones redundantes, API obsoleta (solo código de producción) | `build.gradle.kts` (raíz) |
-| `UnusedResources` como error | Strings, íconos y colores sin uso en `:app`, `:feature:nube` y `:core:voz` | `lint { }` en `app/build.gradle.kts` |
+| `UnusedResources` como error | Strings, íconos y colores sin uso en `:app`, `:feature:nube`, `:core:ui` y `:core:voz` | `lint { }` en `app/build.gradle.kts` |
 | `verificarDependencias` | Red o Firebase fuera de `:feature:nube`; `:feature:nube` leyendo la base (D-020) | `gradle/guardia-dependencias.gradle.kts` |
 | `verificarPermisos*` | Permisos fuera de la lista (D-026) | `app/build.gradle.kts` |
 
 **Los límites de `verificarCodigo` son un trinquete:** son el máximo que hoy tiene el código
 (`CalculadorAnalisis` marca el de clase; `MovimientosViewModel`, el de funciones públicas;
-`PantallaAnalisis.kt`, el de archivo). El de función quedó holgado: la más larga es
-`SplashAnimadoKren`, con 273 líneas, y falta bajarlo.
+`SplashAnimadoKren`, el de función; `PantallaAnalisis.kt`, el de archivo).
 Cuando se parte una clase o función grande, se **bajan** al nuevo máximo. Subirlos requiere
 una decisión `D-0xx` en `docs/decisiones.md` que explique por qué esa clase no se puede partir.
 
@@ -165,13 +167,8 @@ ejemplo: agregar `<string name="prueba">x</string>` sin usarlo y correr `./gradl
 
 Cosas que rompen estas reglas y todavía no se arreglan, en orden de riesgo:
 
-1. **`LoginViewModel` retiene la `Activity`** durante el inicio de sesión con GitHub.
-2. **Ciclos entre paquetes de `ui/`**: `recurrentes`, `tarjetas`, `metas` y `perfil` importan
-   ayudantes de `ui/movimientos` (`textoEditable`, `textoError`, `ConfirmarArchivar`,
-   `CampoTerminacion`, `SelectorBanco`). Van en `ui/componentes`.
-3. **`RaizViewModel`** junta sesión, foto, uso propio de Mercado y alertas. Es chico, pero si
+1. **`RaizViewModel`** junta sesión, foto, uso propio de Mercado y alertas. Es chico, pero si
    crece se separa el uso propio.
-4. **Validar y volver a leer con `!!`** en 7 funciones de `RecurrentesViewModel`,
+2. **Validar y volver a leer con `!!`** en 7 funciones de `RecurrentesViewModel`,
    `TarjetasViewModel`, `TopesViewModel` y `AhorroViewModel`, y en 4 de `Registro` y
    `ServicioTarjetas`: la validación debería devolver el valor ya leído.
-5. **Dobles de prueba copiados**: `RepositorioLibro` falso en tres archivos de prueba de `:app`.

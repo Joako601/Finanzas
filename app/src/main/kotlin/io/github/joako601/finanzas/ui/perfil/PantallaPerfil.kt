@@ -1,6 +1,7 @@
 package io.github.joako601.finanzas.ui.perfil
 
-import io.github.joako601.finanzas.nube.componentes.cambioVertical
+import io.github.joako601.finanzas.core.ui.PaginaKren
+import io.github.joako601.finanzas.core.ui.cambioVertical
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.activity.compose.BackHandler
@@ -18,7 +19,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,10 +26,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -47,7 +44,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.platform.LocalContext
 import androidx.annotation.StringRes
-import io.github.joako601.finanzas.FinanzasApp
+import io.github.joako601.finanzas.KrenApp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
@@ -72,11 +69,11 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.joako601.finanzas.R
-import io.github.joako601.finanzas.nube.componentes.BotonPrincipal
-import io.github.joako601.finanzas.nube.componentes.BotonSecundario
+import io.github.joako601.finanzas.core.ui.BotonPrincipal
+import io.github.joako601.finanzas.core.ui.BotonSecundario
 import io.github.joako601.finanzas.ui.componentes.IconoEnCirculo
-import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas
-import io.github.joako601.finanzas.nube.componentes.toqueTactil
+import io.github.joako601.finanzas.ui.componentes.TarjetaKren
+import io.github.joako601.finanzas.core.ui.toqueTactil
 import io.github.joako601.finanzas.ui.formatoDiaCorto
 import io.github.joako601.finanzas.ui.hoy
 import io.github.joako601.finanzas.ui.respaldo.DialogoNuevoRespaldo
@@ -89,7 +86,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import io.github.joako601.finanzas.ui.tema.TemaFinanzas
+import io.github.joako601.finanzas.ui.tema.TemaKren
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
 import io.github.joako601.finanzas.ui.componentes.Insignia
@@ -190,7 +187,7 @@ fun PantallaPerfil(
                         Text(
                             text = stringResource(R.string.sin_respaldo),
                             style = MaterialTheme.typography.titleMedium,
-                            color = TemaFinanzas.colores.aviso,
+                            color = TemaKren.colores.aviso,
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -310,7 +307,7 @@ private fun RaizPerfil(
 ) {
     val avisos = recordarAvisos()
     val contexto = LocalContext.current
-    val lectura = remember { (contexto.applicationContext as FinanzasApp).contenedor.preferenciasLectura }
+    val lectura = remember { (contexto.applicationContext as KrenApp).contenedor.preferenciasLectura }
     // El acceso a notificaciones se da o se quita en Ajustes de Android: se vuelve a leer al regresar.
     var lecturaActiva by remember { mutableStateOf(lectura.accesoConcedido()) }
     LifecycleResumeEffect(Unit) {
@@ -320,118 +317,98 @@ private fun RaizPerfil(
     val respaldoReciente = ultimoRespaldo != null && ultimoRespaldo.daysUntil(fechaDeHoy) <= DIAS_RESPALDO_RECIENTE
 
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { margenes ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = margenes.calculateTopPadding())
-                .consumeWindowInsets(margenes),
-            contentAlignment = Alignment.TopCenter,
-        ) {
-            Column(
-                modifier = Modifier
-                    .widthIn(max = 480.dp)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(
-                        start = 20.dp,
-                        end = 20.dp,
-                        top = 20.dp,
-                        bottom = margenes.calculateBottomPadding() + margenInferiorExtra + 28.dp,
-                    ),
-                verticalArrangement = Arrangement.spacedBy(28.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.nav_perfil),
-                    style = MaterialTheme.typography.headlineLarge,
-                    modifier = Modifier.semantics { heading() },
-                )
-                GafeteCuenta(cuenta)
+        PaginaKren(margenes, arriba = 20.dp, abajo = margenInferiorExtra + 28.dp, separacion = 28.dp) {
+            Text(
+                text = stringResource(R.string.nav_perfil),
+                style = MaterialTheme.typography.headlineLarge,
+                modifier = Modifier.semantics { heading() },
+            )
+            GafeteCuenta(cuenta)
 
-                Column {
-                    TituloGrupo(R.string.perfil_estado_kren)
-                    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        TarjetaEstado(
-                            etiqueta = R.string.perfil_estado_respaldo,
-                            // La fecha real en lugar de un "Al día" perpetuo; pasa a aviso si tiene más de 30 días.
-                            valor = ultimoRespaldo?.formatoDiaCorto(fechaDeHoy) ?: stringResource(R.string.perfil_estado_pendiente),
-                            color = if (respaldoReciente) TemaFinanzas.colores.ingreso else TemaFinanzas.colores.aviso,
-                            onClick = { onSubpantalla(SubpantallaPerfil.RESPALDO) },
-                        )
-                        TarjetaEstado(
-                            etiqueta = R.string.perfil_estado_avisos,
-                            valor = stringResource(if (avisos.activos) R.string.perfil_avisos_activos else R.string.perfil_avisos_inactivos),
-                            color = if (avisos.activos) TemaFinanzas.colores.ingreso else TemaFinanzas.colores.aviso,
-                            onClick = { onSubpantalla(SubpantallaPerfil.AVISOS) },
-                        )
-                        TarjetaEstado(
-                            etiqueta = R.string.perfil_estado_bancos,
-                            valor = stringResource(if (lecturaActiva) R.string.lectura_bancos_insignia_activa else R.string.lectura_bancos_insignia_inactiva),
-                            color = if (lecturaActiva) TemaFinanzas.colores.ingreso else MaterialTheme.colorScheme.onSurfaceVariant,
-                            onClick = { onSubpantalla(SubpantallaPerfil.LECTURA_BANCOS) },
-                        )
-                    }
-                }
-
-                Grupo(R.string.perfil_grupo_dinero, filas = true) {
-                    FilaAjuste(
-                        icono = R.drawable.ic_cat_tarjeta,
-                        titulo = stringResource(R.string.perfil_cuentas),
-                        onClick = { onSubpantalla(SubpantallaPerfil.CUENTAS) },
-                    )
-                    FilaAjuste(
-                        icono = R.drawable.ic_cat_otros,
-                        titulo = stringResource(R.string.perfil_categorias),
-                        onClick = { onSubpantalla(SubpantallaPerfil.CATEGORIAS) },
-                        conDivisor = false,
-                    )
-                }
-                Grupo(R.string.perfil_grupo_kren, filas = true) {
-                    FilaAjuste(
-                        icono = R.drawable.ic_ojo,
-                        titulo = stringResource(R.string.perfil_apariencia),
-                        onClick = { onSubpantalla(SubpantallaPerfil.APARIENCIA) },
-                    )
-                    FilaAjuste(
-                        icono = R.drawable.ic_avisos,
-                        titulo = stringResource(R.string.perfil_recordatorios),
-                        onClick = { onSubpantalla(SubpantallaPerfil.AVISOS) },
-                        conDivisor = false,
-                    )
-                }
-                Grupo(R.string.perfil_grupo_seguridad, filas = true) {
-                    FilaAjuste(
-                        icono = R.drawable.ic_candado,
-                        titulo = stringResource(R.string.perfil_privacidad),
-                        onClick = { onSubpantalla(SubpantallaPerfil.PRIVACIDAD) },
-                    )
-                    FilaAjuste(
-                        icono = R.drawable.ic_respaldo,
-                        titulo = stringResource(R.string.respaldo_cifrado),
+            Column {
+                TituloGrupo(R.string.perfil_estado_kren)
+                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    TarjetaEstado(
+                        etiqueta = R.string.perfil_estado_respaldo,
+                        // La fecha real en lugar de un "Al día" perpetuo; pasa a aviso si tiene más de 30 días.
+                        valor = ultimoRespaldo?.formatoDiaCorto(fechaDeHoy) ?: stringResource(R.string.perfil_estado_pendiente),
+                        color = if (respaldoReciente) TemaKren.colores.ingreso else TemaKren.colores.aviso,
                         onClick = { onSubpantalla(SubpantallaPerfil.RESPALDO) },
                     )
-                    FilaAjuste(
-                        icono = R.drawable.ic_exportar,
-                        titulo = stringResource(R.string.perfil_exportar),
-                        onClick = { onSubpantalla(SubpantallaPerfil.EXPORTAR) },
-                        conDivisor = false,
+                    TarjetaEstado(
+                        etiqueta = R.string.perfil_estado_avisos,
+                        valor = stringResource(if (avisos.activos) R.string.perfil_avisos_activos else R.string.perfil_avisos_inactivos),
+                        color = if (avisos.activos) TemaKren.colores.ingreso else TemaKren.colores.aviso,
+                        onClick = { onSubpantalla(SubpantallaPerfil.AVISOS) },
+                    )
+                    TarjetaEstado(
+                        etiqueta = R.string.perfil_estado_bancos,
+                        valor = stringResource(if (lecturaActiva) R.string.lectura_bancos_insignia_activa else R.string.lectura_bancos_insignia_inactiva),
+                        color = if (lecturaActiva) TemaKren.colores.ingreso else MaterialTheme.colorScheme.onSurfaceVariant,
+                        onClick = { onSubpantalla(SubpantallaPerfil.LECTURA_BANCOS) },
                     )
                 }
-                Grupo(titulo = null, filas = true) {
+            }
+
+            Grupo(R.string.perfil_grupo_dinero, filas = true) {
+                FilaAjuste(
+                    icono = R.drawable.ic_cat_tarjeta,
+                    titulo = stringResource(R.string.perfil_cuentas),
+                    onClick = { onSubpantalla(SubpantallaPerfil.CUENTAS) },
+                )
+                FilaAjuste(
+                    icono = R.drawable.ic_cat_otros,
+                    titulo = stringResource(R.string.perfil_categorias),
+                    onClick = { onSubpantalla(SubpantallaPerfil.CATEGORIAS) },
+                    conDivisor = false,
+                )
+            }
+            Grupo(R.string.perfil_grupo_kren, filas = true) {
+                FilaAjuste(
+                    icono = R.drawable.ic_ojo,
+                    titulo = stringResource(R.string.perfil_apariencia),
+                    onClick = { onSubpantalla(SubpantallaPerfil.APARIENCIA) },
+                )
+                FilaAjuste(
+                    icono = R.drawable.ic_avisos,
+                    titulo = stringResource(R.string.perfil_recordatorios),
+                    onClick = { onSubpantalla(SubpantallaPerfil.AVISOS) },
+                    conDivisor = false,
+                )
+            }
+            Grupo(R.string.perfil_grupo_seguridad, filas = true) {
+                FilaAjuste(
+                    icono = R.drawable.ic_candado,
+                    titulo = stringResource(R.string.perfil_privacidad),
+                    onClick = { onSubpantalla(SubpantallaPerfil.PRIVACIDAD) },
+                )
+                FilaAjuste(
+                    icono = R.drawable.ic_respaldo,
+                    titulo = stringResource(R.string.respaldo_cifrado),
+                    onClick = { onSubpantalla(SubpantallaPerfil.RESPALDO) },
+                )
+                FilaAjuste(
+                    icono = R.drawable.ic_exportar,
+                    titulo = stringResource(R.string.perfil_exportar),
+                    onClick = { onSubpantalla(SubpantallaPerfil.EXPORTAR) },
+                    conDivisor = false,
+                )
+            }
+            Grupo(titulo = null, filas = true) {
+                FilaAjuste(
+                    icono = R.drawable.ic_info,
+                    titulo = stringResource(R.string.perfil_acerca),
+                    onClick = { onSubpantalla(SubpantallaPerfil.ACERCA) },
+                    conDivisor = cuenta.conSesion,
+                )
+                if (cuenta.conSesion) {
                     FilaAjuste(
-                        icono = R.drawable.ic_info,
-                        titulo = stringResource(R.string.perfil_acerca),
-                        onClick = { onSubpantalla(SubpantallaPerfil.ACERCA) },
-                        conDivisor = cuenta.conSesion,
+                        icono = R.drawable.ic_salir,
+                        titulo = stringResource(R.string.perfil_cerrar_sesion),
+                        conFlecha = false,
+                        conDivisor = false,
+                        onClick = cuenta.onCerrarSesion,
                     )
-                    if (cuenta.conSesion) {
-                        FilaAjuste(
-                            icono = R.drawable.ic_salir,
-                            titulo = stringResource(R.string.perfil_cerrar_sesion),
-                            conFlecha = false,
-                            conDivisor = false,
-                            onClick = cuenta.onCerrarSesion,
-                        )
-                    }
                 }
             }
         }
@@ -541,7 +518,7 @@ private fun GafeteCuenta(cuenta: CuentaPerfil) {
 @Composable
 private fun RowScope.TarjetaEstado(@StringRes etiqueta: Int, valor: String, color: Color, onClick: () -> Unit) {
     val interaccion = remember { MutableInteractionSource() }
-    TarjetaFinanzas(
+    TarjetaKren(
         Modifier
             .weight(1f)
             .fillMaxHeight()
@@ -573,7 +550,7 @@ private fun RowScope.TarjetaEstado(@StringRes etiqueta: Int, valor: String, colo
 internal fun Grupo(@StringRes titulo: Int?, filas: Boolean = false, contenido: @Composable ColumnScope.() -> Unit) {
     Column {
         if (titulo != null) TituloGrupo(titulo)
-        TarjetaFinanzas(Modifier.fillMaxWidth()) {
+        TarjetaKren(Modifier.fillMaxWidth()) {
             Column(
                 modifier = if (filas) Modifier.padding(horizontal = 16.dp) else Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(if (filas) 0.dp else 12.dp),
@@ -687,40 +664,21 @@ private fun Subpantalla(
             )
         },
     ) { margenes ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = margenes.calculateTopPadding())
-                .consumeWindowInsets(margenes),
-            contentAlignment = Alignment.TopCenter,
-        ) {
-            Column(
-                modifier = Modifier
-                    .widthIn(max = 480.dp)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(
-                        start = 20.dp,
-                        end = 20.dp,
-                        bottom = margenes.calculateBottomPadding() + margenInferiorExtra + 28.dp,
-                    ),
-                verticalArrangement = Arrangement.spacedBy(24.dp),
-            ) {
-                Text(
-                    text = titulo,
-                    style = MaterialTheme.typography.headlineLarge,
-                    modifier = Modifier.semantics { heading() },
-                )
-                // Envuelto en TarjetaFinanzas (surfaceContainerLowest) para contraste WCAG AA en errores.
-                if (estado.tarea != null || estado.aviso != null) {
-                    TarjetaFinanzas(Modifier.fillMaxWidth()) {
-                        Box(Modifier.padding(16.dp)) {
-                            Progreso(estado)
-                        }
+        PaginaKren(margenes, arriba = 0.dp, abajo = margenInferiorExtra + 28.dp, separacion = 24.dp) {
+            Text(
+                text = titulo,
+                style = MaterialTheme.typography.headlineLarge,
+                modifier = Modifier.semantics { heading() },
+            )
+            // Envuelto en TarjetaKren (surfaceContainerLowest) para contraste WCAG AA en errores.
+            if (estado.tarea != null || estado.aviso != null) {
+                TarjetaKren(Modifier.fillMaxWidth()) {
+                    Box(Modifier.padding(16.dp)) {
+                        Progreso(estado)
                     }
                 }
-                contenido()
             }
+            contenido()
         }
     }
 }
@@ -728,7 +686,7 @@ private fun Subpantalla(
 /** Días desde el último respaldo: el anillo se llena hacia el mes y pasa a aviso después. */
 @Composable
 internal fun AnilloRespaldo(dias: Int?, modifier: Modifier = Modifier) {
-    val color = if (dias != null && dias <= DIAS_RESPALDO_RECIENTE) TemaFinanzas.colores.ingreso else TemaFinanzas.colores.aviso
+    val color = if (dias != null && dias <= DIAS_RESPALDO_RECIENTE) TemaKren.colores.ingreso else TemaKren.colores.aviso
     // Decorativo: la fecha escrita al lado dice lo mismo.
     Box(modifier.size(64.dp).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
         CircularProgressIndicator(

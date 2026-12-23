@@ -1,6 +1,6 @@
 package io.github.joako601.finanzas.nube.login
 
-import io.github.joako601.finanzas.nube.componentes.cambioVertical
+import io.github.joako601.finanzas.core.ui.cambioVertical
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -110,14 +110,14 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.joako601.finanzas.nube.BuildConfig
 import io.github.joako601.finanzas.nube.EntradaNube
 import io.github.joako601.finanzas.nube.R
-import io.github.joako601.finanzas.nube.componentes.AnimacionLottie
+import io.github.joako601.finanzas.core.ui.AnimacionLottie
 import io.github.joako601.finanzas.nube.componentes.BannerAvisoNube
-import io.github.joako601.finanzas.nube.componentes.BotonPrincipal
-import io.github.joako601.finanzas.nube.componentes.ColoresSemanticosNube
+import io.github.joako601.finanzas.core.ui.BotonPrincipal
+import io.github.joako601.finanzas.core.ui.ColoresSemanticos
 import io.github.joako601.finanzas.nube.componentes.IconoVisibilidad
 import io.github.joako601.finanzas.nube.componentes.TransformacionContrasena
-import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadas
-import io.github.joako601.finanzas.nube.componentes.toqueTactil
+import io.github.joako601.finanzas.core.ui.rememberAnimacionesDesactivadas
+import io.github.joako601.finanzas.core.ui.toqueTactil
 import io.github.joako601.finanzas.nube.sesion.RepositorioSesion
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -240,7 +240,7 @@ fun PantallaLogin(
         translationY = (1f - aparicion.value) * subidaPx
     }
     val tinta = MaterialTheme.colorScheme.onSurface
-    val verde = ColoresSemanticosNube.exito()
+    val verde = ColoresSemanticos.exito()
 
     // El fondo va detrás de todo el Scaffold: cubre también la barra de "Volver" y la de estado,
     // y no cambia de tamaño cuando aparece el teclado.
@@ -376,7 +376,6 @@ fun PantallaLogin(
                             onSinFoco = viewModel::onSinFoco,
                             onContinuar = viewModel::continuar,
                             onGoogle = continuarConGoogle,
-                            onGitHub = { (contexto as? android.app.Activity)?.let(viewModel::iniciarSesionConGitHub) },
                             onIrARegistro = onIrARegistro,
                             onUsarSinCuenta = entrada?.onUsarSinCuenta,
                             modificadorCorreo = correoCompartido,
@@ -418,7 +417,6 @@ private fun PasoCorreo(
     onSinFoco: () -> Unit,
     onContinuar: () -> Unit,
     onGoogle: () -> Unit,
-    onGitHub: () -> Unit,
     onIrARegistro: () -> Unit,
     onUsarSinCuenta: (() -> Unit)?,
     modificadorCorreo: Modifier,
@@ -489,19 +487,6 @@ private fun PasoCorreo(
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(stringResource(R.string.login_continuar_google), style = MaterialTheme.typography.labelLarge)
-            }
-            OutlinedButton(
-                onClick = onGitHub,
-                enabled = interactivo,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                shape = MaterialTheme.shapes.small,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                ),
-            ) {
-                Text(stringResource(R.string.login_continuar_github), style = MaterialTheme.typography.labelLarge)
             }
         }
 
@@ -730,7 +715,7 @@ private fun textoDeAviso(aviso: AvisoLogin): String = stringResource(
 
 @Composable
 private fun BannerExitoGlobal(mensaje: String) {
-    val colorExito = ColoresSemanticosNube.exito()
+    val colorExito = ColoresSemanticos.exito()
     Surface(
         modifier = Modifier
             .fillMaxWidth()

@@ -36,8 +36,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import io.github.joako601.finanzas.nube.R
-import io.github.joako601.finanzas.nube.componentes.ColoresSemanticosNube
-import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadas
+import io.github.joako601.finanzas.core.ui.ColoresSemanticos
+import io.github.joako601.finanzas.core.ui.rememberAnimacionesDesactivadas
 
 /*
  * El logo de Kren como mascota del login. Las medidas salen de ic_launcher_frente.xml
@@ -126,7 +126,7 @@ internal fun SimboloKren(
         label = "tristeza",
     )
 
-    val verde = ColoresSemanticosNube.exito()
+    val verde = ColoresSemanticos.exito()
     val colorBarras by animateColorAsState(
         targetValue = if (estado == EstadoMascotaLogin.Exito) verde else MaterialTheme.colorScheme.onSurface,
         animationSpec = if (sinAnimaciones) snap() else tween(220),

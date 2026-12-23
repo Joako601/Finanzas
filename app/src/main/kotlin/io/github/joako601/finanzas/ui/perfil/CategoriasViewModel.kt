@@ -10,15 +10,15 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import io.github.joako601.finanzas.FinanzasApp
+import io.github.joako601.finanzas.KrenApp
 import io.github.joako601.finanzas.core.domain.libro.Cuenta
 import io.github.joako601.finanzas.core.domain.libro.ErrorCategoria
 import io.github.joako601.finanzas.core.domain.libro.RepositorioLibro
 import io.github.joako601.finanzas.core.domain.libro.ServicioLibro
 import io.github.joako601.finanzas.core.domain.libro.TipoCuenta
-import io.github.joako601.finanzas.ui.movimientos.PalabrasDictado
-import io.github.joako601.finanzas.ui.movimientos.PreferenciaPalabrasDictado
-import io.github.joako601.finanzas.ui.movimientos.limpiarPalabra
+import io.github.joako601.finanzas.ui.dictado.PalabrasDictado
+import io.github.joako601.finanzas.ui.dictado.PreferenciaPalabrasDictado
+import io.github.joako601.finanzas.ui.dictado.limpiarPalabra
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -119,7 +119,7 @@ class CategoriasViewModel(
     companion object {
         val Fabrica: ViewModelProvider.Factory = viewModelFactory {
             initializer {
-                val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as FinanzasApp
+                val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as KrenApp
                 CategoriasViewModel(
                     repositorio = app.contenedor.repositorioLibro,
                     servicio = app.contenedor.servicioLibro,

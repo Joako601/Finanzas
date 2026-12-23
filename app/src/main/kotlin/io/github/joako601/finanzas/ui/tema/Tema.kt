@@ -96,7 +96,7 @@ internal val EsquemaOscuro = darkColorScheme(
 
 /** Colores semánticos propios que Material no trae: sentido del dinero, avisos y fondo de íconos. */
 @Immutable
-data class ColoresFinanzas(
+data class ColoresKren(
     val ingreso: Color,
     val gasto: Color,
     val aviso: Color,
@@ -104,7 +104,7 @@ data class ColoresFinanzas(
     val icono: Color,
 )
 
-private val ColoresClaros = ColoresFinanzas(
+private val ColoresClaros = ColoresKren(
     ingreso = Color(0xFF16803C),
     gasto = Color(0xFFD92D20),
     aviso = Color(0xFFB54708),
@@ -112,7 +112,7 @@ private val ColoresClaros = ColoresFinanzas(
     icono = Tinta,
 )
 
-private val ColoresOscuros = ColoresFinanzas(
+private val ColoresOscuros = ColoresKren(
     ingreso = Color(0xFF30D158),
     gasto = Color(0xFFFF453A),
     aviso = Color(0xFFFF9F0A),
@@ -120,13 +120,13 @@ private val ColoresOscuros = ColoresFinanzas(
     icono = Papel,
 )
 
-private val LocalColoresFinanzas = staticCompositionLocalOf { ColoresClaros }
+private val LocalColoresKren = staticCompositionLocalOf { ColoresClaros }
 
-/** Acceso a los colores propios: `TemaFinanzas.colores.ingreso`. */
-object TemaFinanzas {
-    val colores: ColoresFinanzas
+/** Acceso a los colores propios: `TemaKren.colores.ingreso`. */
+object TemaKren {
+    val colores: ColoresKren
         @Composable @ReadOnlyComposable
-        get() = LocalColoresFinanzas.current
+        get() = LocalColoresKren.current
 }
 
 private val Formas = Shapes(
@@ -194,11 +194,11 @@ private val Tipografia = Typography().run {
  * de pantalla): la app tiene identidad propia (D-014).
  */
 @Composable
-fun TemaFinanzas(
+fun TemaKren(
     oscuro: Boolean = isSystemInDarkTheme(),
     contenido: @Composable () -> Unit,
 ) {
-    CompositionLocalProvider(LocalColoresFinanzas provides if (oscuro) ColoresOscuros else ColoresClaros) {
+    CompositionLocalProvider(LocalColoresKren provides if (oscuro) ColoresOscuros else ColoresClaros) {
         MaterialTheme(
             colorScheme = if (oscuro) EsquemaOscuro else EsquemaClaro,
             shapes = Formas,

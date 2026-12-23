@@ -66,15 +66,15 @@ import androidx.compose.ui.window.Dialog
 import io.github.joako601.finanzas.R
 import io.github.joako601.finanzas.core.domain.libro.ClaseMovimiento
 import io.github.joako601.finanzas.core.domain.libro.MovimientoResumido
-import io.github.joako601.finanzas.nube.componentes.llegaDelDedo
-import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadas
-import io.github.joako601.finanzas.nube.componentes.toqueTactil
+import io.github.joako601.finanzas.core.ui.llegaDelDedo
+import io.github.joako601.finanzas.core.ui.rememberAnimacionesDesactivadas
+import io.github.joako601.finanzas.core.ui.toqueTactil
 import io.github.joako601.finanzas.ui.componentes.IconoEnCirculo
 import io.github.joako601.finanzas.ui.componentes.TextoDiscreto
 import io.github.joako601.finanzas.ui.componentes.enPantalla
 import io.github.joako601.finanzas.ui.componentes.iconoDe
 import io.github.joako601.finanzas.ui.formatoCorto
-import io.github.joako601.finanzas.ui.tema.TemaFinanzas
+import io.github.joako601.finanzas.ui.tema.TemaKren
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -130,7 +130,7 @@ internal fun TicketEliminar(movimiento: MovimientoResumido, onConfirmar: () -> U
 
     Dialog(onDismissRequest = { if (!roto) onCancelar() }) {
         // El papel es papel: blanco también en modo oscuro.
-        TemaFinanzas(oscuro = false) {
+        TemaKren(oscuro = false) {
             Column(Modifier.widthIn(max = 322.dp).llegaDelDedo(), horizontalAlignment = Alignment.CenterHorizontally) {
                 CuerpoTicket(
                     movimiento = movimiento,
@@ -245,7 +245,7 @@ private fun CuerpoTicket(movimiento: MovimientoResumido, esIngreso: Boolean, mod
             Text(stringResource(R.string.total), style = MaterialTheme.typography.titleMedium, color = colores.onSurface)
             TextoDiscreto(
                 (if (esIngreso) "+" else "−") + movimiento.monto.enPantalla(),
-                color = if (esIngreso) TemaFinanzas.colores.ingreso else TemaFinanzas.colores.gasto,
+                color = if (esIngreso) TemaKren.colores.ingreso else TemaKren.colores.gasto,
                 style = MaterialTheme.typography.headlineLarge.copy(fontSize = 28.sp, lineHeight = 34.sp),
             )
         }

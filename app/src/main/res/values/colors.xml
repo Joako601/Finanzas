@@ -5,4 +5,9 @@
     <color name="fondo_ventana">#F5F5F7</color>
     <!-- Mismo carbón que el splash animado de Kren (SplashAnimadoKren), en claro y oscuro. -->
     <color name="fondo_splash">#111111</color>
+    <!-- Widget: los mismos tonos que Tema.kt. -->
+    <color name="widget_fondo">#FFFFFF</color>
+    <color name="widget_boton">#E8E8ED</color>
+    <color name="widget_texto">#111111</color>
+    <color name="widget_secundario">#6E6E73</color>
 </resources>

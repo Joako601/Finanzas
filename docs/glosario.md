@@ -8,7 +8,7 @@ código y las decisiones sin conocer la banca mexicana.
 
 | Término | Qué significa | En el código |
 |---|---|---|
-| **Quincena** | El sueldo se paga dos veces al mes, normalmente el 15 y el último día. Es el ritmo con que se planea el gasto. | `Periodicidad` de `Recurrente` |
+| **Quincena** | El sueldo se paga dos veces al mes, normalmente el 15 y el último día. Es el ritmo con que se planea el gasto. | `Periodicidad` de `Recurrente`, `PeriodoAnalisis.QUINCENA` |
 | **Fecha de corte** | Día del mes en que el banco cierra el periodo de la tarjeta de crédito y calcula lo que se debe. | `Tarjeta.diaDeCorte`, `CalendarioTarjeta` |
 | **Fecha límite de pago** | Día, unos 20 días después del corte, hasta el que se puede pagar sin intereses. | `Tarjeta.diaLimite` |
 | **Estado de cuenta** | Documento mensual del banco con lo que se debe en el corte. Kren no lo calcula: el usuario captura sus cifras (D-011). | `EstadoDeCuenta` |
@@ -33,7 +33,8 @@ código y las decisiones sin conocer la banca mexicana.
 | **Libro** | Todos los movimientos del usuario. Vive solo en el teléfono. | `RepositorioLibro`, `:core:data` |
 | **Partida doble** | Cada movimiento se guarda como asientos que suman cero: lo que sale de una cuenta entra en otra (D-002). | `Movimiento`, `Asiento` |
 | **Asiento** | Una línea de un movimiento: una cuenta y un monto con signo. | `asiento` |
-| **Cuenta** | Cualquier lugar por donde pasa dinero: efectivo, débito, tarjeta y también cada categoría de gasto o ingreso. | `cuenta.tipo`: `ACTIVO`, `PASIVO`, `GASTO`, `INGRESO`, `CAPITAL` |
+| **Cuenta** | Cualquier lugar por donde pasa dinero: efectivo, débito, tarjeta y también cada categoría de gasto o ingreso. | `cuenta.tipo`: `ACTIVO`, `PASIVO`, `GASTO`, `INGRESO`, `CAPITAL`, `PERSONA` |
+| **Persona** | Alguien con quien hay un préstamo. Saldo positivo: te debe; negativo: le debes (D-035). | Cuenta de tipo `PERSONA` |
 | **Categoría** | Una cuenta de tipo `GASTO` o `INGRESO`. | `Cuenta` |
 | **Dinero** | Monto en centavos como `Long`, nunca `Double` (D-003). | `Dinero` |
 | **Disponible real** | El saldo más bajo que tendrá el usuario en los próximos 30 días, después de pagos fijos, tarjetas y metas (D-017). | `LineaDeTiempo` |

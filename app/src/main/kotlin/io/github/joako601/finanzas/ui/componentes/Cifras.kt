@@ -59,9 +59,9 @@ import androidx.compose.ui.util.lerp
 import io.github.joako601.finanzas.R
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
 import io.github.joako601.finanzas.core.domain.dinero.pesoFrenteA
-import io.github.joako601.finanzas.nube.componentes.MONTO_OCULTO
-import io.github.joako601.finanzas.nube.componentes.UltimoToque
-import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadas
+import io.github.joako601.finanzas.core.ui.MONTO_OCULTO
+import io.github.joako601.finanzas.core.ui.UltimoToque
+import io.github.joako601.finanzas.core.ui.rememberAnimacionesDesactivadas
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch

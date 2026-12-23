@@ -1,6 +1,6 @@
 package io.github.joako601.finanzas.nube.recuperar
 
-import io.github.joako601.finanzas.nube.componentes.llegaDelDedo
+import io.github.joako601.finanzas.core.ui.llegaDelDedo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.defaultMinSize
@@ -35,8 +35,8 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.joako601.finanzas.nube.R
-import io.github.joako601.finanzas.nube.componentes.AnimacionLottie
-import io.github.joako601.finanzas.nube.componentes.CargandoKren
+import io.github.joako601.finanzas.core.ui.AnimacionLottie
+import io.github.joako601.finanzas.core.ui.CargandoKren
 import io.github.joako601.finanzas.nube.sesion.RepositorioSesion
 
 /**

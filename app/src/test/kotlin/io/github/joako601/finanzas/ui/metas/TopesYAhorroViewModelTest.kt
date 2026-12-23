@@ -1,15 +1,15 @@
 package io.github.joako601.finanzas.ui.metas
 
+import io.github.joako601.finanzas.ui.movimientos.LibroEnMemoria
+import io.github.joako601.finanzas.ui.recurrentes.RecurrentesFalso
+import io.github.joako601.finanzas.ui.tarjetas.TarjetasFalso
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
 import io.github.joako601.finanzas.core.domain.libro.ClaseRegistro
 import io.github.joako601.finanzas.core.domain.libro.Cuenta
 import io.github.joako601.finanzas.core.domain.libro.CuentaId
 import io.github.joako601.finanzas.core.domain.libro.Movimiento
-import io.github.joako601.finanzas.core.domain.libro.MovimientoId
 import io.github.joako601.finanzas.core.domain.libro.Registro
-import io.github.joako601.finanzas.core.domain.libro.RepositorioLibro
 import io.github.joako601.finanzas.core.domain.libro.TipoCuenta
-import io.github.joako601.finanzas.core.domain.libro.saldosPorCuenta
 import io.github.joako601.finanzas.core.domain.metas.ErrorMovimientoMeta
 import io.github.joako601.finanzas.core.domain.metas.ErrorTope
 import io.github.joako601.finanzas.core.domain.metas.MetaAhorro
@@ -21,10 +21,6 @@ import io.github.joako601.finanzas.core.domain.metas.TopeCategoria
 import io.github.joako601.finanzas.core.domain.recurrentes.Periodicidad
 import io.github.joako601.finanzas.core.domain.recurrentes.Recurrente
 import io.github.joako601.finanzas.core.domain.recurrentes.RecurrenteId
-import io.github.joako601.finanzas.core.domain.recurrentes.RepositorioRecurrentes
-import io.github.joako601.finanzas.core.domain.tarjetas.EstadoDeCuenta
-import io.github.joako601.finanzas.core.domain.tarjetas.RepositorioTarjetas
-import io.github.joako601.finanzas.core.domain.tarjetas.Tarjeta
 import io.github.joako601.finanzas.ui.disponible.calcularLinea
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -55,14 +51,14 @@ class TopesYAhorroViewModelTest {
     private val comida = Cuenta(CuentaId(2), "Comida fuera", TipoCuenta.GASTO)
     private val super_ = Cuenta(CuentaId(3), "Súper y despensa", TipoCuenta.GASTO)
 
-    private val libro = LibroFalsoMetas(
+    private val libro = libroCon(
         cuentas = listOf(efectivo, comida, super_),
         movimientosIniciales = listOf(
             Registro.gasto(LocalDate(2026, 10, 10), Dinero.pesos(1_850), efectivo, comida),
         ),
     )
-    private val tarjetas = TarjetasFalsoMetas()
-    private val recurrentes = RecurrentesFalsoMetas()
+    private val tarjetas = TarjetasFalso(emptyList(), emptyList())
+    private val recurrentes = RecurrentesFalso(emptyList())
     private val metas = MetasFalso()
 
     @Before
@@ -261,7 +257,7 @@ class TopesYAhorroViewModelTest {
     @Test
     fun sobre_reserva_en_metas_coincide_con_disponible_real_descontando_pagos_proximos() = runTest {
         val capital = Cuenta(CuentaId(99), "Saldos iniciales", TipoCuenta.CAPITAL)
-        val libroConSaldo = LibroFalsoMetas(
+        val libroConSaldo = libroCon(
             cuentas = listOf(efectivo, comida, super_, capital),
             movimientosIniciales = listOf(
                 Registro.saldoInicial(hoy, efectivo, Dinero.pesos(5_000), capital),
@@ -295,50 +291,8 @@ class TopesYAhorroViewModelTest {
     }
 }
 
-private class TarjetasFalsoMetas : RepositorioTarjetas {
-    val tarjetas = MutableStateFlow<List<Tarjeta>>(emptyList())
-    val estados = MutableStateFlow<List<EstadoDeCuenta>>(emptyList())
-    override fun observarTarjetas(): Flow<List<Tarjeta>> = tarjetas
-    override fun observarEstadosDeCuenta(): Flow<List<EstadoDeCuenta>> = estados
-    override suspend fun guardarTarjeta(cuenta: Cuenta, lineaDeCredito: Dinero, diaDeCorte: Int, diaLimite: Int): Tarjeta =
-        error("no se usa")
-    override suspend fun actualizarTarjeta(cuenta: Cuenta, lineaDeCredito: Dinero, diaDeCorte: Int, diaLimite: Int): Tarjeta =
-        error("no se usa")
-    override suspend fun guardarEstadoDeCuenta(estado: EstadoDeCuenta) = error("no se usa")
-    override suspend fun guardarTasaAnual(tarjeta: CuentaId, tasa: Int) = error("no se usa")
-    override suspend fun eliminarEstadoDeCuenta(tarjetaId: CuentaId, fechaCorte: LocalDate) = error("no se usa")
-}
-
-private class RecurrentesFalsoMetas : RepositorioRecurrentes {
-    val lista = MutableStateFlow<List<Recurrente>>(emptyList())
-    override fun observarRecurrentes(): Flow<List<Recurrente>> = lista
-    override suspend fun guardar(recurrente: Recurrente): RecurrenteId = error("no se usa")
-    override suspend fun actualizar(recurrente: Recurrente) = error("no se usa")
-    override suspend fun cambiarProxima(id: RecurrenteId, proxima: LocalDate) = error("no se usa")
-    override suspend fun eliminar(id: RecurrenteId) = error("no se usa")
-}
-
-private class LibroFalsoMetas(
-    cuentas: List<Cuenta>,
-    movimientosIniciales: List<Movimiento>,
-) : RepositorioLibro {
-    private val cuentas = MutableStateFlow(cuentas)
-    private val movimientos = MutableStateFlow(movimientosIniciales)
-
-    override fun observarCuentas(): Flow<List<Cuenta>> = cuentas
-    override fun observarSaldos(): Flow<Map<CuentaId, Dinero>> = movimientos.map { saldosPorCuenta(it) }
-    override fun observarMovimientos(): Flow<List<Movimiento>> = movimientos
-    override suspend fun registrar(movimiento: Movimiento): MovimientoId = error("no se usa")
-    override suspend fun actualizar(movimiento: Movimiento) = error("no se usa")
-    override suspend fun eliminar(id: MovimientoId) = error("no se usa")
-    override suspend fun crearCuenta(nombre: String, tipo: TipoCuenta): Cuenta = error("no se usa")
-    override suspend fun actualizarNombreCuenta(id: CuentaId, nombre: String) = error("no se usa")
-    override suspend fun actualizarIcono(id: CuentaId, icono: String?) = error("no se usa")
-    override suspend fun actualizarDatosBanco(id: CuentaId, clabe: String?, terminacion: String?) = error("no se usa")
-    override suspend fun cambiarArchivada(id: CuentaId, archivada: Boolean) = error("no se usa")
-    override suspend fun cuentaDeSaldosIniciales(): Cuenta = error("no se usa")
-    override suspend fun <T> enTransaccion(bloque: suspend () -> T): T = bloque()
-}
+private fun libroCon(cuentas: List<Cuenta>, movimientosIniciales: List<Movimiento>) =
+    LibroEnMemoria(cuentas).also { it.movimientos.value = movimientosIniciales }
 
 private class MetasFalso : RepositorioMetas {
     val topes = MutableStateFlow<List<TopeCategoria>>(emptyList())

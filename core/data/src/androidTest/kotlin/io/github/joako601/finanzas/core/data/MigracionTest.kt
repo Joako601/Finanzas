@@ -29,7 +29,7 @@ class MigracionTest {
     @get:Rule
     val ayudante = MigrationTestHelper(
         InstrumentationRegistry.getInstrumentation(),
-        FinanzasDatabase::class.java,
+        KrenDatabase::class.java,
     )
 
     @Test
@@ -52,7 +52,7 @@ class MigracionTest {
 
         // Abre la base migrada con Room, como lo hará la app nueva, y lee con el repositorio.
         val contexto = InstrumentationRegistry.getInstrumentation().targetContext
-        val baseDeDatos = Room.databaseBuilder(contexto, FinanzasDatabase::class.java, nombre).build()
+        val baseDeDatos = Room.databaseBuilder(contexto, KrenDatabase::class.java, nombre).build()
         try {
             val repositorio = RepositorioLibroRoom(baseDeDatos)
             // Room abre en la versión actual: pasa también por 3→4, que agrega la categoría de impuestos al final.
@@ -231,7 +231,7 @@ class MigracionTest {
             }
         }
         val contexto = InstrumentationRegistry.getInstrumentation().targetContext
-        val baseDeDatos = Room.databaseBuilder(contexto, FinanzasDatabase::class.java, nombre).build()
+        val baseDeDatos = Room.databaseBuilder(contexto, KrenDatabase::class.java, nombre).build()
         try {
             val repositorio = RepositorioLibroRoom(baseDeDatos)
             val compra = repositorio.observarMovimientos().first().single()
@@ -268,7 +268,7 @@ class MigracionTest {
             db.query("SELECT COUNT(*) FROM aporte_meta").use { c -> c.moveToFirst(); assertEquals(0, c.getInt(0)) }
         }
         val contexto = InstrumentationRegistry.getInstrumentation().targetContext
-        val baseDeDatos = Room.databaseBuilder(contexto, FinanzasDatabase::class.java, nombre).build()
+        val baseDeDatos = Room.databaseBuilder(contexto, KrenDatabase::class.java, nombre).build()
         try {
             val tarjetas = io.github.joako601.finanzas.core.data.tarjetas.RepositorioTarjetasRoom(baseDeDatos.tarjetasDao())
             assertEquals(null, tarjetas.observarTarjetas().first().single().tasaAnual)

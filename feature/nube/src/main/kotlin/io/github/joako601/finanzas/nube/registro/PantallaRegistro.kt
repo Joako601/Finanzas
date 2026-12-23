@@ -1,6 +1,6 @@
 package io.github.joako601.finanzas.nube.registro
 
-import io.github.joako601.finanzas.nube.componentes.llegaDelDedo
+import io.github.joako601.finanzas.core.ui.llegaDelDedo
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -56,18 +56,16 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.joako601.finanzas.nube.R
-import io.github.joako601.finanzas.nube.componentes.AnimacionLottie
+import io.github.joako601.finanzas.core.ui.AnimacionLottie
 import io.github.joako601.finanzas.nube.componentes.BannerAvisoNube
-import io.github.joako601.finanzas.nube.componentes.BotonPrincipal
+import io.github.joako601.finanzas.core.ui.BotonPrincipal
 import io.github.joako601.finanzas.nube.componentes.IconoVisibilidad
 import io.github.joako601.finanzas.nube.componentes.TransformacionContrasena
 import io.github.joako601.finanzas.nube.sesion.RepositorioSesion
-import io.github.joako601.finanzas.nube.sesion.RepositorioSesionFalso
 
 /**
  * Pantalla de registro de cuenta institucional (`@tecdesoftware.edu.mx`).
@@ -544,15 +542,4 @@ private fun mensajeErrorContrasena(error: ErrorContrasenaRegistro): String = whe
 private fun mensajeErrorConfirmacion(error: ErrorConfirmacionRegistro): String = when (error) {
     ErrorConfirmacionRegistro.Vacia -> stringResource(R.string.registro_error_confirmacion_vacia)
     ErrorConfirmacionRegistro.NoCoincide -> stringResource(R.string.registro_error_confirmacion_no_coincide)
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun PreviewPantallaRegistro() {
-    MaterialTheme {
-        PantallaRegistro(
-            repositorioSesion = RepositorioSesionFalso(),
-            onIrALogin = {},
-        )
-    }
 }

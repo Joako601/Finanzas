@@ -99,13 +99,16 @@ public class ServicioLibro(
         fecha: LocalDate,
         clabe: String? = null,
         terminacion: String? = null,
+        /** [TipoCuenta.PERSONA] da de alta a alguien; un saldo negativo es lo que le debes (D-035). */
+        tipo: TipoCuenta = TipoCuenta.ACTIVO,
     ): Cuenta {
+        require(tipo == TipoCuenta.ACTIVO || tipo == TipoCuenta.PERSONA) { "Una tarjeta se crea con ServicioTarjetas" }
         val nombreLimpio = nombre.trim()
         require(nombreLimpio.isNotEmpty()) { "La cuenta necesita nombre" }
         require(nombreLimpio.length <= Cuenta.LARGO_MAXIMO_NOMBRE) { "Nombre de cuenta demasiado largo" }
         return repositorio.enTransaccion {
             // copy valida los datos antes de escribirlos.
-            val cuenta = repositorio.crearCuenta(nombreLimpio, TipoCuenta.ACTIVO).copy(clabe = clabe, terminacion = terminacion)
+            val cuenta = repositorio.crearCuenta(nombreLimpio, tipo).copy(clabe = clabe, terminacion = terminacion)
             if (clabe != null || terminacion != null) repositorio.actualizarDatosBanco(cuenta.id, clabe, terminacion)
             if (!saldoInicial.esCero) {
                 val capital = repositorio.cuentaDeSaldosIniciales()
@@ -135,7 +138,7 @@ public class ServicioLibro(
         val terminacion = if (cuenta.esEfectivo) cuenta.terminacion else terminacion
         require(nombreLimpio.isNotEmpty()) { "La cuenta necesita nombre" }
         require(nombreLimpio.length <= Cuenta.LARGO_MAXIMO_NOMBRE) { "Nombre de cuenta demasiado largo" }
-        require(cuenta.tipo == TipoCuenta.ACTIVO) { "Solo se editan cuentas de dinero" }
+        require(cuenta.tipo == TipoCuenta.ACTIVO || cuenta.tipo == TipoCuenta.PERSONA) { "Solo se editan cuentas de dinero o personas" }
         return repositorio.enTransaccion {
             val actualizada = cuenta.copy(nombre = nombreLimpio, clabe = clabe, terminacion = terminacion)
             if (nombreLimpio != cuenta.nombre) {

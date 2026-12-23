@@ -26,10 +26,10 @@ import io.github.joako601.finanzas.ui.movimientos.AccionesTarjetas
 import io.github.joako601.finanzas.ui.movimientos.ContenidoMovimientos
 import io.github.joako601.finanzas.ui.movimientos.DiaDeMovimientos
 import io.github.joako601.finanzas.ui.movimientos.EstadoMovimientos
-import io.github.joako601.finanzas.ui.movimientos.SaldoCuenta
+import io.github.joako601.finanzas.ui.cuentas.SaldoCuenta
 import io.github.joako601.finanzas.ui.recurrentes.EstadoRecurrentes
 import io.github.joako601.finanzas.ui.tarjetas.EstadoTarjetas
-import io.github.joako601.finanzas.ui.tema.TemaFinanzas
+import io.github.joako601.finanzas.ui.tema.TemaKren
 import kotlinx.datetime.LocalDate
 import org.junit.Rule
 import org.junit.Test
@@ -73,7 +73,7 @@ class AccesibilidadTest {
         )
         val linea = LineaDeTiempo.calcular(cuentas, saldos, emptyList(), emptyList(), emptyList(), emptyList(), hoy, emptyList())
         regla.setContent {
-            TemaFinanzas {
+            TemaKren {
                 ContenidoMovimientos(
                     estado = estado,
                     estadoTarjetas = EstadoTarjetas(cargando = false),

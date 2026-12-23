@@ -44,8 +44,8 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.github.joako601.finanzas.nube.R
-import io.github.joako601.finanzas.nube.componentes.CargandoKren
-import io.github.joako601.finanzas.nube.componentes.toqueTactil
+import io.github.joako601.finanzas.core.ui.CargandoKren
+import io.github.joako601.finanzas.core.ui.toqueTactil
 
 /**
  * Formulario de producto con vista previa en vivo: arriba se ve la tarjeta tal como la

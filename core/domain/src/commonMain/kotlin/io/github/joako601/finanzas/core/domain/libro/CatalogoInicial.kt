@@ -11,6 +11,9 @@ public object CatalogoInicial {
 
     public data class Semilla(val nombre: String, val tipo: TipoCuenta)
 
+    /** La categoría con que se abre una devolución a la tarjeta (D-035). */
+    public const val REEMBOLSOS: String = "Reembolsos"
+
     public val CUENTA_EFECTIVO: Semilla = Semilla("Efectivo", TipoCuenta.ACTIVO)
     public val CUENTA_SALDOS_INICIALES: Semilla = Semilla("Saldos iniciales", TipoCuenta.CAPITAL)
 
@@ -39,7 +42,7 @@ public object CatalogoInicial {
         "Aguinaldo",
         "PTU",
         "Ventas y trabajos extra",
-        "Reembolsos",
+        REEMBOLSOS,
         "Otros ingresos",
     )
 

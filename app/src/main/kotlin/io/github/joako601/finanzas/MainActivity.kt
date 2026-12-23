@@ -1,6 +1,10 @@
 package io.github.joako601.finanzas
 
-import io.github.joako601.finanzas.nube.componentes.UltimoToque
+import android.content.Intent
+import kotlinx.coroutines.launch
+import io.github.joako601.finanzas.widget.Accesos
+import io.github.joako601.finanzas.widget.WidgetDisponible
+import io.github.joako601.finanzas.core.ui.UltimoToque
 import androidx.compose.ui.geometry.Offset
 import android.view.MotionEvent
 import android.app.KeyguardManager
@@ -35,11 +39,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import io.github.joako601.finanzas.ui.componentes.EstadoSplashKren
 import io.github.joako601.finanzas.ui.componentes.SplashAnimadoKren
-import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadas
+import io.github.joako601.finanzas.core.ui.rememberAnimacionesDesactivadas
 import io.github.joako601.finanzas.ui.perfil.PreferenciasPrivacidad
 import io.github.joako601.finanzas.ui.perfil.aplicarPantallaSegura
 import io.github.joako601.finanzas.ui.perfil.dispositivoSeguro
-import io.github.joako601.finanzas.ui.tema.TemaFinanzas
+import io.github.joako601.finanzas.ui.tema.TemaKren
 
 /**
  * Única Activity de la app. Con Compose, las pantallas son funciones y no Activities;
@@ -65,6 +69,8 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Al girar, el pedido del widget o del atajo ya se atendió.
+        if (savedInstanceState == null) Accesos.recibir(intent)
         // Se crea en onCreate: si la Activity se recrea con la hoja abierta, la hoja vuelve a este callback.
         promptDesbloqueo = BiometricPrompt(
             this,
@@ -96,7 +102,7 @@ class MainActivity : FragmentActivity() {
                 ModoTema.CLARO -> false
                 ModoTema.OSCURO -> true
             }
-            TemaFinanzas(oscuro = oscuro) {
+            TemaKren(oscuro = oscuro) {
                 val sinAnimaciones = rememberAnimacionesDesactivadas()
                 // `remember` (no `rememberSaveable`) + `EstadoSplashKren.yaMostrado` garantiza:
                 // 1) 0 frames de parpadeo si las animaciones del sistema están desactivadas.
@@ -172,9 +178,20 @@ class MainActivity : FragmentActivity() {
         bloqueada.value = debeBloquear()
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        Accesos.recibir(intent)
+    }
+
     override fun onStop() {
         super.onStop()
-        if (!isChangingConfigurations) enSegundoPlanoDesde = SystemClock.elapsedRealtime()
+        if (isChangingConfigurations) return
+        enSegundoPlanoDesde = SystemClock.elapsedRealtime()
+        val app = applicationContext as KrenApp
+        app.contenedor.alcance.launch {
+            WidgetDisponible.actualizar(app, app.contenedor)
+            Accesos.publicarAtajos(app)
+        }
     }
 
     // Si el teléfono ya no tiene PIN, no se puede confirmar nada: no se deja al usuario fuera.

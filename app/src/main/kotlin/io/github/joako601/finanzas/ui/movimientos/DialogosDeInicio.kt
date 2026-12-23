@@ -1,9 +1,11 @@
 package io.github.joako601.finanzas.ui.movimientos
 
+import io.github.joako601.finanzas.ui.cuentas.CuentasViewModel
+import io.github.joako601.finanzas.ui.cuentas.SaldoCuenta
 import io.github.joako601.finanzas.ui.disponible.EstadoLineaDeTiempo
 import io.github.joako601.finanzas.ui.componentes.enPantalla
 import androidx.compose.ui.Modifier
-import io.github.joako601.finanzas.nube.componentes.llegaDelDedo
+import io.github.joako601.finanzas.core.ui.llegaDelDedo
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -213,6 +215,7 @@ internal fun DialogosDeInicio(
                 onEditarTarjeta = { tarjetasViewModel.abrirEdicionTarjeta(resumen.tarjeta) },
                 onCapturarEstado = { estadoDeCuentaViewModel.abrir(resumen) },
                 onPagar = { pagoViewModel.abrir(resumen) },
+                onDevolucion = { viewModel.abrirCaptura(devolucionA = resumen.tarjeta.id) },
                 onCerrar = tarjetasViewModel::cerrarDetalle,
                 onEditarEstado = { estadoDeCuentaViewModel.abrirEdicion(resumen.tarjeta, it) },
                 onElegirAjuste = { tarjetasViewModel.elegirAjusteInhabil(resumen.tarjeta.id, it) },

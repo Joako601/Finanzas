@@ -25,12 +25,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
+import io.github.joako601.finanzas.ui.componentes.recorrerConDedo
 import io.github.joako601.finanzas.R
 import io.github.joako601.finanzas.core.domain.analisis.CierrePatrimonio
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
-import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadas
+import io.github.joako601.finanzas.core.ui.rememberAnimacionesDesactivadas
 import io.github.joako601.finanzas.ui.formatoMesCorto
-import io.github.joako601.finanzas.ui.tema.TemaFinanzas
+import io.github.joako601.finanzas.ui.tema.TemaKren
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.floor
@@ -83,8 +84,8 @@ internal fun EscaleraPatrimonio(
     val tinta = MaterialTheme.colorScheme.onSurface
     val secundario = MaterialTheme.colorScheme.onSurfaceVariant
     val linea = MaterialTheme.colorScheme.outlineVariant
-    val ingreso = TemaFinanzas.colores.ingreso
-    val gasto = TemaFinanzas.colores.gasto
+    val ingreso = TemaKren.colores.ingreso
+    val gasto = TemaKren.colores.gasto
     val estilo = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum")
     val medidor = rememberTextMeasurer()
     val textoHoy = stringResource(R.string.hoy)

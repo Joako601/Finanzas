@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -49,7 +48,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import io.github.joako601.finanzas.R
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
-import io.github.joako601.finanzas.core.domain.dinero.sumar
 import io.github.joako601.finanzas.core.domain.libro.Cuenta
 import io.github.joako601.finanzas.core.domain.libro.CuentaId
 import io.github.joako601.finanzas.core.domain.libro.ErrorRegistro
@@ -60,21 +58,21 @@ import io.github.joako601.finanzas.core.domain.tarjetas.ErrorTarjeta
 import io.github.joako601.finanzas.core.domain.tarjetas.SimulacionPagoTarjeta
 import io.github.joako601.finanzas.ui.componentes.HojaFormulario
 import io.github.joako601.finanzas.ui.componentes.enPantalla
-import io.github.joako601.finanzas.nube.componentes.BotonPrincipal
-import io.github.joako601.finanzas.nube.componentes.BotonSecundario
+import io.github.joako601.finanzas.core.ui.BotonPrincipal
+import io.github.joako601.finanzas.core.ui.BotonSecundario
 import io.github.joako601.finanzas.ui.componentes.Campo
 import io.github.joako601.finanzas.ui.componentes.ErrorAlGuardar
 import io.github.joako601.finanzas.ui.componentes.SelectorFecha
 import io.github.joako601.finanzas.ui.componentes.TECLADO_MONTO
-import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas
+import io.github.joako601.finanzas.ui.componentes.TarjetaKren
 import io.github.joako601.finanzas.ui.componentes.limpiarMonto
 import io.github.joako601.finanzas.ui.formatoCorto
-import io.github.joako601.finanzas.ui.movimientos.CampoTerminacion
-import io.github.joako601.finanzas.ui.movimientos.ConfirmarArchivar
-import io.github.joako601.finanzas.ui.movimientos.ERRORES_MONTO
-import io.github.joako601.finanzas.ui.movimientos.SelectorBanco
-import io.github.joako601.finanzas.ui.movimientos.textoEditable
-import io.github.joako601.finanzas.ui.tema.TemaFinanzas
+import io.github.joako601.finanzas.ui.cuentas.CampoTerminacion
+import io.github.joako601.finanzas.ui.cuentas.ConfirmarArchivar
+import io.github.joako601.finanzas.ui.componentes.ERRORES_MONTO
+import io.github.joako601.finanzas.ui.cuentas.SelectorBanco
+import io.github.joako601.finanzas.ui.componentes.textoEditable
+import io.github.joako601.finanzas.ui.tema.TemaKren
 import kotlinx.coroutines.launch
 import io.github.joako601.finanzas.ui.componentes.DialogoConfirmarEliminar
 
@@ -395,12 +393,12 @@ private fun BloqueSimulacionIntereses(
 
     val (colorTexto, titulo, detalle) = when (simulacion.categoria) {
         CategoriaSimulacionPago.LIQUIDACION_TOTAL -> Triple(
-            TemaFinanzas.colores.ingreso,
+            TemaKren.colores.ingreso,
             stringResource(R.string.pago_sim_liquidacion_total),
             null,
         )
         CategoriaSimulacionPago.SIN_INTERESES -> Triple(
-            TemaFinanzas.colores.ingreso,
+            TemaKren.colores.ingreso,
             if (simulacion.deudaRestanteTrasPago.esPositivo) {
                 stringResource(R.string.pago_sim_sin_intereses, simulacion.deudaRestanteTrasPago.formatear())
             } else {
@@ -414,12 +412,12 @@ private fun BloqueSimulacionIntereses(
             null,
         )
         CategoriaSimulacionPago.SIN_ESTADO_CAPTURADO -> Triple(
-            TemaFinanzas.colores.aviso,
+            TemaKren.colores.aviso,
             stringResource(R.string.pago_sim_sin_estado_titulo),
             stringResource(R.string.pago_sim_sin_estado_detalle, simulacion.deudaRestanteTrasPago.formatear()),
         )
         CategoriaSimulacionPago.GENERA_INTERESES_ORDINARIOS -> Triple(
-            TemaFinanzas.colores.aviso,
+            TemaKren.colores.aviso,
             stringResource(R.string.pago_sim_intereses_titulo, simulacion.saldoFinanciado.formatear()),
             stringResource(
                 R.string.pago_sim_intereses_detalle,
@@ -612,6 +610,7 @@ fun HojaDetalleTarjeta(
     onEditarTarjeta: () -> Unit,
     onCapturarEstado: () -> Unit,
     onPagar: () -> Unit,
+    onDevolucion: () -> Unit,
     onCerrar: () -> Unit,
     onEditarEstado: (EstadoDeCuenta) -> Unit = {},
     onElegirAjuste: (AjusteInhabil) -> Unit = {},
@@ -664,7 +663,7 @@ fun HojaDetalleTarjeta(
             }
 
             // Tarjeta de Ciclo y Desglose Contable
-            TarjetaFinanzas(modifier = Modifier.fillMaxWidth()) {
+            TarjetaKren(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -716,30 +715,7 @@ fun HojaDetalleTarjeta(
             resumen.contraCetes?.let { BloqueContraCetes(it) }
 
             // Compras a meses activas (D-022): mensualidades facturadas y cuota.
-            if (resumen.compras.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = stringResource(R.string.msi_activas),
-                        style = MaterialTheme.typography.titleSmall,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                    resumen.compras.forEach { compra ->
-                        FilaDatoDetalle(
-                            etiqueta = stringResource(
-                                R.string.msi_fila,
-                                compra.movimiento.descripcion.ifBlank { compra.total.enPantalla() },
-                                compra.facturadasAl(analisis.ultimoCorte),
-                                compra.meses,
-                            ),
-                            valor = stringResource(R.string.msi_cuota, compra.cuota.enPantalla()),
-                        )
-                    }
-                    FilaDatoDetalle(
-                        etiqueta = stringResource(R.string.msi_por_facturar),
-                        valor = resumen.compras.map { it.porFacturarAl(analisis.ultimoCorte) }.sumar().enPantalla(),
-                    )
-                }
-            }
+            if (resumen.compras.isNotEmpty()) BloqueCompras(resumen, stringResource(R.string.msi_activas))
 
             // Acciones rápidas desde la hoja
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -754,6 +730,7 @@ fun HojaDetalleTarjeta(
                     modifier = Modifier.weight(1f),
                 )
             }
+            TextButton(onClick = { cerrarYEjecutar(onDevolucion) }) { Text(stringResource(R.string.registrar_devolucion)) }
 
             // Historial de Estados de Cuenta Capturados
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -833,7 +810,7 @@ fun HojaDetalleTarjeta(
 }
 
 @Composable
-private fun FilaDatoDetalle(
+internal fun FilaDatoDetalle(
     etiqueta: String,
     valor: String,
     resaltar: Boolean = false,
@@ -847,8 +824,9 @@ private fun FilaDatoDetalle(
             text = etiqueta,
             style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            // Una etiqueta larga baja de renglón en vez de aplastar el monto.
+            modifier = Modifier.weight(1f).padding(end = 12.dp),
         )
-        Spacer(Modifier.height(4.dp))
         TextoDiscreto(
             text = valor,
             style = MaterialTheme.typography.titleSmall.copy(

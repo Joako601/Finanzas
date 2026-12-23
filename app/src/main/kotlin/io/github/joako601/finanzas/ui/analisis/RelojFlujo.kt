@@ -39,12 +39,12 @@ import androidx.compose.ui.unit.dp
 import io.github.joako601.finanzas.R
 import io.github.joako601.finanzas.core.domain.analisis.FlujoDia
 import io.github.joako601.finanzas.core.domain.analisis.PeriodoAnalisis
-import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadas
+import io.github.joako601.finanzas.core.ui.rememberAnimacionesDesactivadas
 import io.github.joako601.finanzas.ui.componentes.LocalMontosOcultos
 import io.github.joako601.finanzas.ui.formatoDiaCorto
 import io.github.joako601.finanzas.ui.formatoDiaSemana
 import io.github.joako601.finanzas.ui.formatoMesCorto
-import io.github.joako601.finanzas.ui.tema.TemaFinanzas
+import io.github.joako601.finanzas.ui.tema.TemaKren
 import kotlinx.datetime.LocalDate
 import kotlin.math.PI
 import kotlin.math.abs
@@ -105,8 +105,8 @@ internal fun RelojFlujo(
     val secundario = MaterialTheme.colorScheme.onSurfaceVariant
     val linea = MaterialTheme.colorScheme.outlineVariant
     val superficie = MaterialTheme.colorScheme.surfaceContainerLowest
-    val ingreso = TemaFinanzas.colores.ingreso
-    val gasto = TemaFinanzas.colores.gasto
+    val ingreso = TemaKren.colores.ingreso
+    val gasto = TemaKren.colores.gasto
     val ocultos = LocalMontosOcultos.current
     val medidor = rememberTextMeasurer()
     val estiloChico = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum", textAlign = TextAlign.Center)
@@ -249,10 +249,7 @@ private fun etiquetasDelReloj(dias: List<FlujoDia>, periodo: PeriodoAnalisis): L
         when (periodo) {
             PeriodoAnalisis.HOY -> i to d.fecha.formatoDiaSemana()
             PeriodoAnalisis.TRES_MESES -> if (dia == 1) i to d.fecha.formatoMesCorto() else null
-            else -> when {
-                periodo == PeriodoAnalisis.TREINTA_DIAS && dia == 1 -> i to d.fecha.formatoMesCorto()
-                dia in setOf(1, 8, 15, 22, 29) -> i to dia.toString()
-                else -> null
-            }
+            PeriodoAnalisis.QUINCENA -> if (i % 3 == 0) i to dia.toString() else null
+            PeriodoAnalisis.MES -> if (dia in setOf(1, 8, 15, 22, 29)) i to dia.toString() else null
         }
     }

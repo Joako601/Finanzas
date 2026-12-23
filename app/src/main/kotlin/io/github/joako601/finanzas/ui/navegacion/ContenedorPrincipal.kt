@@ -1,5 +1,8 @@
 package io.github.joako601.finanzas.ui.navegacion
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.first
+import io.github.joako601.finanzas.widget.Accesos
 import io.github.joako601.finanzas.ui.componentes.PaginaDePestana
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
@@ -108,6 +111,15 @@ fun ContenedorPrincipal(
     // "Deshacer" tras eliminar un movimiento u omitir un pago fijo, en cualquier pestaña.
     val movimientosViewModel: MovimientosViewModel = viewModel(factory = MovimientosViewModel.Fabrica)
     val recurrentesViewModel: RecurrentesViewModel = viewModel(factory = RecurrentesViewModel.Fabrica)
+    // Registrar o dictar desde el widget o el ícono (D-034). Una captura a medias no se pisa.
+    val pedido by Accesos.pedido.collectAsStateWithLifecycle()
+    LaunchedEffect(pedido) {
+        val accion = pedido ?: return@LaunchedEffect
+        pestanaActual = PestanaPrincipal.INICIO
+        movimientosViewModel.estado.first { !it.cargando }
+        if (movimientosViewModel.captura.value == null) movimientosViewModel.abrirCaptura(porVoz = accion == Accesos.DICTAR)
+        Accesos.pedido.value = null
+    }
     val avisos = remember { SnackbarHostState() }
     val camino = rememberDineroEnCamino()
     val textoEliminado = stringResource(R.string.movimiento_eliminado)

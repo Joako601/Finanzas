@@ -1,18 +1,13 @@
 package io.github.joako601.finanzas.nube
 
-import io.github.joako601.finanzas.nube.componentes.cambioVertical
+import io.github.joako601.finanzas.core.ui.PaginaKren
+import io.github.joako601.finanzas.core.ui.cambioVertical
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -40,16 +35,15 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.github.joako601.finanzas.nube.componentes.BotonPrincipal
-import io.github.joako601.finanzas.nube.componentes.BotonSecundario
-import io.github.joako601.finanzas.nube.componentes.CargandoKren
+import io.github.joako601.finanzas.core.ui.BotonPrincipal
+import io.github.joako601.finanzas.core.ui.BotonSecundario
+import io.github.joako601.finanzas.core.ui.CargandoKren
 import io.github.joako601.finanzas.nube.login.PantallaLogin
 import io.github.joako601.finanzas.nube.navegacion.RutaNube
 import io.github.joako601.finanzas.nube.recuperar.DialogoRecuperar
 import io.github.joako601.finanzas.nube.registro.PantallaRegistro
 import io.github.joako601.finanzas.nube.sesion.EstadoSesion
 import io.github.joako601.finanzas.nube.sesion.RepositorioSesion
-import io.github.joako601.finanzas.nube.sesion.RepositorioSesionFalso
 import io.github.joako601.finanzas.nube.sesion.UsuarioSesion
 
 /**
@@ -75,18 +69,6 @@ private sealed interface DestinoNube {
 }
 
 /**
- * Mantiene vivo el repositorio de demostración en debug al rotar la pantalla para no
- * perder la sesión ni las cuentas creadas durante la prueba manual.
- */
-private object DemoSesionHolder {
-    val repositorio: RepositorioSesionFalso by lazy {
-        RepositorioSesionFalso(
-            cuentasIniciales = mapOf("demo@tecdesoftware.edu.mx" to "Demo1234!"),
-        )
-    }
-}
-
-/**
  * Punto de entrada público de `:feature:nube` (D-020, D-021).
  *
  * Si `firebase.properties` no estaba configurado al compilar, muestra un aviso claro con
@@ -95,7 +77,7 @@ private object DemoSesionHolder {
 @Composable
 fun SeccionNube(
     onSalir: () -> Unit,
-    onIrAFinanzas: (() -> Unit)? = null,
+    onIrAKren: (() -> Unit)? = null,
     entrada: EntradaNube? = null,
 ) {
     val context = LocalContext.current
@@ -103,18 +85,19 @@ fun SeccionNube(
     val repositorio = contenedor.repositorioSesion
     if (repositorio == null) {
         // Solo en debug permitimos explorar las pantallas con un repositorio falso local
-        // mientras todavía no se configura firebase.properties. En release nunca se habilita.
+        // mientras todavía no se configura firebase.properties. En release [Demo] está vacío.
         var usarDemo by rememberSaveable { mutableStateOf(false) }
-        if (BuildConfig.DEBUG && usarDemo) {
+        val demo = Demo.sesion
+        if (demo != null && usarDemo) {
             SeccionNube(
-                repositorioSesion = DemoSesionHolder.repositorio,
+                repositorioSesion = demo,
                 onSalir = onSalir,
-                onIrAFinanzas = onIrAFinanzas,
+                onIrAKren = onIrAKren,
                 entrada = entrada,
             )
         } else {
             PantallaSinConfigurar(
-                onExplorarDemo = if (BuildConfig.DEBUG) ({ usarDemo = true }) else null,
+                onExplorarDemo = if (demo != null) ({ usarDemo = true }) else null,
                 // Si es la entrada de la app, "Volver" lleva a usarla sin cuenta.
                 onSalir = entrada?.onUsarSinCuenta ?: onSalir,
             )
@@ -123,21 +106,20 @@ fun SeccionNube(
         SeccionNube(
             repositorioSesion = repositorio,
             onSalir = onSalir,
-            onIrAFinanzas = onIrAFinanzas,
+            onIrAKren = onIrAKren,
             entrada = entrada,
         )
     }
 }
 
 /**
- * Sobrecarga con [repositorioSesion] explícito para pruebas y vistas previas con
- * `RepositorioSesionFalso`.
+ * Sobrecarga con [repositorioSesion] explícito, para pruebas y para la demostración de debug.
  */
 @Composable
 fun SeccionNube(
     repositorioSesion: RepositorioSesion,
     onSalir: () -> Unit,
-    onIrAFinanzas: (() -> Unit)? = null,
+    onIrAKren: (() -> Unit)? = null,
     entrada: EntradaNube? = null,
 ) {
     val estadoSesion by repositorioSesion.estado.collectAsStateWithLifecycle()
@@ -184,7 +166,7 @@ fun SeccionNube(
             // Con sesión, la nube no tiene pantalla propia: el catálogo vive en la pestaña Mercado.
             is DestinoNube.Catalogo -> {
                 PantallaCargaSesion()
-                LaunchedEffect(destino.usuario.uid) { (onIrAFinanzas ?: onSalir)() }
+                LaunchedEffect(destino.usuario.uid) { (onIrAKren ?: onSalir)() }
             }
 
             DestinoNube.Registro -> PantallaRegistro(
@@ -198,7 +180,7 @@ fun SeccionNube(
                     onLoginExitoso = {
                         mostrarRecuperar = false
                         // Iniciar sesión es volver a la app: directo a finanzas, donde ya está la pestaña Mercado.
-                        if (onIrAFinanzas != null) onIrAFinanzas() else rutaActual = RutaNube.CATALOGO
+                        if (onIrAKren != null) onIrAKren() else rutaActual = RutaNube.CATALOGO
                     },
                     onIrARegistro = { rutaActual = RutaNube.REGISTRO },
                     onAbrirRecuperar = { correo ->
@@ -286,34 +268,21 @@ private fun PantallaSinConfigurar(
             )
         },
     ) { margenes ->
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.TopCenter,
-        ) {
-            Column(
-                modifier = Modifier
-                    .widthIn(max = 480.dp)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(margenes)
-                    .padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.nube_sin_configurar_titulo),
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Text(
-                    text = stringResource(R.string.nube_sin_configurar_texto),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (onExplorarDemo != null) {
-                    BotonPrincipal(texto = stringResource(R.string.nube_explorar_demo), onClick = onExplorarDemo)
-                }
-                BotonSecundario(texto = stringResource(R.string.nube_volver), onClick = onSalir)
+        PaginaKren(margenes, arriba = 24.dp, abajo = 24.dp, separacion = 16.dp) {
+            Text(
+                text = stringResource(R.string.nube_sin_configurar_titulo),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                text = stringResource(R.string.nube_sin_configurar_texto),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (onExplorarDemo != null) {
+                BotonPrincipal(texto = stringResource(R.string.nube_explorar_demo), onClick = onExplorarDemo)
             }
+            BotonSecundario(texto = stringResource(R.string.nube_volver), onClick = onSalir)
         }
     }
 }

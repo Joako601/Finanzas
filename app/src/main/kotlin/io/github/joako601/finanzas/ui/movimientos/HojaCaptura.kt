@@ -1,5 +1,8 @@
 package io.github.joako601.finanzas.ui.movimientos
 
+import io.github.joako601.finanzas.ui.componentes.ERRORES_MONTO
+import io.github.joako601.finanzas.ui.componentes.textoEditable
+import io.github.joako601.finanzas.ui.componentes.textoError
 import io.github.joako601.finanzas.ui.componentes.rememberEstadoHoja
 import kotlinx.coroutines.CoroutineStart
 import io.github.joako601.finanzas.ui.componentes.rectoEnPantalla
@@ -103,14 +106,14 @@ import io.github.joako601.finanzas.core.voz.AvisoDictado
 import io.github.joako601.finanzas.core.voz.BotonMicrofono
 import io.github.joako601.finanzas.core.voz.EstadoDictado
 import io.github.joako601.finanzas.core.voz.rememberDictadoLocal
-import io.github.joako601.finanzas.nube.componentes.BotonPrincipal
+import io.github.joako601.finanzas.core.ui.BotonPrincipal
 import io.github.joako601.finanzas.ui.escaneo.Lectura
 import io.github.joako601.finanzas.ui.escaneo.rememberEscaner
 import io.github.joako601.finanzas.ui.componentes.CalendarioSemana
 import io.github.joako601.finanzas.ui.componentes.enPantalla
-import io.github.joako601.finanzas.nube.componentes.rememberAnimacionesDesactivadas
+import io.github.joako601.finanzas.core.ui.rememberAnimacionesDesactivadas
 import io.github.joako601.finanzas.ui.tarjetas.comoPorcentaje
-import io.github.joako601.finanzas.ui.tema.TemaFinanzas
+import io.github.joako601.finanzas.ui.tema.TemaKren
 import kotlinx.datetime.LocalDate
 import io.github.joako601.finanzas.ui.componentes.ErrorAlGuardar
 
@@ -203,7 +206,7 @@ fun HojaCaptura(
                     capa.record { this@drawWithContent.drawContent() }
                     drawLayer(capa)
                 }
-                .conTrazoDelMas(trazo, TemaFinanzas.colores.gasto)
+                .conTrazoDelMas(trazo, TemaKren.colores.gasto)
                 .imePadding(),
         ) {
             Column(
@@ -327,7 +330,7 @@ private fun AvisoTopeCaptura(aviso: AvisoTope) {
             stringResource(R.string.captura_tope_restante, aviso.restante?.formatear().orEmpty(), aviso.categoria)
         },
         style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-        color = if (excedente != null) MaterialTheme.colorScheme.error else TemaFinanzas.colores.aviso,
+        color = if (excedente != null) MaterialTheme.colorScheme.error else TemaKren.colores.aviso,
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
     )
 }
@@ -452,7 +455,7 @@ private fun CampoMonto(
     val esGasto = captura.clase == ClaseRegistro.GASTO
     // 0 = gasto, 1 = ingreso: una barra gira sobre la otra y el color la acompaña.
     val giro = animateFloatAsState(if (esGasto) 0f else 1f, spring(dampingRatio = 0.68f, stiffness = 260f), label = "signo")
-    val color = lerp(TemaFinanzas.colores.gasto, TemaFinanzas.colores.ingreso, giro.value.coerceIn(0f, 1f))
+    val color = lerp(TemaKren.colores.gasto, TemaKren.colores.ingreso, giro.value.coerceIn(0f, 1f))
     val estilo = MaterialTheme.typography.displayLarge.copy(
         fontFeatureSettings = "tnum",
         textAlign = TextAlign.Center,
@@ -476,7 +479,7 @@ private fun CampoMonto(
                 modifier = Modifier
                     .size(48.dp)
                     .clip(CircleShape)
-                    .background(TemaFinanzas.colores.fondoIcono)
+                    .background(TemaKren.colores.fondoIcono)
                     .clickable(onClickLabel = cambiarA, role = Role.Button) {
                         acciones.cambiarClase(if (esGasto) ClaseRegistro.INGRESO else ClaseRegistro.GASTO)
                     }
@@ -549,13 +552,13 @@ internal fun FilaOperadores(modifier: Modifier = Modifier, resaltado: String? = 
                 modifier = Modifier
                     .size(48.dp)
                     .clip(CircleShape)
-                    .background(if (elegido) MaterialTheme.colorScheme.primary else TemaFinanzas.colores.fondoIcono)
+                    .background(if (elegido) MaterialTheme.colorScheme.primary else TemaKren.colores.fondoIcono)
                     .then(onOperador?.let { Modifier.clickable(role = Role.Button) { it(operador) } } ?: Modifier),
             ) {
                 Text(
                     operador,
                     style = MaterialTheme.typography.titleLarge,
-                    color = if (elegido) MaterialTheme.colorScheme.onPrimary else TemaFinanzas.colores.icono,
+                    color = if (elegido) MaterialTheme.colorScheme.onPrimary else TemaKren.colores.icono,
                 )
             }
         }
@@ -594,37 +597,6 @@ private fun Seccion(
         }
     }
 }
-
-/**
- * Texto de un error de captura; también lo usa el registro de pagos fijos.
- * [disponible] solo se usa con [ErrorRegistro.SIN_FONDOS], para decir cuánto alcanza.
- */
-/** Los errores que se muestran debajo del campo de monto. */
-val ERRORES_MONTO = setOf(ErrorRegistro.MONTO_VACIO, ErrorRegistro.MONTO_INVALIDO, ErrorRegistro.MONTO_CERO, ErrorRegistro.SIN_FONDOS)
-
-@Composable
-fun textoError(error: ErrorRegistro, disponible: Dinero? = null): String =
-    if (error == ErrorRegistro.SIN_FONDOS && disponible != null) {
-        stringResource(R.string.error_sin_fondos_cuanto, disponible.enPantalla())
-    } else {
-        textoErrorFijo(error)
-    }
-
-@Composable
-private fun textoErrorFijo(error: ErrorRegistro): String = stringResource(
-    when (error) {
-        ErrorRegistro.MONTO_VACIO -> R.string.error_monto_vacio
-        ErrorRegistro.MONTO_INVALIDO -> R.string.error_monto_invalido
-        ErrorRegistro.MONTO_CERO -> R.string.error_monto_cero
-        ErrorRegistro.SIN_CUENTA -> R.string.error_sin_cuenta
-        ErrorRegistro.SIN_CATEGORIA -> R.string.error_sin_categoria
-        ErrorRegistro.CATEGORIA_NO_CORRESPONDE -> R.string.error_categoria_no_corresponde
-        ErrorRegistro.NOTA_DEMASIADO_LARGA -> R.string.error_nota_larga
-        ErrorRegistro.SIN_DESTINO -> R.string.error_sin_destino
-        ErrorRegistro.MISMA_CUENTA -> R.string.error_misma_cuenta
-        ErrorRegistro.SIN_FONDOS -> R.string.error_sin_fondos
-    },
-)
 
 /** Cuánto rinde aprox. el dinero que no se paga de contado si se queda en CETES (función 4). */
 @Composable

@@ -44,11 +44,11 @@ import io.github.joako601.finanzas.core.domain.libro.CuentaId
 import io.github.joako601.finanzas.core.domain.metas.DesgloseDisponibleMetas
 import io.github.joako601.finanzas.core.domain.recurrentes.RecurrenteId
 import io.github.joako601.finanzas.ui.componentes.IconoEnCirculo
-import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas
+import io.github.joako601.finanzas.ui.componentes.TarjetaKren
 import io.github.joako601.finanzas.ui.componentes.TextoMontoAnimado
 import io.github.joako601.finanzas.ui.componentes.iconoDeCategoria
 import io.github.joako601.finanzas.ui.formatoDiaCorto
-import io.github.joako601.finanzas.ui.tema.TemaFinanzas
+import io.github.joako601.finanzas.ui.tema.TemaKren
 import kotlinx.coroutines.launch
 
 /**
@@ -184,7 +184,7 @@ fun ResumenDisponible(
                             },
                         ),
                         style = MaterialTheme.typography.bodySmall,
-                        color = TemaFinanzas.colores.aviso,
+                        color = TemaKren.colores.aviso,
                     )
                 }
                 desgloseMetas.excesoApartados.esPositivo -> {
@@ -203,7 +203,7 @@ fun ResumenDisponible(
                         TextoDiscreto(
                             text = Dinero.CERO.enPantalla(),
                             style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
-                            color = TemaFinanzas.colores.aviso,
+                            color = TemaKren.colores.aviso,
                         )
                     }
                     TextoDiscreto(
@@ -212,7 +212,7 @@ fun ResumenDisponible(
                             desgloseMetas.excesoApartados.enPantalla(),
                         ),
                         style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                        color = TemaFinanzas.colores.aviso,
+                        color = TemaKren.colores.aviso,
                     )
                 }
                 else -> {
@@ -289,7 +289,7 @@ fun HojaLineaDeTiempo(estado: EstadoLineaDeTiempo, acciones: AccionesLineaDeTiem
                 modifier = Modifier.semantics { heading() },
             )
             // En tarjeta, como en la pantalla principal: además el rojo del faltante cumple contraste sobre blanco.
-            TarjetaFinanzas(Modifier.fillMaxWidth()) {
+            TarjetaKren(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(20.dp)) { ResumenDisponible(linea, estado.desgloseMetas) }
             }
             Text(
@@ -309,7 +309,7 @@ fun HojaLineaDeTiempo(estado: EstadoLineaDeTiempo, acciones: AccionesLineaDeTiem
                             .padding(start = 4.dp, top = 8.dp)
                             .semantics { heading() },
                     )
-                    TarjetaFinanzas(Modifier.fillMaxWidth()) {
+                    TarjetaKren(Modifier.fillMaxWidth()) {
                         metasReservadas.forEachIndexed { indice, meta ->
                             if (indice > 0) {
                                 HorizontalDivider(
@@ -396,7 +396,7 @@ private fun Grupo(
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(start = 4.dp, top = 8.dp).semantics { heading() },
         )
-        TarjetaFinanzas(Modifier.fillMaxWidth()) {
+        TarjetaKren(Modifier.fillMaxWidth()) {
             eventos.forEachIndexed { indice, evento ->
                 if (indice > 0) HorizontalDivider(Modifier.padding(start = 72.dp), color = MaterialTheme.colorScheme.outlineVariant)
                 FilaEvento(evento, linea, estado, pendientes, acciones)
@@ -473,8 +473,8 @@ private fun FilaEvento(
 @Composable
 private fun Monto(evento: EventoFuturo) {
     val (signo, color) = when (evento.tipo) {
-        TipoEvento.PAGO_FIJO -> "−" to TemaFinanzas.colores.gasto
-        TipoEvento.INGRESO_ESPERADO -> "+" to TemaFinanzas.colores.ingreso
+        TipoEvento.PAGO_FIJO -> "−" to TemaKren.colores.gasto
+        TipoEvento.INGRESO_ESPERADO -> "+" to TemaKren.colores.ingreso
         TipoEvento.PAGO_TARJETA -> "" to MaterialTheme.colorScheme.onSurfaceVariant
         TipoEvento.CORTE -> return
     }

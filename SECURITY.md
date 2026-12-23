@@ -13,7 +13,7 @@ reporte de seguridad.
 ## Cómo reportar una vulnerabilidad
 
 **No abras un issue público.** Usa el reporte privado de GitHub:
-[Security → Report a vulnerability](https://github.com/Joako601/Finanzas/security/advisories/new).
+[Security → Report a vulnerability](https://github.com/Joako601/Kren/security/advisories/new).
 
 Incluye:
 

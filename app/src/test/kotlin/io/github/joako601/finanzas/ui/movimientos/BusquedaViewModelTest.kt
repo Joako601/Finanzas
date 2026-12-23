@@ -1,6 +1,8 @@
 package io.github.joako601.finanzas.ui.movimientos
 
 import kotlinx.coroutines.test.TestScope
+import io.github.joako601.finanzas.ui.cuentas.CuentasViewModel
+import io.github.joako601.finanzas.ui.cuentas.SaldoCuenta
 import io.github.joako601.finanzas.ui.movimientos.DePrueba.comida
 import io.github.joako601.finanzas.ui.movimientos.DePrueba.debito
 import io.github.joako601.finanzas.ui.movimientos.DePrueba.efectivo

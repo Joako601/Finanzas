@@ -1,8 +1,13 @@
 package io.github.joako601.finanzas.ui.analisis
 
+import io.github.joako601.finanzas.core.ui.PaginaKren
+import io.github.joako601.finanzas.ui.componentes.CienPuntos
+import io.github.joako601.finanzas.ui.componentes.PUNTOS_LIBRES
+import io.github.joako601.finanzas.ui.componentes.colorDeFila
+import io.github.joako601.finanzas.ui.componentes.puntosPorCategoria
 import io.github.joako601.finanzas.ui.movimientos.DialogosDePagos
 import io.github.joako601.finanzas.ui.movimientos.DialogoDeCuenta
-import io.github.joako601.finanzas.ui.movimientos.CuentasViewModel
+import io.github.joako601.finanzas.ui.cuentas.CuentasViewModel
 import io.github.joako601.finanzas.core.domain.analisis.CierrePatrimonio
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.rememberUpdatedState
@@ -36,13 +41,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -75,15 +77,9 @@ import io.github.joako601.finanzas.ui.movimientos.FilaMovimiento
 import io.github.joako601.finanzas.ui.formatoMesEnFrase
 import io.github.joako601.finanzas.ui.formatoMes
 import io.github.joako601.finanzas.core.domain.libro.MovimientoResumido
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.res.painterResource
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Icon
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
 import io.github.joako601.finanzas.core.domain.disponible.EventoFuturo
 import io.github.joako601.finanzas.core.domain.disponible.LineaDeTiempo
@@ -91,17 +87,16 @@ import io.github.joako601.finanzas.core.domain.disponible.TipoEvento
 import io.github.joako601.finanzas.core.domain.libro.CuentaId
 import io.github.joako601.finanzas.core.domain.libro.MovimientoId
 import io.github.joako601.finanzas.ui.componentes.IconoEnCirculo
-import io.github.joako601.finanzas.nube.componentes.SelectorSegmentadoSeda
-import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas
+import io.github.joako601.finanzas.ui.componentes.TarjetaKren
 import io.github.joako601.finanzas.ui.componentes.TextoMontoAnimado
 import io.github.joako601.finanzas.ui.componentes.iconoDeCategoria
-import io.github.joako601.finanzas.nube.componentes.toqueTactil
+import io.github.joako601.finanzas.core.ui.toqueTactil
 import io.github.joako601.finanzas.ui.disponible.HojaLineaDeTiempo
 import io.github.joako601.finanzas.ui.formatoDiaCorto
 import io.github.joako601.finanzas.ui.recurrentes.RecurrentesViewModel
 import io.github.joako601.finanzas.ui.tarjetas.PagoTarjetaViewModel
 import io.github.joako601.finanzas.ui.tarjetas.TarjetasViewModel
-import io.github.joako601.finanzas.ui.tema.TemaFinanzas
+import io.github.joako601.finanzas.ui.tema.TemaKren
 
 /**
  * Apartado `Análisis` ([io.github.joako601.finanzas.ui.navegacion.PestanaPrincipal.ANALISIS]):
@@ -186,77 +181,60 @@ fun ContenidoAnalisis(
             )
         },
     ) { margenes ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = margenes.calculateTopPadding())
-                .consumeWindowInsets(margenes),
-            contentAlignment = Alignment.TopCenter,
-        ) {
-            Column(
-                modifier = Modifier
-                    .widthIn(max = 480.dp)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(
-                        start = 20.dp,
-                        end = 20.dp,
-                        top = 12.dp,
-                        bottom = margenes.calculateBottomPadding() + margenInferiorExtra + 32.dp,
-                    ),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                if (!estado.cargando && (!estado.tieneCuentasDeDinero || linea == null || corte == null)) {
-                    TarjetaFinanzas(modifier = Modifier.fillMaxWidth()) {
-                        Text(
-                            text = stringResource(R.string.sin_cuentas_para_disponible),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(20.dp),
-                        )
-                    }
-                } else if (linea != null && corte != null) {
-                    SelectorPeriodoAnalisis(
-                        seleccionado = periodoSeleccionado,
-                        onSeleccionar = { nuevo ->
-                            if (nuevo != periodoSeleccionado) {
-                                indiceInspeccionado = null
-                                periodoSeleccionado = nuevo
-                            }
-                        },
+        PaginaKren(margenes, arriba = 12.dp, abajo = margenInferiorExtra + 32.dp, separacion = 16.dp) {
+            if (!estado.cargando && (!estado.tieneCuentasDeDinero || linea == null || corte == null)) {
+                TarjetaKren(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = stringResource(R.string.sin_cuentas_para_disponible),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(20.dp),
                     )
-
-                    if (periodoSeleccionado == PeriodoAnalisis.MES) {
-                        SelectorMes(
-                            mes = corte.desde,
-                            puedeAvanzar = estado.mesDesplazamiento < 0,
-                            onMover = onMoverMes,
-                        )
-                    }
-
-                    TarjetaPulsoLiquidez(
-                        corte = corte,
-                        linea = linea,
-                        indiceInspeccionado = indiceInspeccionado,
-                        onInspeccionarIndice = { indiceInspeccionado = it },
-                        onVerLineaDeTiempo = onVerLineaDeTiempo,
-                    )
-
-                    TarjetaFlujoPeriodo(
-                        periodo = periodoSeleccionado,
-                        corte = corte,
-                        hoy = linea.hoy,
-                    )
-
-                    TarjetaGastosPorCategoria(
-                        dineroQueTenias = corte.dineroQueTenias,
-                        categorias = corte.categorias,
-                        todas = corte.todasLasCategorias,
-                        onVerCategoria = { categoriaAbierta = it },
-                    )
-
-                    TarjetaPatrimonio(corte.patrimonio, corte.patrimonioMensual)
                 }
+            } else if (linea != null && corte != null) {
+                SelectorPeriodoAnalisis(
+                    seleccionado = periodoSeleccionado,
+                    onSeleccionar = { nuevo ->
+                        if (nuevo != periodoSeleccionado) {
+                            indiceInspeccionado = null
+                            periodoSeleccionado = nuevo
+                            // "−2 meses" no debe volverse "−2 quincenas": cada periodo abre en el actual.
+                            onMoverMes(-estado.mesDesplazamiento)
+                        }
+                    },
+                )
+
+                if (periodoSeleccionado == PeriodoAnalisis.MES || periodoSeleccionado == PeriodoAnalisis.QUINCENA) {
+                    SelectorMes(
+                        periodo = periodoSeleccionado,
+                        desde = corte.desde,
+                        puedeAvanzar = estado.mesDesplazamiento < 0,
+                        onMover = onMoverMes,
+                    )
+                }
+
+                TarjetaPulsoLiquidez(
+                    corte = corte,
+                    linea = linea,
+                    indiceInspeccionado = indiceInspeccionado,
+                    onInspeccionarIndice = { indiceInspeccionado = it },
+                    onVerLineaDeTiempo = onVerLineaDeTiempo,
+                )
+
+                TarjetaFlujoPeriodo(
+                    periodo = periodoSeleccionado,
+                    corte = corte,
+                    hoy = linea.hoy,
+                )
+
+                TarjetaGastosPorCategoria(
+                    dineroQueTenias = corte.dineroQueTenias,
+                    categorias = corte.categorias,
+                    todas = corte.todasLasCategorias,
+                    onVerCategoria = { categoriaAbierta = it },
+                )
+
+                TarjetaPatrimonio(corte.patrimonio, corte.patrimonioMensual)
             }
         }
     }
@@ -311,7 +289,7 @@ private fun HojaMovimientosCategoria(
                 )
                 TextoDiscreto(categoria.monto.enPantalla(), style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"))
             }
-            TarjetaFinanzas(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            TarjetaKren(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                 propios.forEachIndexed { indice, movimiento ->
                     if (indice > 0) HorizontalDivider(Modifier.padding(start = 72.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     FilaMovimiento(movimiento, onClick = movimiento.movimiento.id?.let { id -> { onTocarMovimiento(id) } })
@@ -327,57 +305,13 @@ private fun HojaMovimientosCategoria(
     }
 }
 
-/**
- * Control segmentado global de 3 opciones ("Mes" | "30 días" | "3 meses") con área táctil >= 48 dp.
- */
-@Composable
-private fun SelectorPeriodoAnalisis(
-    seleccionado: PeriodoAnalisis,
-    onSeleccionar: (PeriodoAnalisis) -> Unit,
-) {
-    SelectorSegmentadoSeda(
-        opciones = PeriodoAnalisis.entries,
-        seleccionada = seleccionado,
-        etiqueta = { opcion ->
-            stringResource(
-                when (opcion) {
-                    PeriodoAnalisis.HOY -> R.string.analisis_periodo_hoy
-                    PeriodoAnalisis.MES -> R.string.analisis_periodo_mes
-                    PeriodoAnalisis.TREINTA_DIAS -> R.string.analisis_periodo_30_dias
-                    PeriodoAnalisis.TRES_MESES -> R.string.analisis_periodo_3_meses
-                },
-            )
-        },
-        onSeleccionar = onSeleccionar,
-    )
-}
-
-/** "‹ Noviembre 2026 ›": cambia el mes de flujo y categorías; no pasa del mes actual. */
-@Composable
-private fun SelectorMes(mes: LocalDate, puedeAvanzar: Boolean, onMover: (Int) -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = { onMover(-1) }) {
-            Icon(painterResource(R.drawable.ic_volver), contentDescription = stringResource(R.string.analisis_mes_anterior))
-        }
-        Text(
-            text = "${mes.formatoMes()} ${mes.year}",
-            style = MaterialTheme.typography.titleSmall,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
-        )
-        IconButton(onClick = { onMover(1) }, enabled = puedeAvanzar) {
-            Icon(painterResource(R.drawable.ic_flecha_derecha), contentDescription = stringResource(R.string.analisis_mes_siguiente))
-        }
-    }
-}
-
 /** Lo que tienes menos lo que debes en tarjetas, hoy, y la escalera de los últimos cierres. */
 @Composable
 private fun TarjetaPatrimonio(patrimonio: Patrimonio, cierres: List<CierrePatrimonio>) {
     var seleccion by remember(cierres) { mutableStateOf<Int?>(null) }
     val indice = seleccion ?: cierres.lastIndex
     val neto = cierres.getOrNull(indice)?.neto ?: patrimonio.neto
-    TarjetaFinanzas(modifier = Modifier.fillMaxWidth()) {
+    TarjetaKren(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -400,6 +334,13 @@ private fun TarjetaPatrimonio(patrimonio: Patrimonio, cierres: List<CierrePatrim
                 style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (!patrimonio.conPersonas.esCero) {
+                TextoDiscreto(
+                    text = stringResource(R.string.analisis_patrimonio_personas, formatearConSigno(patrimonio.conPersonas)),
+                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
@@ -418,7 +359,7 @@ private fun TarjetaPulsoLiquidez(
 ) {
     val puntoActivo = indiceInspeccionado?.let { corte.puntosCurva.getOrNull(it) }
 
-    TarjetaFinanzas(modifier = Modifier.fillMaxWidth().tarjetaCompartida()) {
+    TarjetaKren(modifier = Modifier.fillMaxWidth().tarjetaCompartida()) {
         Column(
             modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -690,7 +631,7 @@ private fun TarjetaFlujoPeriodo(
     val titulo = when (periodo) {
         PeriodoAnalisis.HOY -> stringResource(R.string.analisis_flujo_titulo_hoy)
         PeriodoAnalisis.MES -> stringResource(R.string.analisis_flujo_titulo_mes, mes.formatoMesEnFrase())
-        PeriodoAnalisis.TREINTA_DIAS -> stringResource(R.string.analisis_flujo_titulo_30)
+        PeriodoAnalisis.QUINCENA -> stringResource(R.string.analisis_flujo_titulo_quincena)
         PeriodoAnalisis.TRES_MESES -> stringResource(R.string.analisis_flujo_titulo_3_meses)
     }
     val subtitulo = if (flujo.salidas.esPositivo && periodo != PeriodoAnalisis.HOY) {
@@ -699,7 +640,7 @@ private fun TarjetaFlujoPeriodo(
         stringResource(R.string.analisis_flujo_sin_salidas)
     }
 
-    TarjetaFinanzas(modifier = Modifier.fillMaxWidth()) {
+    TarjetaKren(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -734,7 +675,7 @@ private fun TarjetaFlujoPeriodo(
                     etiqueta = stringResource(R.string.analisis_salidas),
                     montoTexto = if (flujo.salidas.esPositivo) "−" + flujo.salidas.enPantalla() else flujo.salidas.enPantalla(),
                     colorMonto = if (flujo.salidas.esPositivo) {
-                        TemaFinanzas.colores.gasto
+                        TemaKren.colores.gasto
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
@@ -746,7 +687,7 @@ private fun TarjetaFlujoPeriodo(
                     etiqueta = stringResource(R.string.analisis_entradas),
                     montoTexto = if (flujo.entradas.esPositivo) "+" + flujo.entradas.enPantalla() else flujo.entradas.enPantalla(),
                     colorMonto = if (flujo.entradas.esPositivo) {
-                        TemaFinanzas.colores.ingreso
+                        TemaKren.colores.ingreso
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
@@ -891,7 +832,7 @@ private fun TarjetaGastosPorCategoria(
     // Categoría bajo el dedo (en los puntos o en su fila); PUNTOS_LIBRES = lo que te queda.
     var seleccion by remember(visibles) { mutableStateOf<Int?>(null) }
 
-    TarjetaFinanzas(modifier = Modifier.fillMaxWidth()) {
+    TarjetaKren(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -1085,8 +1026,8 @@ private fun CambioDePatrimonio(cierres: List<CierrePatrimonio>, indice: Int) {
         style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
         color = when {
             cambio == null || cambio.esCero -> MaterialTheme.colorScheme.onSurfaceVariant
-            cambio.esPositivo -> TemaFinanzas.colores.ingreso
-            else -> TemaFinanzas.colores.gasto
+            cambio.esPositivo -> TemaKren.colores.ingreso
+            else -> TemaKren.colores.gasto
         },
     )
 }

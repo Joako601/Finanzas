@@ -7,25 +7,32 @@ import android.view.Window
 import android.view.WindowManager
 import androidx.core.content.edit
 
+/** Los interruptores de Privacidad que se guardan. */
+interface AjustesPrivacidad {
+    var iniciarOculto: Boolean
+    var ocultarEnRecientes: Boolean
+    var bloqueo: Boolean
+}
+
 /**
  * Ajustes de "Privacidad y seguridad" y las marcas de la bienvenida y de usar sin cuenta, en las preferencias
  * privadas de la app. Solo interruptores: ningún monto ni nombre.
  */
-class PreferenciasPrivacidad(context: Context) {
+class PreferenciasPrivacidad(context: Context) : AjustesPrivacidad {
     private val preferencias = context.getSharedPreferences(ArchivosPreferencias.PRIVACIDAD, Context.MODE_PRIVATE)
 
     /** Modo discreto: abrir la app con los montos de Inicio ocultos. */
-    var iniciarOculto: Boolean
+    override var iniciarOculto: Boolean
         get() = preferencias.getBoolean("iniciar_oculto", false)
         set(valor) = preferencias.edit { putBoolean("iniciar_oculto", valor) }
 
     /** FLAG_SECURE: la vista previa de apps recientes sale en blanco y no se permiten capturas. */
-    var ocultarEnRecientes: Boolean
+    override var ocultarEnRecientes: Boolean
         get() = preferencias.getBoolean("ocultar_recientes", false)
         set(valor) = preferencias.edit { putBoolean("ocultar_recientes", valor) }
 
     /** Pedir el PIN, patrón o huella del teléfono al abrir la app. */
-    var bloqueo: Boolean
+    override var bloqueo: Boolean
         get() = preferencias.getBoolean("bloqueo", false)
         set(valor) = preferencias.edit { putBoolean("bloqueo", valor) }
 

@@ -12,7 +12,7 @@ import javax.crypto.spec.SecretKeySpec
 /** Por qué no se pudo leer un respaldo. La interfaz traduce cada motivo a un texto. */
 public class ErrorRespaldo(public val motivo: Motivo, causa: Throwable? = null) : Exception(motivo.name, causa) {
     public enum class Motivo {
-        /** El archivo no empieza como un respaldo de Finanzas (o el encabezado no tiene sentido). */
+        /** El archivo no empieza como un respaldo de Kren (o el encabezado no tiene sentido). */
         NO_ES_RESPALDO,
 
         /** GCM no distingue una contraseña equivocada de un archivo alterado o cortado. */
@@ -21,7 +21,7 @@ public class ErrorRespaldo(public val motivo: Motivo, causa: Throwable? = null) 
         /** Lo hizo una versión de la app más nueva que esta. */
         VERSION_NUEVA,
 
-        /** Se descifró bien, pero la base de adentro no está completa o no es de Finanzas. */
+        /** Se descifró bien, pero la base de adentro no está completa o no es de Kren. */
         BASE_INVALIDA,
     }
 }

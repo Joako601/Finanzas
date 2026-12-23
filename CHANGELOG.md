@@ -23,13 +23,22 @@ las versiones siguen [Versionado Semántico 2.0.0](https://semver.org/lang/es/).
 - Pestaña Mercado, con sesión: tipos de cambio con alertas, CETES, días inhábiles y catálogo de
   tarjetas comparado con tu propio uso, calculado en el teléfono (D-025). El catálogo tiene
   búsqueda por voz ("tarjetas de crédito sin anualidad") y un asistente para preguntarle.
-- Entrar con una cuenta de GitHub.
 - Banco, CLABE y terminación en las cuentas; operaciones (+ − × ÷) en el campo del monto;
   "Deshacer" al eliminar un movimiento y "Repetir hoy" al editarlo.
 - Análisis: periodo "Hoy" y "+ Agregar cuenta" al registrar un pago desde ahí.
 - Tutorial del primer día como un cuaderno de 11 hojas: explica cada pestaña, ayuda a dar de alta
   cuentas, pagos fijos y tarjetas, y cierra con tu Disponible real (D-033). En pagos fijos,
   "Quincena", "Renta", "CFE" e "Internet" abren la hoja ya con nombre y frecuencia.
+- Meses sin intereses juntos: bajo las tarjetas de Inicio, cuánto pagas al mes entre todas y, al
+  tocarlo, cada compra con el mes en que termina.
+- Un aviso del banco que parece un pago o cobro fijo lo dice ("Es tu pago de Internet"). Al
+  confirmarlo, el pago fijo pasa a su siguiente fecha y no se registra dos veces (D-034).
+- Widget con el Disponible real y botones para registrar y dictar, y los mismos dos atajos al dejar
+  presionado el ícono. El monto sale tapado si la app abre con montos ocultos o con bloqueo (D-034).
+- "Me deben / Debo" en Inicio: lo que prestas y lo que te prestan, por persona, con "Le di" y "Me dio".
+  No cuenta como gasto ni ingreso, y sí en tu patrimonio (D-035).
+- "Registrar devolución" en el detalle de una tarjeta: baja su deuda (D-035).
+- Análisis por quincena, con flechas a las anteriores. Reemplaza al periodo de 30 días (D-035).
 
 ### Documentación
 
@@ -44,6 +53,9 @@ las versiones siguen [Versionado Semántico 2.0.0](https://semver.org/lang/es/).
 
 ### Cambiado
 
+- El repositorio y el código usan el nombre Kren. El paquete y los datos no cambian.
+- Por dentro: módulo `:core:ui` con lo visual que comparten la app y la nube, pantallas sin imports
+  en círculo (lo vigila `check`) y los datos de demostración fuera del APK de release.
 - Hay una sola versión de la app, con cuenta opcional; la distribución `privada` ya no se
   publica (D-026).
 - No se puede gastar, transferir ni pagar más de lo que hay en la cuenta o en la línea de la
@@ -150,5 +162,5 @@ versiones no tienen etiqueta en git.
 | 2 | 2026-11-18 | Tarjetas de crédito y estados de cuenta (D-013) |
 | 1 | 2026-11-18 | Ingresos y egresos manuales en partida doble |
 
-[Sin publicar]: https://github.com/Joako601/Finanzas/compare/v1.0.0...HEAD
-[1.0.0]: https://github.com/Joako601/Finanzas/releases/tag/v1.0.0
+[Sin publicar]: https://github.com/Joako601/Kren/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/Joako601/Kren/releases/tag/v1.0.0

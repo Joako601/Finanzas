@@ -28,6 +28,8 @@ está en `decisiones.md` y la evidencia en `verificacion.md`.
 | Desbloqueo con `BiometricPrompt` y modo discreto en todas las pestañas (D-028) | En desarrollo | Fila del 2026-12-02 |
 | Foto del ticket: monto, fecha y comercio (D-029). Recibos y estados de cuenta no se leen | En desarrollo | Pruebas del lector con el texto de cuatro tickets reales |
 | Movimiento propio, gráficas de Análisis, eliminar rasgando el ticket y tutorial en cuaderno (D-030 a D-033) | En desarrollo | Filas del 2026-12-14 al 2026-12-17; capturas repetidas el 2026-12-22 |
+| Widget y atajos, meses sin intereses juntos y avisos unidos a su pago fijo (D-034) | En desarrollo | Fila del 2026-12-22 |
+| Préstamos por persona, Análisis por quincena y devoluciones a la tarjeta (D-035) | En desarrollo | Fila del 2026-12-22 |
 | Girar no pierde trabajo, fondos revisados en el dominio, un solo cálculo del disponible y un solo guardado de formularios | En desarrollo | Filas del 2026-12-22: base 52/52 y pantalla 12/12 en el S24 FE |
 
 ## Siguiente, en orden

@@ -44,7 +44,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import io.github.joako601.finanzas.FinanzasApp
+import io.github.joako601.finanzas.KrenApp
 import io.github.joako601.finanzas.R
 import io.github.joako601.finanzas.nube.login.EstadoMascotaLogin
 import io.github.joako601.finanzas.nube.login.KrenMascota
@@ -55,9 +55,9 @@ import io.github.joako601.finanzas.recordatorios.invitacionAvisosDescartada
 import io.github.joako601.finanzas.recordatorios.marcarPermisoAvisosPedido
 import io.github.joako601.finanzas.recordatorios.notificacionesActivas
 import io.github.joako601.finanzas.recordatorios.puedePedirDialogoPermisoAvisos
-import io.github.joako601.finanzas.nube.componentes.BotonPrincipal
+import io.github.joako601.finanzas.core.ui.BotonPrincipal
 import io.github.joako601.finanzas.ui.componentes.EstadoSplashKren
-import io.github.joako601.finanzas.ui.tema.TemaFinanzas
+import io.github.joako601.finanzas.ui.tema.TemaKren
 import kotlinx.coroutines.delay
 
 /**
@@ -121,7 +121,7 @@ private enum class Invitacion { AVISOS, BANCOS }
 fun InvitacionesInicio(hayQueAvisar: Boolean, conMovimientos: Boolean) {
     val context = LocalContext.current
     val avisos = recordarAvisos()
-    val lectura = remember { (context.applicationContext as FinanzasApp).contenedor.preferenciasLectura }
+    val lectura = remember { (context.applicationContext as KrenApp).contenedor.preferenciasLectura }
     var abierta by rememberSaveable { mutableStateOf<Invitacion?>(null) }
     var yaInvito by rememberSaveable { mutableStateOf(false) }
     val splashTerminado = EstadoSplashKren.terminado
@@ -221,7 +221,7 @@ private fun VentanaInvitacion(
                         modifier = Modifier
                             .padding(top = 16.dp, bottom = 8.dp)
                             .size(144.dp)
-                            .background(TemaFinanzas.colores.fondoIcono, CircleShape),
+                            .background(TemaKren.colores.fondoIcono, CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
                         KrenMascota(if (exito) EstadoMascotaLogin.Exito else EstadoMascotaLogin.Reposo, Modifier.size(88.dp))

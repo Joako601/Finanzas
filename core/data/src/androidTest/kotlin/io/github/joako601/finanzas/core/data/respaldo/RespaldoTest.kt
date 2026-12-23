@@ -6,7 +6,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.joako601.finanzas.core.data.CATEGORIA_PREDIAL
-import io.github.joako601.finanzas.core.data.FinanzasDatabase
+import io.github.joako601.finanzas.core.data.KrenDatabase
 import io.github.joako601.finanzas.core.data.libro.RepositorioLibroRoom
 import io.github.joako601.finanzas.core.data.metas.RepositorioMetasRoom
 import io.github.joako601.finanzas.core.data.recurrentes.RepositorioRecurrentesRoom
@@ -44,18 +44,18 @@ import kotlin.test.assertTrue
 class RespaldoTest {
 
     private val contexto = InstrumentationRegistry.getInstrumentation().targetContext
-    private lateinit var base: FinanzasDatabase
+    private lateinit var base: KrenDatabase
     private lateinit var libro: RepositorioLibroRoom
     private lateinit var respaldo: Respaldo
     private val hoy = LocalDate(2026, 11, 19)
     private val contrasena = "quincena del 15".toCharArray()
 
     @get:Rule
-    val ayudante = MigrationTestHelper(InstrumentationRegistry.getInstrumentation(), FinanzasDatabase::class.java)
+    val ayudante = MigrationTestHelper(InstrumentationRegistry.getInstrumentation(), KrenDatabase::class.java)
 
     @Before
     fun abrir() {
-        base = FinanzasDatabase.enMemoria(contexto)
+        base = KrenDatabase.enMemoria(contexto)
         libro = RepositorioLibroRoom(base)
         respaldo = Respaldo(contexto, base)
     }
@@ -230,7 +230,7 @@ class RespaldoTest {
         libro.eliminar(libro.observarMovimientos().first().maxBy { it.id!!.valor }.id!!)
         val archivo = respaldo.crear(contrasena)
 
-        val nueva = FinanzasDatabase.enMemoria(contexto)
+        val nueva = KrenDatabase.enMemoria(contexto)
         try {
             Respaldo(contexto, nueva).restaurar(archivo, contrasena)
             val libroNuevo = RepositorioLibroRoom(nueva)
@@ -316,5 +316,19 @@ class RespaldoTest {
 
         val sobrantes = contexto.getDatabasePath("x").parentFile!!.listFiles()!!.map { it.name }.filter { it.startsWith("respaldo-") }
         assertEquals(emptyList(), sobrantes)
+    }
+
+    @Test
+    fun una_persona_y_lo_que_se_le_debe_sobreviven_a_respaldar_y_restaurar() = runTest {
+        val ana = ServicioLibro(libro).crearCuentaDeDinero("Ana", -Dinero.pesos(300), hoy, tipo = TipoCuenta.PERSONA)
+        val antes = volcado(db)
+        val archivo = respaldo.crear(contrasena)
+
+        respaldo.borrarTodo()
+        respaldo.restaurar(archivo, contrasena)
+
+        assertEquals(antes, volcado(db))
+        assertEquals(ana, cuenta("Ana"))
+        assertEquals(-Dinero.pesos(300), libro.saldoDe(ana.id))
     }
 }

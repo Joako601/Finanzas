@@ -6,7 +6,7 @@ Por dónde empezar según lo que buscas:
 |---|---|
 | Saber qué es Kren y compilarlo | [README del proyecto](../README.md) |
 | Entender cómo está armado | [Arquitectura](arquitectura.md): contexto, módulos, flujos, base de datos |
-| Saber por qué algo es como es | [Decisiones](decisiones.md): registro tipo ADR, de D-001 a D-033 |
+| Saber por qué algo es como es | [Decisiones](decisiones.md): registro tipo ADR, de D-001 a D-035 |
 | Saber qué datos salen del teléfono | [Privacidad y modelo de amenazas](privacidad.md) |
 | Entender una palabra (corte, MSI, disponible real) | [Glosario](glosario.md) |
 | Escribir código que pase la revisión | [Reglas de código](reglas-de-codigo.md) y [CONTRIBUTING](../CONTRIBUTING.md) |
@@ -16,7 +16,7 @@ Por dónde empezar según lo que buscas:
 
 Cada módulo tiene además su propio README con su mapa de paquetes y sus pruebas:
 [`:app`](../app/README.md), [`:core:domain`](../core/domain/README.md),
-[`:core:data`](../core/data/README.md), [`:core:voz`](../core/voz/README.md),
+[`:core:data`](../core/data/README.md), [`:core:ui`](../core/ui/README.md), [`:core:voz`](../core/voz/README.md),
 [`:feature:nube`](../feature/nube/README.md) y el
 [registrador de notificaciones](../herramientas/registrador-notificaciones/README.md).
 
@@ -44,7 +44,7 @@ en el CI. Falla si:
 - un enlace relativo apunta a un archivo o a un encabezado que no existe;
 - se cita una decisión D-xxx que no está en `decisiones.md`, o "D-001 a D-0NN" no nombra la
   última;
-- "esquema vN" no coincide con la versión de `FinanzasDatabase`;
+- "esquema vN" no coincide con la versión de `KrenDatabase`;
 - un módulo de `settings.gradle.kts` no tiene README.
 
 Lo que la guardia no puede ver se revisa a mano en cada *pull request* (la plantilla lo

@@ -1,6 +1,6 @@
 package io.github.joako601.finanzas.ui.metas
 
-import io.github.joako601.finanzas.nube.componentes.llegaDelDedo
+import io.github.joako601.finanzas.core.ui.llegaDelDedo
 import io.github.joako601.finanzas.ui.componentes.TextoDiscreto
 import io.github.joako601.finanzas.ui.componentes.enPantalla
 import androidx.compose.foundation.layout.Arrangement
@@ -50,15 +50,15 @@ import io.github.joako601.finanzas.core.domain.metas.ErrorTope
 import io.github.joako601.finanzas.core.domain.metas.EstadoRitmoTope
 import io.github.joako601.finanzas.core.domain.metas.ResumenTopesMes
 import io.github.joako601.finanzas.core.domain.metas.SugerenciaTope
-import io.github.joako601.finanzas.nube.componentes.BotonPrincipal
+import io.github.joako601.finanzas.core.ui.BotonPrincipal
 import io.github.joako601.finanzas.ui.componentes.ErrorAlGuardar
 import io.github.joako601.finanzas.ui.componentes.IconoEnCirculo
-import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas
+import io.github.joako601.finanzas.ui.componentes.TarjetaKren
 import io.github.joako601.finanzas.ui.componentes.iconoDeCategoria
 import io.github.joako601.finanzas.ui.formatoCorto
 import io.github.joako601.finanzas.ui.formatoMes
 import io.github.joako601.finanzas.ui.formatoMesEnFrase
-import io.github.joako601.finanzas.ui.tema.TemaFinanzas
+import io.github.joako601.finanzas.ui.tema.TemaKren
 import kotlinx.coroutines.launch
 import io.github.joako601.finanzas.ui.componentes.DialogoConfirmarEliminar
 
@@ -273,29 +273,14 @@ fun HojaDetalleTope(
                 InsigniaRitmoTope(analisis.ritmo)
             }
 
-            TarjetaFinanzas(Modifier.fillMaxWidth()) {
+            TarjetaKren(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                        itemVerticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        TextoDiscreto(
-                            text = analisis.gastadoMesActual.enPantalla(),
-                            style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
-                            color = if (analisis.ritmo == EstadoRitmoTope.EXCEDIDO) {
-                                MaterialTheme.colorScheme.error
-                            } else {
-                                MaterialTheme.colorScheme.onSurface
-                            },
-                        )
-                        TextoDiscreto(
-                            text = stringResource(R.string.metas_topes_de_limite, analisis.tope.limiteMensual.enPantalla()),
-                            style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                    FilaAvance(
+                        monto = analisis.gastadoMesActual,
+                        detalle = stringResource(R.string.metas_topes_de_limite, analisis.tope.limiteMensual.enPantalla()),
+                        color = if (analisis.ritmo == EstadoRitmoTope.EXCEDIDO) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                        grande = true,
+                    )
 
                     BarraTopeConRitmo(
                         fraccionConsumida = analisis.fraccionConsumida,
@@ -350,7 +335,7 @@ fun HojaDetalleTope(
             )
 
             val etiquetaEditar = stringResource(R.string.editar)
-            TarjetaFinanzas(Modifier.fillMaxWidth()) {
+            TarjetaKren(Modifier.fillMaxWidth()) {
                 if (analisis.movimientosMesActual.isEmpty()) {
                     Text(
                         text = stringResource(R.string.metas_detalle_sin_movimientos),
@@ -405,7 +390,7 @@ fun HojaDetalleTope(
                             TextoDiscreto(
                                 text = "−" + mov.monto.enPantalla(),
                                 style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
-                                color = TemaFinanzas.colores.gasto,
+                                color = TemaKren.colores.gasto,
                             )
                         }
                     }

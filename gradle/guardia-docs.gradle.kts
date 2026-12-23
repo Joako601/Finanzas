@@ -6,7 +6,7 @@
 // - Enlaces relativos rotos: el archivo debe existir y, si el enlace lleva `#ancla`, el
 //   encabezado también (con el mismo slug que genera GitHub).
 // - Decisiones: cada D-xxx citada existe en docs/decisiones.md, y "D-001 a D-0NN" nombra la última.
-// - "esquema vN" coincide con la versión de FinanzasDatabase.
+// - "esquema vN" coincide con la versión de KrenDatabase.
 // - Cada módulo de settings.gradle.kts tiene su README.md.
 //
 // Es un análisis por texto, sin dependencias: suficiente para que la documentación no se
@@ -69,7 +69,7 @@ abstract class VerificarDocsTask : DefaultTask() {
                 }
                 Regex("""esquema v(\d+)""", RegexOption.IGNORE_CASE).findAll(linea).forEach {
                     if (it.groupValues[1].toInt() != version) {
-                        problemas += "$donde: dice ${it.value}, pero FinanzasDatabase va en la versión $version"
+                        problemas += "$donde: dice ${it.value}, pero KrenDatabase va en la versión $version"
                     }
                 }
             }
@@ -140,7 +140,7 @@ val tareaGuardiaDocs = tasks.register<VerificarDocsTask>("verificarDocs") {
             exclude("PENDIENTES.md", "docs/Ideas-visuales/**", "**/build/**", ".gradle/**", ".git/**", ".claude/**", "negocio/**")
         },
     )
-    baseDeDatos.set(raizRepo.file("core/data/src/main/kotlin/io/github/joako601/finanzas/core/data/FinanzasDatabase.kt"))
+    baseDeDatos.set(raizRepo.file("core/data/src/main/kotlin/io/github/joako601/finanzas/core/data/KrenDatabase.kt"))
     settings.set(raizRepo.file("settings.gradle.kts"))
     raiz.set(raizRepo.asFile.absolutePath)
     reporte.set(layout.buildDirectory.file("reportes/docs/verificarDocs.txt"))

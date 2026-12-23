@@ -379,10 +379,10 @@
     <!-- Apartado Análisis: histórico + proyección 30 días -->
     <string name="analisis_periodo_hoy">Hoy</string>
     <string name="analisis_periodo_mes">Mes</string>
-    <string name="analisis_periodo_30_dias">30 días</string>
+    <string name="analisis_periodo_quincena">Quincena</string>
     <string name="analisis_periodo_3_meses">3 meses</string>
-    <string name="analisis_mes_anterior">Mes anterior</string>
-    <string name="analisis_mes_siguiente">Mes siguiente</string>
+    <string name="analisis_periodo_anterior">Periodo anterior</string>
+    <string name="analisis_periodo_siguiente">Periodo siguiente</string>
     <string name="analisis_disponible_subtitulo">Disponible real · Efectivo y débito</string>
     <string name="analisis_fase_historico">%1$s · Saldo en cuentas</string>
     <string name="analisis_fase_hoy">Hoy · En cuentas</string>
@@ -401,7 +401,8 @@
     <string name="analisis_grafico_cd">Gráfico de liquidez de %1$d días pasados y 30 días futuros. Hoy tienes %2$s en cuentas; tu disponible real es %3$s.</string>
     <string name="analisis_flujo_titulo_mes">Flujo de %1$s</string>
     <string name="analisis_flujo_titulo_hoy">Flujo de hoy</string>
-    <string name="analisis_flujo_titulo_30">Flujo de los últimos 30 días</string>
+    <string name="analisis_flujo_titulo_quincena">Flujo de la quincena</string>
+    <string name="analisis_quincena_de">%1$d.ª quincena de %2$s %3$d</string>
     <string name="analisis_flujo_titulo_3_meses">Flujo de los últimos 3 meses</string>
     <string name="analisis_neto">Neto</string>
     <string name="analisis_tasa_ahorro">Guardaste el %1$d%% de lo que entró</string>
@@ -412,11 +413,12 @@
     <string name="analisis_metodo_pago">Con tarjeta %1$s · Con efectivo y débito %2$s</string>
     <string name="analisis_patrimonio_titulo">Patrimonio neto</string>
     <string name="analisis_patrimonio_detalle">En cuentas %1$s · Deuda en tarjetas %2$s</string>
+    <string name="analisis_patrimonio_personas">Te deben menos lo que debes: %1$s</string>
     <string name="analisis_flujo_subtitulo">Ingresos y gastos · Salidas: %1$s / día</string>
     <string name="analisis_flujo_sin_salidas">Ingresos y gastos registrados en el periodo</string>
     <string name="analisis_entradas">Entradas</string>
-    <string name="analisis_entre_cuentas">Entre tus cuentas</string>
-    <string name="analisis_entre_cuentas_detalle">Transferencias y pagos de tarjeta. No cuentan como gasto.</string>
+    <string name="analisis_entre_cuentas">Entre tus cuentas y préstamos</string>
+    <string name="analisis_entre_cuentas_detalle">Transferencias, préstamos y pagos de tarjeta. No cuentan como gasto.</string>
     <string name="analisis_salidas">Salidas</string>
     <string name="analisis_categorias_titulo">Gastos por categoría</string>
     <string name="analisis_categorias_subtitulo">Efectivo, débito y compras con tarjeta</string>
@@ -616,7 +618,7 @@
     <string name="msi_contado">De contado</string>
     <string name="msi_n">%1$d meses</string>
     <string name="msi_activas">Compras a meses activas</string>
-    <string name="msi_fila">%1$s · %2$d de %3$d facturadas</string>
+    <string name="msi_fila">%1$s · %2$d de %3$d facturadas · termina en %4$s</string>
     <string name="msi_cuota">%1$s al mes</string>
     <string name="msi_por_facturar">Por facturar</string>
 
@@ -831,4 +833,25 @@
     <string name="categorias_palabra_agregar">Agregar</string>
     <string name="categorias_palabra_quitar">Quitar %1$s</string>
     <string name="categorias_palabras_sugeridas">Sugeridas</string>
+    <string name="avisos_bancos_es_pago">Es tu pago de %1$s</string>
+    <string name="avisos_bancos_es_cobro">Es tu cobro de %1$s</string>
+    <string name="acceso_dictar">Dictar</string>
+    <string name="widget_descripcion">Tu disponible real, con registrar y dictar a un toque</string>
+    <string name="widget_sin_dato">Abre Kren</string>
+    <string name="personas_titulo">Me deben / Debo</string>
+    <string name="nueva_persona">Nueva persona</string>
+    <string name="editar_persona">Editar persona</string>
+    <string name="nombre_persona">Nombre (por ejemplo, Ana)</string>
+    <string name="me_debe">Me debe</string>
+    <string name="le_debo">Le debo</string>
+    <string name="cuanto_hoy">Cuánto hoy (vacío si nada)</string>
+    <string name="archivar_persona_ayuda">Deja de aparecer en Inicio y su saldo ya no cuenta en tu patrimonio. Sus movimientos se conservan en tu historial.</string>
+    <string name="te_debe">Te debe</string>
+    <string name="le_debes">Le debes</string>
+    <string name="a_mano">Están a mano</string>
+    <string name="le_di">Le di</string>
+    <string name="me_dio">Me dio</string>
+    <string name="le_di_a">Le di a %1$s</string>
+    <string name="me_dio_de">Me dio %1$s</string>
+    <string name="registrar_devolucion">Registrar devolución</string>
 </resources>

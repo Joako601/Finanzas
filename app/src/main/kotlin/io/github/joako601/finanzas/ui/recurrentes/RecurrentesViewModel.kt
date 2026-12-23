@@ -6,8 +6,8 @@ import io.github.joako601.finanzas.ui.cerrar
 import io.github.joako601.finanzas.ui.editar
 import io.github.joako601.finanzas.ui.Formulario
 import io.github.joako601.finanzas.ui.componentes.RegistroGuardado
-import io.github.joako601.finanzas.ui.movimientos.PreferenciaPalabrasDictado
-import io.github.joako601.finanzas.ui.movimientos.PalabrasDictado
+import io.github.joako601.finanzas.ui.dictado.PreferenciaPalabrasDictado
+import io.github.joako601.finanzas.ui.dictado.PalabrasDictado
 import io.github.joako601.finanzas.core.domain.voz.interpretarMovimiento
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
@@ -15,7 +15,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import io.github.joako601.finanzas.FinanzasApp
+import io.github.joako601.finanzas.KrenApp
 import io.github.joako601.finanzas.R
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
 import io.github.joako601.finanzas.core.domain.libro.ClaseRegistro
@@ -34,7 +34,7 @@ import io.github.joako601.finanzas.core.domain.recurrentes.ServicioRecurrentes
 import io.github.joako601.finanzas.ui.componentes.limpiarMonto
 import io.github.joako601.finanzas.ui.diasDesde
 import io.github.joako601.finanzas.ui.hoy
-import io.github.joako601.finanzas.ui.movimientos.textoEditable
+import io.github.joako601.finanzas.ui.componentes.textoEditable
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -372,7 +372,7 @@ class RecurrentesViewModel(
     companion object {
         val Fabrica: ViewModelProvider.Factory = viewModelFactory {
             initializer {
-                val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as FinanzasApp
+                val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as KrenApp
                 RecurrentesViewModel(
                     libro = app.contenedor.repositorioLibro,
                     repositorio = app.contenedor.repositorioRecurrentes,

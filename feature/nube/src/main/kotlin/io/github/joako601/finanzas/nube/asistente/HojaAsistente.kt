@@ -52,7 +52,7 @@ import io.github.joako601.finanzas.core.voz.BotonMicrofono
 import io.github.joako601.finanzas.core.voz.rememberDictadoLocal
 import io.github.joako601.finanzas.nube.R
 import io.github.joako601.finanzas.nube.componentes.BannerAvisoNube
-import io.github.joako601.finanzas.nube.componentes.toqueTactil
+import io.github.joako601.finanzas.core.ui.toqueTactil
 import io.github.joako601.finanzas.nube.login.EstadoMascotaLogin
 import io.github.joako601.finanzas.nube.login.SimboloKren
 import io.github.joako601.finanzas.nube.mercado.TextoSecundario

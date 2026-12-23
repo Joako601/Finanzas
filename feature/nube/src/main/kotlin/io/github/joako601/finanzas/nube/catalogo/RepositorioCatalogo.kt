@@ -11,7 +11,7 @@ sealed interface ResultadoCatalogo {
 /**
  * Contrato de acceso al catálogo financiero.
  *
- * Permite intercambiar el proveedor local ([RepositorioCatalogoFalso]) por un cliente HTTP
+ * Permite intercambiar el proveedor local (`RepositorioCatalogoFalso`, solo en debug) por un cliente HTTP
  * hacia el backend Spring Boot sin modificar el ViewModel ni la interfaz.
  */
 interface RepositorioCatalogo {

@@ -24,15 +24,15 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
-import io.github.joako601.finanzas.ui.tema.TemaFinanzas
-import io.github.joako601.finanzas.nube.componentes.MONTO_OCULTO
+import io.github.joako601.finanzas.ui.tema.TemaKren
+import io.github.joako601.finanzas.core.ui.MONTO_OCULTO
 
 /**
  * Tarjeta blanca (gris carbón en modo oscuro) sin elevación y con borde sutil de 1 dp:
  * el bloque básico de la interfaz ("Aireada Apple").
  */
 @Composable
-fun TarjetaFinanzas(modifier: Modifier = Modifier, contenido: @Composable ColumnScope.() -> Unit) {
+fun TarjetaKren(modifier: Modifier = Modifier, contenido: @Composable ColumnScope.() -> Unit) {
     Card(
         modifier = modifier,
         shape = MaterialTheme.shapes.large,
@@ -67,8 +67,8 @@ fun Dinero.enPantalla(): String = if (LocalMontosOcultos.current) MONTO_OCULTO e
 fun IconoEnCirculo(
     @DrawableRes icono: Int,
     tamano: Dp = 40.dp,
-    fondo: Color = TemaFinanzas.colores.fondoIcono,
-    tinte: Color = TemaFinanzas.colores.icono,
+    fondo: Color = TemaKren.colores.fondoIcono,
+    tinte: Color = TemaKren.colores.icono,
 ) {
     Box(
         modifier = Modifier

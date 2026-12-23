@@ -12,7 +12,7 @@ android {
 
     lint {
         // Un string, ícono o color sin uso hace fallar `check`. checkDependencies revisa
-        // también los de :feature:nube y :core:voz desde aquí.
+        // también los de :feature:nube, :core:ui y :core:voz desde aquí.
         error += "UnusedResources"
         checkDependencies = true
     }
@@ -74,6 +74,8 @@ kotlin {
 dependencies {
     implementation(project(":core:domain"))
     implementation(project(":core:data"))
+    // Botones y animaciones que comparte con :feature:nube.
+    implementation(project(":core:ui"))
     // Dictado en el teléfono: registrar un gasto hablando, sin red.
     implementation(project(":core:voz"))
     // Cuenta, catálogo, Mercado y asistente.

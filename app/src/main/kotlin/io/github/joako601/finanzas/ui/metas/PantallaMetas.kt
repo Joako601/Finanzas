@@ -1,6 +1,7 @@
 package io.github.joako601.finanzas.ui.metas
 
 import androidx.compose.runtime.key
+import io.github.joako601.finanzas.core.ui.PaginaKren
 import io.github.joako601.finanzas.ui.componentes.tarjetaCompartida
 import io.github.joako601.finanzas.ui.componentes.TextoDiscreto
 import io.github.joako601.finanzas.ui.componentes.enPantalla
@@ -12,15 +13,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -56,16 +53,16 @@ import io.github.joako601.finanzas.core.domain.libro.MovimientoId
 import io.github.joako601.finanzas.core.domain.metas.AnalisisTope
 import io.github.joako601.finanzas.core.domain.metas.EstadoRitmoTope
 import io.github.joako601.finanzas.core.domain.metas.ResumenTopesMes
-import io.github.joako601.finanzas.nube.componentes.CargandoKren
-import io.github.joako601.finanzas.nube.componentes.BotonPrincipal
-import io.github.joako601.finanzas.nube.componentes.BotonSecundario
+import io.github.joako601.finanzas.core.ui.CargandoKren
+import io.github.joako601.finanzas.core.ui.BotonPrincipal
+import io.github.joako601.finanzas.core.ui.BotonSecundario
 import io.github.joako601.finanzas.ui.componentes.IconoEnCirculo
-import io.github.joako601.finanzas.nube.componentes.SelectorSegmentadoSeda
-import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas
+import io.github.joako601.finanzas.core.ui.SelectorSegmentadoSeda
+import io.github.joako601.finanzas.ui.componentes.TarjetaKren
 import io.github.joako601.finanzas.ui.componentes.TextoMontoAnimado
 import io.github.joako601.finanzas.ui.componentes.iconoDeCategoria
 import io.github.joako601.finanzas.ui.formatoMes
-import io.github.joako601.finanzas.ui.tema.TemaFinanzas
+import io.github.joako601.finanzas.ui.tema.TemaKren
 import io.github.joako601.finanzas.ui.componentes.Insignia
 
 /** Sub-pestañas dentro del apartado `Metas`. */
@@ -148,79 +145,59 @@ fun PantallaMetas(
             return@Scaffold
         }
 
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = margenes.calculateTopPadding())
-                .consumeWindowInsets(margenes),
-            contentAlignment = Alignment.TopCenter,
-        ) {
-            Column(
-                modifier = Modifier
-                    .widthIn(max = 480.dp)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(
-                        start = 20.dp,
-                        end = 20.dp,
-                        top = 12.dp,
-                        bottom = margenes.calculateBottomPadding() + margenInferiorExtra + 28.dp,
-                    ),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                SelectorSegmentadoSeda(
-                    opciones = SubPestanaMetas.entries,
-                    seleccionada = subPestana,
-                    etiqueta = { opcion ->
-                        stringResource(
-                            when (opcion) {
-                                SubPestanaMetas.TOPES -> R.string.metas_tab_topes
-                                SubPestanaMetas.AHORRO -> R.string.metas_tab_ahorro
-                            },
+        PaginaKren(margenes, arriba = 12.dp, abajo = margenInferiorExtra + 28.dp, separacion = 16.dp) {
+            SelectorSegmentadoSeda(
+                opciones = SubPestanaMetas.entries,
+                seleccionada = subPestana,
+                etiqueta = { opcion ->
+                    stringResource(
+                        when (opcion) {
+                            SubPestanaMetas.TOPES -> R.string.metas_tab_topes
+                            SubPestanaMetas.AHORRO -> R.string.metas_tab_ahorro
+                        },
+                    )
+                },
+                onSeleccionar = { subPestana = it },
+            )
+
+            when (subPestana) {
+                SubPestanaMetas.TOPES -> {
+                    val resumen = estadoTopes.resumen
+                    if (resumen == null || resumen.topes.isEmpty()) {
+                        EstadoVacioTopes(
+                            categoriasSugeridas = estadoTopes.categoriasSinTope.take(3),
+                            puedeAgregar = estadoTopes.categoriasSinTope.isNotEmpty(),
+                            onElegirCategoria = { topes.abrirNuevoTope(it) },
+                            onAgregarTope = { topes.abrirNuevoTope() },
                         )
-                    },
-                    onSeleccionar = { subPestana = it },
-                )
+                    } else {
+                        TarjetaResumenTopes(
+                            resumen = resumen,
+                            puedeAgregarMas = estadoTopes.categoriasSinTope.isNotEmpty(),
+                            onAgregarTope = { topes.abrirNuevoTope() },
+                        )
 
-                when (subPestana) {
-                    SubPestanaMetas.TOPES -> {
-                        val resumen = estadoTopes.resumen
-                        if (resumen == null || resumen.topes.isEmpty()) {
-                            EstadoVacioTopes(
-                                categoriasSugeridas = estadoTopes.categoriasSinTope.take(3),
-                                puedeAgregar = estadoTopes.categoriasSinTope.isNotEmpty(),
-                                onElegirCategoria = { topes.abrirNuevoTope(it) },
-                                onAgregarTope = { topes.abrirNuevoTope() },
-                            )
-                        } else {
-                            TarjetaResumenTopes(
-                                resumen = resumen,
-                                puedeAgregarMas = estadoTopes.categoriasSinTope.isNotEmpty(),
-                                onAgregarTope = { topes.abrirNuevoTope() },
-                            )
-
-                            resumen.topes.forEach { analisis ->
-                                // Con llave: si el gasto cambia el orden, cada barra sigue siendo la de su categoría.
-                                key(analisis.categoria.id) {
-                                    TarjetaTopeCategoria(
-                                        analisis = analisis,
-                                        resumen = resumen,
-                                        onClick = { topes.abrirDetalleTope(analisis.categoria.id) },
-                                    )
-                                }
+                        resumen.topes.forEach { analisis ->
+                            // Con llave: si el gasto cambia el orden, cada barra sigue siendo la de su categoría.
+                            key(analisis.categoria.id) {
+                                TarjetaTopeCategoria(
+                                    analisis = analisis,
+                                    resumen = resumen,
+                                    onClick = { topes.abrirDetalleTope(analisis.categoria.id) },
+                                )
                             }
                         }
                     }
+                }
 
-                    SubPestanaMetas.AHORRO -> {
-                        ContenidoAhorro(
-                            resumen = estadoAhorro.resumen,
-                            onNuevaMeta = ahorro::abrirNuevaMeta,
-                            onAportar = { ahorro.abrirMovimientoMeta(it, TipoMovimientoMeta.APORTAR) },
-                            onRetirar = { ahorro.abrirMovimientoMeta(it, TipoMovimientoMeta.RETIRAR) },
-                            onVerDetalle = ahorro::abrirDetalleMeta,
-                        )
-                    }
+                SubPestanaMetas.AHORRO -> {
+                    ContenidoAhorro(
+                        resumen = estadoAhorro.resumen,
+                        onNuevaMeta = ahorro::abrirNuevaMeta,
+                        onAportar = { ahorro.abrirMovimientoMeta(it, TipoMovimientoMeta.APORTAR) },
+                        onRetirar = { ahorro.abrirMovimientoMeta(it, TipoMovimientoMeta.RETIRAR) },
+                        onVerDetalle = ahorro::abrirDetalleMeta,
+                    )
                 }
             }
         }
@@ -326,7 +303,7 @@ private fun EstadoVacioTopes(
     onElegirCategoria: (CuentaId) -> Unit,
     onAgregarTope: () -> Unit,
 ) {
-    TarjetaFinanzas(Modifier.fillMaxWidth().tarjetaCompartida()) {
+    TarjetaKren(Modifier.fillMaxWidth().tarjetaCompartida()) {
         Column(
             modifier = Modifier.padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -389,7 +366,7 @@ private fun TarjetaResumenTopes(
     puedeAgregarMas: Boolean,
     onAgregarTope: () -> Unit,
 ) {
-    TarjetaFinanzas(Modifier.fillMaxWidth().tarjetaCompartida()) {
+    TarjetaKren(Modifier.fillMaxWidth().tarjetaCompartida()) {
         Column(
             modifier = Modifier.padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -524,7 +501,7 @@ private fun TarjetaTopeCategoria(
     onClick: () -> Unit,
 ) {
     val etiquetaAccion = stringResource(R.string.metas_topes_ver_detalle)
-    TarjetaFinanzas(
+    TarjetaKren(
         modifier = Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
@@ -559,27 +536,15 @@ private fun TarjetaTopeCategoria(
                 InsigniaRitmoTope(analisis.ritmo)
             }
 
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-                itemVerticalAlignment = Alignment.Bottom,
-            ) {
-                TextoMontoAnimado(
-                    monto = analisis.gastadoMesActual,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = if (analisis.ritmo == EstadoRitmoTope.EXCEDIDO) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
-                )
-                TextoDiscreto(
-                    text = stringResource(R.string.metas_topes_de_limite, analisis.tope.limiteMensual.enPantalla()),
-                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            FilaAvance(
+                monto = analisis.gastadoMesActual,
+                detalle = stringResource(R.string.metas_topes_de_limite, analisis.tope.limiteMensual.enPantalla()),
+                color = if (analisis.ritmo == EstadoRitmoTope.EXCEDIDO) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
+            )
 
             BarraTopeConRitmo(
                 fraccionConsumida = analisis.fraccionConsumida,
@@ -607,8 +572,8 @@ private fun TarjetaTopeCategoria(
 @Composable
 internal fun InsigniaRitmoTope(ritmo: EstadoRitmoTope) {
     val (textoRes, colorTexto) = when (ritmo) {
-        EstadoRitmoTope.EN_RITMO -> R.string.metas_ritmo_en_ritmo to TemaFinanzas.colores.ingreso
-        EstadoRitmoTope.RITMO_ALTO -> R.string.metas_ritmo_alto to TemaFinanzas.colores.aviso
+        EstadoRitmoTope.EN_RITMO -> R.string.metas_ritmo_en_ritmo to TemaKren.colores.ingreso
+        EstadoRitmoTope.RITMO_ALTO -> R.string.metas_ritmo_alto to TemaKren.colores.aviso
         EstadoRitmoTope.EXCEDIDO -> R.string.metas_ritmo_excedido to MaterialTheme.colorScheme.error
     }
     Insignia(stringResource(textoRes), colorTexto)
