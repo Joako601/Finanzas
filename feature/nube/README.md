@@ -1,8 +1,12 @@
 # `:feature:nube`
 
-Todo lo que usa red, y solo eso: sesión, Mercado, catálogo de productos y asistente. Es el
-único módulo con `INTERNET` y **no puede depender de `:core:data`**, así que no tiene forma de
-leer el libro (D-020, D-026). La guardia de dependencias lo comprueba en cada `check`.
+Todo el código de red de Kren: sesión, Mercado, catálogo de productos y asistente. **No puede
+depender de `:core:data`**, así que no tiene forma de leer el libro (D-020, D-026). La guardia de
+dependencias lo comprueba en cada `check`.
+
+El permiso `INTERNET` se declara en el manifiesto de `:app` y vale para toda la app. Fuera de este
+módulo, lo único que habla con internet es ML Kit, que envía datos de uso a Google al escanear
+([privacidad.md](../../docs/privacidad.md#qué-sale-del-teléfono)).
 
 ## Qué hay
 
@@ -18,9 +22,14 @@ leer el libro (D-020, D-026). La guardia de dependencias lo comprueba en cada `c
 
 ## Configuración
 
-Sin `firebase.properties` el módulo compila y la app funciona sin cuenta. Para el inicio de
-sesión, copia `firebase.properties.ejemplo` y llena los valores. El backend vive en otro
-repositorio.
+Sin `firebase.properties` el módulo compila y la app abre con el aviso "Firebase no está
+configurado"; **Volver** la abre sin cuenta. Para el inicio de sesión:
+
+1. Copia `firebase.properties.ejemplo` como `firebase.properties`, en la raíz. Está en `.gitignore`.
+2. Llena los valores con los de tu proyecto de Firebase. La plantilla dice dónde está cada uno.
+3. Para Mercado y el asistente, levanta el
+   [backend](https://github.com/Joako601/Finanzas-backend). En debug, la app lo busca en
+   `http://localhost:8090`; en un teléfono hace falta `adb reverse tcp:8090 tcp:8090`.
 
 ## Contrato con el backend
 

@@ -5,6 +5,7 @@ Por dónde empezar según lo que buscas:
 | Si quieres… | Lee |
 |---|---|
 | Saber qué es Kren y compilarlo | [README del proyecto](../README.md) |
+| Ver todo lo que hace, con capturas | [Funciones](funciones.md) |
 | Entender cómo está armado | [Arquitectura](arquitectura.md): contexto, módulos, flujos, base de datos |
 | Saber por qué algo es como es | [Decisiones](decisiones.md): registro tipo ADR, de D-001 a D-035 |
 | Saber qué datos salen del teléfono | [Privacidad y modelo de amenazas](privacidad.md) |

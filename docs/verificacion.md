@@ -27,15 +27,18 @@ correr el mismo comando y ver `Unresolved reference 'java'`. Borrar el archivo.
 ```
 
 Esperado, exactamente (paquete `io.github.joako601.finanzas.nube.debug`, sin `READ_GSERVICES`;
-`RECORD_AUDIO` es del dictado, procesado en el teléfono):
+`RECORD_AUDIO` es del dictado, procesado en el teléfono, y los dos últimos, del bloqueo con huella,
+D-028):
 
 ```
 package: io.github.joako601.finanzas.nube.debug
-uses-permission: name='android.permission.INTERNET'
 uses-permission: name='android.permission.POST_NOTIFICATIONS'
 uses-permission: name='android.permission.RECEIVE_BOOT_COMPLETED'
+uses-permission: name='android.permission.INTERNET'
 uses-permission: name='android.permission.ACCESS_NETWORK_STATE'
 uses-permission: name='android.permission.RECORD_AUDIO'
+uses-permission: name='android.permission.USE_BIOMETRIC'
+uses-permission: name='android.permission.USE_FINGERPRINT'
 permission: io.github.joako601.finanzas.nube.debug.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
 uses-permission: name='io.github.joako601.finanzas.nube.debug.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
 ```
@@ -63,8 +66,8 @@ Con el teléfono conectado y la depuración USB autorizada:
 ./gradlew :core:data:connectedDebugAndroidTest
 ```
 
-Esperado: 13 pruebas sin fallas, incluida `MigracionTest` (base de la versión 1 con
-datos, migrada a la 2). Reporte en `core/data/build/reports/androidTests/connected/`.
+Esperado: 54 pruebas sin fallas (al 2026-12-23), incluidas las 12 de `MigracionTest` (bases de
+versiones anteriores con datos, migradas a la actual). Reporte en `core/data/build/reports/androidTests/connected/`.
 
 Sin teléfono, sirve el emulador. Si el AVD es de tipo Play Store y aparece como
 `unauthorized`, la llave pública de adb debe estar junto al AVD:
@@ -87,7 +90,7 @@ Si un artefacto descargado no coincide con su SHA-256, el build falla con
 ## 5. Captura en dos o tres toques (manual, por ahora)
 
 1. Abrir la app.
-2. Tocar **Registrar**: el teclado numérico aparece en el campo de monto.
+2. Tocar el botón **+**: el teclado numérico aparece en el campo de monto.
 3. Escribir `85.50`.
 4. Tocar una categoría (por ejemplo, **Comida fuera**).
 5. Tocar **Guardar**.
@@ -182,8 +185,8 @@ Hallazgos abiertos del recorrido en emulador:
 
 Limitaciones de la prueba manual en el S24 FE: la hizo el autor, que conoce la app (no cuenta para
 el oráculo de usabilidad de cinco personas), y no hay capturas de pantalla guardadas.
-Las pruebas instrumentadas de Room (sección 3) siguen pendientes de ejecutarse en el
-teléfono.
+~~Las pruebas instrumentadas de Room (sección 3) siguen pendientes de ejecutarse en el
+teléfono.~~ Corren en el S24 FE desde el 2026-11-19.
 
 ### 2026-11-26 · mercado-f5 (alertas de tipo de cambio, commit 5123cbd)
 
@@ -217,4 +220,5 @@ aparece (solo compara tarjetas verificadas).
 | 2026-12-22 | Widget con el Disponible real y atajos para registrar y dictar, meses sin intereses juntos en Inicio y avisos del banco unidos a su pago fijo (D-034) | Computadora; sin teléfono conectado | `check`, `assembleRelease` y `assembleDebug` en verde, con pruebas nuevas de `terminaEl`, `fijoDelAviso`, guardar un aviso con su pago fijo y el monto tapado del widget. La prueba de pantalla nueva compila, pero no se ha corrido. **Pendiente en el S24 FE:** pruebas de pantalla; widget en claro y oscuro y con el monto tapado; registrar y dictar con la app cerrada, abierta y bloqueada; girar con la hoja abierta; texto al 130 %; y un aviso real de Nu de un pago fijo | Claude |
 | 2026-12-22 | Préstamos por persona, Análisis por quincena y devoluciones a la tarjeta (D-035) | Computadora; sin teléfono conectado | `check`, `assembleRelease` y `assembleDebug` en verde: 625 pruebas (321 dominio, 153 app, 141 nube, 10 datos), 29 nuevas. Otras 3 (guardar y leer una persona, respaldarla, y el flujo en pantalla) compilan, pero no se han corrido. **Pendiente en el S24 FE:** esas 3 pruebas; crear, prestar, cobrar, editar, archivar y reactivar a una persona; flechas y etiquetas de la quincena; registrar, editar y eliminar una devolución; claro, oscuro y texto al 130 % | Claude |
 | 2026-12-23 | Widget, meses sin intereses, avisos unidos a su pago fijo (D-034), préstamos, quincena y devoluciones (D-035): instalación y pruebas en el teléfono | S24 FE por depuración inalámbrica; las pruebas en un paquete aparte, desinstalado al terminar | Instalada como actualización con respaldo previo: base **idéntica** (11 tablas). Base de datos 54/54 y pantalla 16/16, con las 4 pruebas que no se habían corrido. La pantalla dio 14/16 y 15/16 antes: eran fallas de `FlujosDePantallaTest` (datos de una prueba en la siguiente, un texto que ya no sale al abrir la captura y un renglón tapado por la barra de pestañas), corregidas ahí sin tocar la app. **Pendiente a mano:** widget y atajos reales, con el monto tapado y la app cerrada, abierta y bloqueada; girar con la hoja abierta; login con correo y con Google; Mercado y bloqueo; editar, archivar y reactivar a una persona; devoluciones; quincena; claro, oscuro y texto al 130 %; y un aviso real de Nu de un pago fijo | Claude |
-| 2026-12-23 | El proyecto pasa a llamarse Kren: repositorio, enlaces, clases (`KrenApp`, `KrenDatabase`, `TemaKren`…) y carpeta de esquemas de Room. El paquete, `finanzas.db` y las preferencias conservan su nombre | Computadora y S24 FE (solo base de datos) | `check` (625 pruebas), `assembleRelease` y `assembleDebug` en verde; base de datos 54/54 en el teléfono, con las 12 de migración leyendo los esquemas de la carpeta nueva. La app con las clases renombradas todavía no se instala encima de la anterior | Claude |
+| 2026-12-23 | El proyecto pasa a llamarse Kren: repositorio, enlaces, clases (`KrenApp`, `KrenDatabase`, `TemaKren`…) y carpeta de esquemas de Room. El paquete, `finanzas.db` y las preferencias conservan su nombre | Computadora y S24 FE (solo base de datos) | `check` (625 pruebas), `assembleRelease` y `assembleDebug` en verde; base de datos 54/54 en el teléfono, con las 12 de migración leyendo los esquemas de la carpeta nueva. El mismo día se instaló encima de la anterior (respaldo `evidencia/privado/respaldo-nombre-kren-20261223-095720`): base **idéntica** (11 tablas), abre bien y pantalla 16/16 | Claude y autor |
+| 2026-12-23 | Documentación: README corto, banner nuevo, `funciones.md`, licencia con los componentes de terceros y correcciones contra el código. Capturas de Metas y Análisis repetidas | Computadora; capturas en el S24 FE con `.nube.pruebas` y datos inventados (desinstalada al terminar), sin tocar `.nube.debug` | `check` en verde. `:app:assembleDebug` termina bien en un clon limpio, sin `local.properties` ni credenciales. Los 14 diagramas Mermaid se dibujan. Barra de estado y asa del panel lateral tapadas en las capturas. **Sin probar:** `:app:installDebug` y el aviso "Firebase no está configurado" en un teléfono | Claude e instalador |

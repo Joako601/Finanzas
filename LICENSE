@@ -4,11 +4,33 @@ Copyright (c) 2026 Joako601. All rights reserved.
 Este repositorio es público solo para que su código se pueda leer y evaluar. No se
 concede ninguna licencia, expresa ni implícita, para usar, copiar, modificar, fusionar,
 publicar, distribuir, sublicenciar o vender este software o partes de él, ni para crear
-obras derivadas, sin el permiso previo y por escrito del titular de los derechos.
+obras derivadas, sin el permiso previo y por escrito del titular de los derechos. La
+excepción son los componentes de terceros que se listan abajo.
 
 Ver o clonar el repositorio en GitHub está permitido en los términos de servicio de
 GitHub (https://docs.github.com/es/site-policy/github-terms/github-terms-of-service),
 sección D.5. Esos términos no conceden ningún otro derecho.
+
+COMPONENTES DE TERCEROS
+
+Estos archivos no son del titular. Cada uno conserva a su autor y su licencia, y lo anterior
+no limita los derechos que esa licencia te da:
+
+- Íconos de Material Symbols, de Google, bajo Apache License 2.0
+  (https://www.apache.org/licenses/LICENSE-2.0), convertidos a vectores de Android. Son los
+  archivos res/drawable/ic_*.xml cuyo encabezado lo indica.
+- Tipografía Caveat, de The Caveat Project Authors, bajo SIL Open Font License 1.1:
+  app/src/main/res/font/caveat.ttf. El texto completo está en
+  app/src/main/assets/licencias/caveat-OFL.txt.
+- Gradle Wrapper, de los autores de Gradle, bajo Apache License 2.0: gradlew, gradlew.bat y
+  gradle/wrapper/gradle-wrapper.jar.
+- CODE_OF_CONDUCT.md, adaptado del Contributor Covenant 2.1
+  (https://www.contributor-covenant.org), de sus autores.
+- El logotipo "G" de Google (feature/nube/src/main/res/drawable/ic_google_g.xml) es una marca
+  de Google LLC y se usa solo en el botón para iniciar sesión con Google.
+
+Las librerías que Gradle descarga al compilar no están en este repositorio y se rigen por sus
+propias licencias.
 
 EL SOFTWARE SE ENTREGA "TAL CUAL", SIN GARANTÍA DE NINGÚN TIPO, EXPRESA O IMPLÍCITA. EN
 NINGÚN CASO EL TITULAR SERÁ RESPONSABLE DE NINGÚN RECLAMO, DAÑO U OTRA RESPONSABILIDAD

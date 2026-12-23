@@ -1041,33 +1041,6 @@ librería de movimiento de Material 3 Expressive (otra vez el ritmo de todas las
 **Cómo se verifica:** pruebas en la JVM de lo que se calcula (`PesoTest`, `PasoDeDigitoTest`,
 `FilasVivasTest`, `LineaDeTiempoTest`). El ritmo y la vibración solo se comprueban en el teléfono.
 
-## Dependencias y su razón
-
-| Dependencia | Para qué | Alternativa descartada |
-|---|---|---|
-| kotlinx-coroutines-core | `Flow` en los puertos del dominio | Callbacks: no componen; ya viene con Room y Compose, no agrega peso |
-| kotlinx-datetime | `LocalDate` en código común | `java.time`: no existe fuera de la JVM |
-| Room (runtime y compiler) | Base SQLite con consultas validadas al compilar | SQLDelight: también es KMP, pero ya está decidido Room en el stack y Room tiene mejor soporte en Android |
-| Compose BOM, material3, ui | Interfaz | Vistas XML: más código y sin color dinámico simple |
-| activity-compose | `setContent`, edge-to-edge | Ninguna razonable |
-| lifecycle-viewmodel-compose, lifecycle-runtime-compose | ViewModel en Compose; `collectAsStateWithLifecycle` deja de leer la base cuando la app no está visible | `collectAsState`: sigue consumiendo en segundo plano |
-| kotest-property (solo pruebas) | Pruebas basadas en propiedades | Generadores escritos a mano |
-| kotlinx-coroutines-test (solo pruebas) | `runTest` para funciones suspend | `runBlocking`: sin control del tiempo virtual |
-| androidx.test runner y ext-junit (solo pruebas) | Pruebas instrumentadas de Room en el teléfono | Robolectric: otra dependencia grande, y no es SQLite real del teléfono |
-| kotlinx-coroutines-test en la app (solo pruebas) | `runTest` y `Dispatchers.setMain` para probar ViewModels en la JVM | Ya estaba en el catálogo para el dominio; no agrega archivos |
-| junit 4 (solo pruebas) | Pruebas de la app en la JVM, sin teléfono (por ahora: que cada categoría del catálogo tenga ícono). Ya estaba en el grafo verificado por ext-junit; no agrega archivos | kotlin-test-junit: otro artefacto para lo mismo |
-| room-testing (solo pruebas) | `MigrationTestHelper`: crea la base en una versión anterior desde su esquema exportado, migra y valida contra el esquema nuevo (D-012) | Probar la migración con SQL suelto: no compara contra el esquema que Room espera |
-| espresso-core 3.7.0 (solo pruebas) | Lo usan por dentro las pruebas de Compose. La versión que traen (3.5.0) llama por reflexión a `InputManager.getInstance`, que ya no existe en Android 17: fallaba antes de probar nada en el S24 FE. Se fija la estable más nueva | Bajar el `targetSdk` o probar en otro teléfono: no arregla nada |
-| compose ui-test-junit4 y ui-test-manifest (solo pruebas) | Prueba de accesibilidad de la pantalla principal en el teléfono: revisa el árbol de semántica que lee TalkBack (nombre y 48 dp de todo lo tocable). Arrastra Espresso y Hamcrest, también solo de pruebas. Corre con el tipo de compilación `pruebas` (paquete `.pruebas`) porque las pruebas instrumentadas desinstalan la app al terminar | Robolectric: corre en la JVM pero descarga Android completo por su cuenta, fuera de la verificación de dependencias; Accessibility Scanner: manual |
-| firebase-bom 35.2.0 y firebase-auth (solo `:feature:nube`) | Autenticación por correo y contraseña en la cuenta opcional (D-020), sin Analytics, Crashlytics ni Messaging. Fijado con BoM y hashes SHA-256 en `verification-metadata.xml` | Google Services plugin + `google-services.json`: obliga a meter credenciales en la configuración global y complica aislar la distribución privada |
-| androidx.credentials 1.5.0, credentials-play-services-auth y googleid 1.1.1 (solo `:feature:nube`) | "Entrar con Google" en el login: el teléfono entrega el ID token y Firebase lo verifica. Vigiladas por la guardia de dependencias para que nunca lleguen a la distribución privada | Google Sign-In clásico (`play-services-auth`): obsoleto y reemplazado por Credential Manager |
-| kotlinx-serialization-json 1.13.0 (solo `:feature:nube`) | Leer las respuestas del backend y escribir la caché de Mercado y el cuerpo del catálogo. Las tasas pasan por `DecimalJson`, que lee y escribe el número exacto sin `Double` | El lector JSON propio (`JsonLector`, 272 líneas): era código nuestro para escapes, unicode y números. `org.json` del sistema: sin tipos y con `Double` para los decimales |
-| Coil 3.6.3 con OkHttp (solo `:feature:nube`) | Imágenes del catálogo y foto de la cuenta: caché en memoria y disco, ajuste al tamaño en pantalla y cancelación al salir | La descarga propia con `HttpURLConnection` y `BitmapFactory`, que decodificaba la imagen completa y no guardaba nada en disco |
-| androidx.biometric 1.1.0 (`:app`) | Bloqueo con huella o PIN en una hoja del sistema encima del splash (D-028). Ya llegaba como transitiva de credentials-play-services-auth | `KeyguardManager.createConfirmDeviceCredentialIntent`: abre otra Activity que tapa el splash y está obsoleta |
-| lottie-compose 6.7.1 (`:app` y `:feature:nube`) | Animaciones vectoriales geométricas 100% locales desde `res/raw/` (éxito, error, carga y estados vacíos) respetando movimiento reducido, sin pedir permiso `INTERNET` ni arrastrar librerías de red (verificado en `privadaRelease`) | Animaciones dibujadas a mano en `Canvas` para cada estado: más código de mantenimiento para secuencias con Trim Paths y curvas cubic-bezier |
-| play-services-mlkit-document-scanner 16.0.0, play-services-mlkit-text-recognition 19.0.2 y play-services-mlkit-barcode-scanning 18.3.1 (`:app`) | Escanear tickets, recibos, estados de cuenta y el QR de las facturas, todo en el teléfono (D-029). Los modelos los baja Play Services, así que el APK casi no crece | CameraX con recorte propio: mucha más interfaz y pide permiso de cámara. Mandar la foto a un modelo en la nube: cuesta por lectura y el ticket sale del teléfono |
-| material-icons | **No se usa**: el único ícono se copió como vector XML | — |
-
 ## D-031 Gráficas propias en Análisis y color por categoría
 
 **Fecha:** 2026-12-14
@@ -1211,3 +1184,32 @@ mensualidades de una compra a meses. Un respaldo con personas no abre en una ver
 
 **Alternativas descartadas:** una tabla propia de préstamos (migración y saldos duplicados) y una
 categoría "Préstamos" (seguiría contando como gasto e ingreso).
+
+---
+
+## Dependencias y su razón
+
+| Dependencia | Para qué | Alternativa descartada |
+|---|---|---|
+| kotlinx-coroutines-core | `Flow` en los puertos del dominio | Callbacks: no componen; ya viene con Room y Compose, no agrega peso |
+| kotlinx-datetime | `LocalDate` en código común | `java.time`: no existe fuera de la JVM |
+| Room (runtime y compiler) | Base SQLite con consultas validadas al compilar | SQLDelight: también es KMP, pero ya está decidido Room en el stack y Room tiene mejor soporte en Android |
+| Compose BOM, material3, ui | Interfaz | Vistas XML: más código y sin color dinámico simple |
+| activity-compose | `setContent`, edge-to-edge | Ninguna razonable |
+| lifecycle-viewmodel-compose, lifecycle-runtime-compose | ViewModel en Compose; `collectAsStateWithLifecycle` deja de leer la base cuando la app no está visible | `collectAsState`: sigue consumiendo en segundo plano |
+| kotest-property (solo pruebas) | Pruebas basadas en propiedades | Generadores escritos a mano |
+| kotlinx-coroutines-test (solo pruebas) | `runTest` para funciones suspend | `runBlocking`: sin control del tiempo virtual |
+| androidx.test runner y ext-junit (solo pruebas) | Pruebas instrumentadas de Room en el teléfono | Robolectric: otra dependencia grande, y no es SQLite real del teléfono |
+| kotlinx-coroutines-test en la app (solo pruebas) | `runTest` y `Dispatchers.setMain` para probar ViewModels en la JVM | Ya estaba en el catálogo para el dominio; no agrega archivos |
+| junit 4 (solo pruebas) | Pruebas de la app en la JVM, sin teléfono (por ahora: que cada categoría del catálogo tenga ícono). Ya estaba en el grafo verificado por ext-junit; no agrega archivos | kotlin-test-junit: otro artefacto para lo mismo |
+| room-testing (solo pruebas) | `MigrationTestHelper`: crea la base en una versión anterior desde su esquema exportado, migra y valida contra el esquema nuevo (D-012) | Probar la migración con SQL suelto: no compara contra el esquema que Room espera |
+| espresso-core 3.7.0 (solo pruebas) | Lo usan por dentro las pruebas de Compose. La versión que traen (3.5.0) llama por reflexión a `InputManager.getInstance`, que ya no existe en Android 17: fallaba antes de probar nada en el S24 FE. Se fija la estable más nueva | Bajar el `targetSdk` o probar en otro teléfono: no arregla nada |
+| compose ui-test-junit4 y ui-test-manifest (solo pruebas) | Prueba de accesibilidad de la pantalla principal en el teléfono: revisa el árbol de semántica que lee TalkBack (nombre y 48 dp de todo lo tocable). Arrastra Espresso y Hamcrest, también solo de pruebas. Corre con el tipo de compilación `pruebas` (paquete `.pruebas`) porque las pruebas instrumentadas desinstalan la app al terminar | Robolectric: corre en la JVM pero descarga Android completo por su cuenta, fuera de la verificación de dependencias; Accessibility Scanner: manual |
+| firebase-bom 35.2.0 y firebase-auth (solo `:feature:nube`) | Autenticación por correo y contraseña en la cuenta opcional (D-020), sin Analytics, Crashlytics ni Messaging. Fijado con BoM y hashes SHA-256 en `verification-metadata.xml` | Google Services plugin + `google-services.json`: obliga a meter credenciales en la configuración global y complica mantener Firebase solo en `:feature:nube` |
+| androidx.credentials 1.5.0, credentials-play-services-auth y googleid 1.1.1 (solo `:feature:nube`) | "Entrar con Google" en el login: el teléfono entrega el ID token y Firebase lo verifica. Vigiladas por la guardia de dependencias para que nunca lleguen a `:core:*` | Google Sign-In clásico (`play-services-auth`): obsoleto y reemplazado por Credential Manager |
+| kotlinx-serialization-json 1.13.0 (solo `:feature:nube`) | Leer las respuestas del backend y escribir la caché de Mercado y el cuerpo del catálogo. Las tasas pasan por `DecimalJson`, que lee y escribe el número exacto sin `Double` | El lector JSON propio (`JsonLector`, 272 líneas): era código nuestro para escapes, unicode y números. `org.json` del sistema: sin tipos y con `Double` para los decimales |
+| Coil 3.6.3 con OkHttp (solo `:feature:nube`) | Imágenes del catálogo y foto de la cuenta: caché en memoria y disco, ajuste al tamaño en pantalla y cancelación al salir | La descarga propia con `HttpURLConnection` y `BitmapFactory`, que decodificaba la imagen completa y no guardaba nada en disco |
+| androidx.biometric 1.1.0 (`:app`) | Bloqueo con huella o PIN en una hoja del sistema encima del splash (D-028). Ya llegaba como transitiva de credentials-play-services-auth | `KeyguardManager.createConfirmDeviceCredentialIntent`: abre otra Activity que tapa el splash y está obsoleta |
+| lottie-compose 6.7.1 (`:app`, `:core:ui` y `:feature:nube`) | Animaciones vectoriales geométricas 100% locales desde `res/raw/` (éxito, error, carga y estados vacíos) respetando movimiento reducido, sin pedir permiso `INTERNET` ni arrastrar librerías de red (lo comprueba `verificarDependencias` en `:core:ui`) | Animaciones dibujadas a mano en `Canvas` para cada estado: más código de mantenimiento para secuencias con Trim Paths y curvas cubic-bezier |
+| play-services-mlkit-document-scanner 16.0.0, play-services-mlkit-text-recognition 19.0.2 y play-services-mlkit-barcode-scanning 18.3.1 (`:app`) | Escanear tickets, recibos, estados de cuenta y el QR de las facturas, todo en el teléfono (D-029). Los modelos los baja Play Services, así que el APK casi no crece | CameraX con recorte propio: mucha más interfaz y pide permiso de cámara. Mandar la foto a un modelo en la nube: cuesta por lectura y el ticket sale del teléfono |
+| material-icons | **No se usa**: los íconos de Material Symbols que hacen falta se copian como vectores XML | — |

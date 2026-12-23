@@ -16,8 +16,9 @@ Las vulnerabilidades no van en issues públicos: sigue [SECURITY.md](SECURITY.md
 
 ## Preparar el entorno
 
-Requisitos y pasos en el [README](README.md#cómo-compilar). Antes de abrir un pull
-request, esto debe pasar en verde:
+Requisitos y pasos en el [README](README.md#inicio-rápido). El proyecto se desarrolla con JDK 21, y
+también puedes abrir la carpeta en Android Studio y ejecutar la configuración `app`. Antes de abrir un
+pull request, esto debe pasar en verde:
 
 ```bash
 ./gradlew check
@@ -77,7 +78,7 @@ Estas reglas existen para no perder los datos de nadie y no romper la privacidad
 - Una clase, una responsabilidad; sin duplicados ni código muerto. Las reglas completas, sus
   límites y la lista de revisión están en [docs/reglas-de-codigo.md](docs/reglas-de-codigo.md);
   `./gradlew check` hace cumplir la parte medible.
-- Pruebas: Kotest en el dominio (`commonTest`) y JUnit 4 en Android.
+- Pruebas: `kotlin.test` y Kotest (propiedades) en el dominio (`commonTest`), y JUnit 4 en Android.
 
 ## Commits y ramas
 

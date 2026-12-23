@@ -1,4 +1,4 @@
-# Plantilla de credenciales de Firebase para la distribución nube (D-020).
+# Plantilla de credenciales de Firebase para `:feature:nube` (D-020, D-026).
 #
 # Cómo usarla:
 #   1. Copia este archivo como `firebase.properties` en la raíz del proyecto
@@ -10,8 +10,8 @@
 #      - appId:     `client_info.mobilesdk_app_id`
 #      - projectId: `project_info.project_id`
 #
-# Si `firebase.properties` no existe o queda vacío, la distribución nube compila igual
-# y muestra un aviso en la pantalla de Cuenta y catálogo en lugar de cerrarse.
+# Si `firebase.properties` no existe o queda vacío, la app compila igual y abre con el aviso
+# "Firebase no está configurado". "Volver" la abre sin cuenta.
 
 firebase.apiKey=
 firebase.appId=

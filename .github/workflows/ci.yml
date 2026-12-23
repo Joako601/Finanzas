@@ -32,7 +32,7 @@ jobs:
       # Comprueba que gradle-wrapper.jar sea una versión oficial de Gradle.
       - uses: gradle/actions/wrapper-validation@v4
 
-      # Pruebas del dominio (JVM y JS), de la app y de los datos en la JVM, lint y las
+      # Pruebas del dominio, de la app, de la nube y de los datos en la JVM, lint y las
       # guardias de permisos y dependencias. Las pruebas instrumentadas necesitan un
       # teléfono y se corren aparte (docs/verificacion.md).
       - name: ./gradlew check

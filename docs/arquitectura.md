@@ -5,6 +5,13 @@ de qué, cómo viajan los datos y qué nunca sale del teléfono. El porqué de c
 en [decisiones.md](decisiones.md), citada aquí como D-xxx. Las palabras del dominio
 (corte, MSI, disponible real…) se explican en el [glosario](glosario.md).
 
+**Para quién es:** quien va a cambiar el código o quiere evaluar cómo está hecho. Lo que hace la app
+para el usuario está en [funciones.md](funciones.md).
+
+**Alcance:** la app Android de este repositorio. El
+[backend](https://github.com/Joako601/Finanzas-backend) de Mercado y el asistente tiene el suyo; aquí
+solo se describe qué le pide la app.
+
 **Contenido**
 
 1. [Contexto](#1-contexto)
@@ -14,9 +21,10 @@ en [decisiones.md](decisiones.md), citada aquí como D-xxx. Las palabras del dom
 5. [Base de datos (esquema v9)](#5-base-de-datos-esquema-v9)
 6. [Disponible real](#6-disponible-real)
 7. [Recordatorios](#7-recordatorios)
-8. [Estado, hilos y errores](#8-estado-hilos-y-errores)
+8. [Estado, hilos y fallos](#8-estado-hilos-y-fallos)
 9. [Pruebas](#9-pruebas)
 10. [Seguridad en el build](#10-seguridad-en-el-build)
+11. [Tecnologías](#11-tecnologías)
 
 ---
 
@@ -24,7 +32,8 @@ en [decisiones.md](decisiones.md), citada aquí como D-xxx. Las palabras del dom
 
 Kren es una app Android sin servidor propio para el libro: los movimientos, saldos, tarjetas
 y metas viven en una base SQLite del teléfono. La red solo sirve para la cuenta opcional,
-Mercado y el asistente, y todo eso pasa por un único módulo (D-026).
+Mercado y el asistente, y todo ese código está en un único módulo (D-026). La excepción es ML Kit: al
+escanear un ticket, la librería envía a Google datos de uso, sin la foto ni el texto (D-029).
 
 ```mermaid
 flowchart LR
@@ -57,7 +66,7 @@ Qué cruza la frontera del teléfono y qué no está detallado en [privacidad.md
 ```mermaid
 flowchart TB
     app[":app<br/>Compose · ViewModels · Contenedor<br/>recordatorios · lectura de avisos · escaneo"]
-    nube[":feature:nube<br/>sesión · Mercado · catálogo · asistente<br/><b>único módulo con red</b>"]
+    nube[":feature:nube<br/>sesión · Mercado · catálogo · asistente<br/><b>todo el código de red</b>"]
     ui[":core:ui<br/>botones · movimiento · página"]
     voz[":core:voz<br/>dictado en el teléfono"]
     data[":core:data<br/>Room v9 · respaldo cifrado"]
@@ -88,8 +97,18 @@ flowchart TB
 | [`:app`](../app/README.md) | Todos los anteriores, ML Kit, biometric, Lottie | Pantallas, ViewModels, `Contenedor`, recordatorios, `ServicioLecturaBancos`, escáner | `verificarPermisos*` falla si aparece un permiso fuera de la lista (D-026) |
 | `:herramientas:registrador-notificaciones` | — | App aparte para juntar avisos reales de bancos (fase 0) | No entra al APK de Kren ([README](../herramientas/registrador-notificaciones/README.md)) |
 
-Las guardias corren con `./gradlew check` y en el CI, así que una dependencia en la dirección
-equivocada rompe el build en lugar de llegar a una versión.
+Las guardias corren con `./gradlew check` y en el CI. Rompen el build si `:core:*` recibe una librería
+de red o si `:feature:nube` alcanza `:core:data`. `:app` queda fuera: une los dos lados y puede usar
+cualquier dependencia, así que ahí lo cuida la revisión (D-026).
+
+Fuera de los módulos:
+
+| Carpeta | Contenido |
+|---|---|
+| `gradle/` | Catálogo de versiones, hashes de dependencias y guardias |
+| `herramientas/` | Registrador de notificaciones, scripts de medición y datos de ejemplo para las capturas |
+| `scripts/` | Instalación en un teléfono con respaldo previo y comparación de la base |
+| `docs/` | Esta documentación ([índice](README.md)) |
 
 ## 3. Capas dentro de cada módulo
 
@@ -119,7 +138,7 @@ flowchart LR
 
 1. **Dominio** (`:core:domain`): `Dinero` (`Long` de centavos en una `value class`, D-003),
    entidades y servicios con las reglas. Las interfaces `Repositorio*` son los puertos. Todo es
-   código puro y se prueba en la JVM y en JS.
+   código puro y se prueba en la JVM; el objetivo JS solo sirve para que el compilador lo exija (D-004).
 2. **Datos** (`:core:data`): adaptadores de Room que implementan los puertos. Las entidades de
    Room son `internal` y nunca salen del módulo: los mapeos las convierten en tipos del dominio.
 3. **Presentación** (`:app` y `:feature:nube`): un `ViewModel` por pantalla expone un
@@ -423,7 +442,7 @@ El plan se recalcula cada vez en lugar de guardar una lista de alarmas. Por eso 
 un cambio de hora no deja avisos huérfanos, y `recordatorio_entregado` impide que uno se
 repita (D-015).
 
-## 8. Estado, hilos y errores
+## 8. Estado, hilos y fallos
 
 - **Estado:** cada ViewModel combina `Flow`s de los repositorios con `combine` y publica un
   solo `StateFlow` inmutable. La UI no guarda estado de negocio; solo el de la interacción
@@ -438,14 +457,26 @@ repita (D-015).
 - **Errores esperados** (dato inválido, contraseña incorrecta, red caída) se devuelven como
   tipos sellados (`ResultadoRegistro`, `ResultadoAsistente`…) y se muestran en la pantalla.
   Las excepciones quedan para lo inesperado.
-- **Sin red:** Mercado muestra lo último guardado con su antigüedad; el libro no depende de la
-  red en ningún caso.
+
+Qué pasa cuando algo falla:
+
+| Falla | Qué hace Kren |
+|---|---|
+| No hay red o el backend no responde | Mercado muestra lo último guardado con su antigüedad; la parte que falla conserva su dato anterior. El libro no depende de la red |
+| El backend responde `401` | Renueva el token de Firebase una sola vez, coordinado entre peticiones |
+| No se puede guardar un formulario | Sigue abierto, con lo escrito y un aviso |
+| Un movimiento no cuadra o no hay fondos | `Registro` devuelve un resultado inválido y nada llega a la base |
+| La contraseña del respaldo no es correcta o el archivo está dañado | No cambia nada: la restauración reemplaza todo en una transacción o no reemplaza nada (D-018) |
+| Un aviso del banco no cuadra con el formato verificado | No se sugiere ningún movimiento; no se adivina (D-027) |
+| Falla guardar que un recordatorio se entregó | La siguiente alarma ya quedó programada |
+| El teléfono no puede dictar sin red | El micrófono no se ofrece; nunca se usa el reconocimiento en la nube |
+| El teléfono ya no tiene PIN | La app no bloquea, para no dejar al usuario fuera (D-028) |
 
 ## 9. Pruebas
 
 ```mermaid
 flowchart BT
-    dom["Dominio · Kotest en JVM y JS<br/>la mayoría de las pruebas"]
+    dom["Dominio · kotlin.test y Kotest en la JVM<br/>la mayoría de las pruebas"]
     jvm["ViewModels y lógica de :app y :feature:nube<br/>JUnit en la JVM"]
     room["Room, migraciones y respaldo<br/>en el teléfono"]
     ui["UI y accesibilidad<br/>Compose en el teléfono"]
@@ -474,3 +505,21 @@ El registro de cada versión probada está en [verificacion.md](verificacion.md)
   evitar la confusión de dependencias.
 - Respaldo de Android desactivado para la base (`backup_rules.xml`,
   `data_extraction_rules.xml`, D-006): el único respaldo es el cifrado con tu contraseña.
+
+Qué se protege y contra qué está en el [modelo de amenazas](privacidad.md#modelo-de-amenazas).
+
+## 11. Tecnologías
+
+| Capa | Herramientas |
+|---|---|
+| Lenguaje | Kotlin 2.4 (JVM 17), Kotlin Multiplatform en el dominio |
+| UI | Jetpack Compose (BoM 2026.09), Material 3, Lottie, BiometricPrompt |
+| Datos | Room 2.8 con migraciones automáticas y esquemas exportados, kotlinx-datetime |
+| Concurrencia | Coroutines y Flow |
+| Pruebas | kotlin.test y Kotest en el dominio, JUnit 4, AndroidX Test, pruebas de Compose |
+| Build | Gradle 9.9 con catálogo de versiones, AGP 9.5, KSP, verificación SHA-256 |
+| En el teléfono | `SpeechRecognizer` local, ML Kit (documentos, texto y QR) vía Play Services |
+| Nube (opcional) | Firebase Auth, Credential Manager, kotlinx-serialization y Coil, solo en `:feature:nube` |
+
+Las versiones exactas están en `gradle/libs.versions.toml`. Cada dependencia está justificada, con la
+alternativa que se descartó, en [decisiones.md](decisiones.md#dependencias-y-su-razón).

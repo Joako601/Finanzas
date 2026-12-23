@@ -42,6 +42,12 @@ las versiones siguen [Versionado Semántico 2.0.0](https://semver.org/lang/es/).
 
 ### Documentación
 
+- README corto, con un banner nuevo. La lista completa de funciones y las capturas pasan a
+  `docs/funciones.md`; las tecnologías y las carpetas, a la arquitectura, que ahora también dice qué
+  pasa cuando algo falla.
+- `LICENSE` dice qué archivos son de terceros y con qué licencia. Sigue siendo "todos los derechos
+  reservados".
+- Capturas de Metas y Análisis repetidas: Análisis ya muestra la quincena.
 - Arquitectura reescrita para el código actual: contexto, módulos, capas, flujos de captura
   (aviso del banco, dictado, escaneo), Mercado, respaldo y desbloqueo, esquema v9 y pruebas,
   todo en diagramas Mermaid.
