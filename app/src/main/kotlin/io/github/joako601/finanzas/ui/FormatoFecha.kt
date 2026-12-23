@@ -25,6 +25,7 @@ private val formatoDiaConAnio: DateTimeFormatter = DateTimeFormatter.ofPattern("
 private val formatoCorto: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM yyyy", localeMexico)
 private val patronDiaCorto: DateTimeFormatter = DateTimeFormatter.ofPattern("EEEE d MMM", localeMexico)
 private val patronDiaCortoOtroAnio: DateTimeFormatter = DateTimeFormatter.ofPattern("EEEE d MMM yyyy", localeMexico)
+private val patronDiaYMes: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM", localeMexico)
 private val formatoMes: DateTimeFormatter = DateTimeFormatter.ofPattern("MMMM", localeMexico)
 private val formatoMesCorto: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM", localeMexico)
 
@@ -63,6 +64,10 @@ fun LocalDate.formatoCorto(): String = toJavaLocalDate().format(formatoCorto)
 /** "viernes 5 dic"; agrega el año si no es el de [hoy]. Día completo: "mar" sería martes o marzo. */
 fun LocalDate.formatoDiaCorto(hoy: LocalDate): String =
     toJavaLocalDate().format(if (year == hoy.year) patronDiaCorto else patronDiaCortoOtroAnio)
+
+/** "20 dic"; agrega el año si no es el de [hoy]. Para donde solo cabe un renglón. */
+fun LocalDate.formatoDiaYMes(hoy: LocalDate): String =
+    if (year == hoy.year) toJavaLocalDate().format(patronDiaYMes) else formatoCorto()
 
 /** "Lun": día de la semana abreviado, sin punto. */
 fun LocalDate.formatoDiaSemana(): String =

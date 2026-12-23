@@ -20,7 +20,7 @@ object LimitesCodigo {
     const val LINEAS_CLASE = 373
     const val FUNCIONES_PUBLICAS_CLASE = 20
     const val LINEAS_FUNCION = 273
-    const val LINEAS_ARCHIVO = 1074
+    const val LINEAS_ARCHIVO = 1019
 }
 
 /** Nombres que Kotlin usa sin escribirlos (delegados y operadores): su import no se ve en el texto. */

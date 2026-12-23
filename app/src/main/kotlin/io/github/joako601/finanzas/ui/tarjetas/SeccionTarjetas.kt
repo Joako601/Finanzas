@@ -53,6 +53,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import io.github.joako601.finanzas.ui.componentes.TituloSeccion
 import io.github.joako601.finanzas.ui.componentes.enPantalla
 import io.github.joako601.finanzas.R
 import io.github.joako601.finanzas.core.domain.tarjetas.AnalisisTarjeta
@@ -85,14 +86,10 @@ fun SeccionTarjetas(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(
-            Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp),
+            Modifier.fillMaxWidth().padding(start = 24.dp, end = 20.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                stringResource(R.string.tarjetas_de_credito),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.weight(1f),
-            )
+            TituloSeccion(stringResource(R.string.tarjetas_de_credito), Modifier.weight(1f))
             TextButton(onClick = onAgregar) { Text(stringResource(R.string.agregar_tarjeta)) }
         }
         if (estado.tarjetas.isEmpty()) {
@@ -100,7 +97,7 @@ fun SeccionTarjetas(
                 stringResource(R.string.sin_tarjetas),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 20.dp, end = 16.dp),
+                modifier = Modifier.padding(start = 24.dp, end = 20.dp),
             )
         }
         // Si una pide atención, todas van completas: el carrusel mide igual en cada página.
@@ -113,7 +110,7 @@ fun SeccionTarjetas(
                     onPagar = { onPagar(resumen) },
                     onCapturar = { onCapturar(resumen) },
                     onVerDetalle = { onVerDetalle(resumen) },
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    modifier = Modifier.padding(horizontal = 20.dp),
                     compacta = compacta,
                 )
             }
@@ -150,7 +147,7 @@ fun etiquetaTarjeta(resumen: ResumenTarjeta) = "tarjeta_${resumen.tarjeta.id.val
 fun etiquetaPlastico(resumen: ResumenTarjeta) = "plastico_${resumen.tarjeta.id.valor}"
 
 /** Margen del carrusel: a la izquierda alineado con la pantalla; a la derecha se asoma la siguiente. */
-private val MargenInicioCarrusel = 16.dp
+private val MargenInicioCarrusel = 20.dp
 private val MargenFinCarrusel = 40.dp
 
 /**
@@ -395,7 +392,7 @@ private fun PlasticoTarjeta(
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(
                 modifier = Modifier
@@ -611,7 +608,7 @@ private fun LineaSituacion(analisis: AnalisisTarjeta, fechaInhabil: FechaInhabil
         }
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             TextoDiscreto(
                 text = texto,
@@ -637,7 +634,7 @@ private fun LineaSituacion(analisis: AnalisisTarjeta, fechaInhabil: FechaInhabil
 private fun BloqueProgresoCiclo(progreso: ProgresoPagoCiclo) {
     if (!progreso.tieneAbonoParcial) return
 
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()

@@ -213,7 +213,7 @@ fun HojaCaptura(
                 modifier = Modifier
                     .weight(1f, fill = false)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 // Al editar, el título lo dice; capturar uno nuevo sigue igual de corto.
@@ -272,7 +272,7 @@ fun HojaCaptura(
                 ErrorAlGuardar(captura.errorAlGuardar)
             }
 
-            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 acciones.eliminar?.let { eliminar ->
                     TextButton(
                         onClick = eliminar,

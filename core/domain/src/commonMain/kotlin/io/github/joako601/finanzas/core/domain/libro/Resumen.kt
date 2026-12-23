@@ -26,6 +26,14 @@ public data class MovimientoResumido(
     val esAjusteALaBaja: Boolean
         get() = clase == ClaseMovimiento.SALDO_INICIAL && cuenta != null && cuenta.tipo != TipoCuenta.PASIVO &&
             movimiento.asientos.firstOrNull { it.cuenta == cuenta.id }?.monto?.esNegativo == true
+
+    /** El usuario corrigió el saldo de una cuenta: no es con lo que empezó. */
+    val esAjuste: Boolean
+        get() = clase == ClaseMovimiento.SALDO_INICIAL && movimiento.descripcion == Registro.DESCRIPCION_AJUSTE
+
+    /** Con quién se debe algo (D-035). "Saldo inicial" o "Transferencia" no dirían en qué sentido va. */
+    val persona: Cuenta?
+        get() = listOfNotNull(cuenta, contraparte).firstOrNull { it.tipo == TipoCuenta.PERSONA }
 }
 
 /**

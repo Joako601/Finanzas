@@ -124,7 +124,7 @@ Los flujos, la base de datos y el manejo de fallos están en
 ```
 
 Corre las pruebas en la JVM, lint y las guardias de permisos, dependencias, código y documentación.
-Al 23 de diciembre de 2026 son 625 pruebas, contadas en los reportes de esa corrida. Las que
+Al 23 de diciembre de 2026 son 628 pruebas, contadas en los reportes de esa corrida. Las que
 necesitan un teléfono están en [CONTRIBUTING.md](CONTRIBUTING.md#preparar-el-entorno).
 
 ## Documentación
@@ -132,7 +132,7 @@ necesitan un teléfono están en [CONTRIBUTING.md](CONTRIBUTING.md#preparar-el-e
 - [Índice](docs/README.md): por dónde empezar según lo que buscas.
 - [Funciones](docs/funciones.md): qué hace cada parte de la app, con capturas.
 - [Arquitectura](docs/arquitectura.md): módulos, flujos, base de datos y fallos.
-- [Decisiones](docs/decisiones.md): el porqué, de D-001 a D-035.
+- [Decisiones](docs/decisiones.md): el porqué, de D-001 a D-036.
 - [Privacidad y modelo de amenazas](docs/privacidad.md): qué se guarda y qué sale del teléfono.
 
 ## Contribuir y seguridad

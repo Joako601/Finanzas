@@ -59,6 +59,9 @@ las versiones siguen [Versionado Semántico 2.0.0](https://semver.org/lang/es/).
 
 ### Cambiado
 
+- Las pantallas usan las mismas medidas: títulos del mismo tamaño en todas, tarjetas y textos en las
+  mismas líneas, un solo interruptor con ayuda de un renglón y la opción elegida del selector en
+  tinta (D-036).
 - El repositorio y el código usan el nombre Kren. El paquete y los datos no cambian.
 - Por dentro: módulo `:core:ui` con lo visual que comparten la app y la nube, pantallas sin imports
   en círculo (lo vigila `check`) y los datos de demostración fuera del APK de release.
@@ -89,6 +92,10 @@ las versiones siguen [Versionado Semántico 2.0.0](https://semver.org/lang/es/).
 
 ### Corregido
 
+- Préstamos: el historial decía "Saldo inicial" y "Transferencia" sin aclarar quién debía a quién.
+  Ahora dice "Saldo por cobrar", "Saldo por pagar", "Entregado a Ana" o "Recibido de Ana", también en
+  el CSV. La búsqueda encuentra a las personas por su nombre y la confirmación de eliminar las nombra.
+- En el CSV, corregir el saldo de una cuenta sale como "Ajuste de saldo", igual que en la app.
 - Recordatorios: si falla guardar que un aviso se entregó, el siguiente ya tiene su alarma. Antes
   se detenían hasta abrir la app, cambiar un dato o reiniciar el teléfono.
 - Girar el teléfono ya no cancela una restauración, "Borrar datos" ni la lectura de un ticket, ni

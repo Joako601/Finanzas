@@ -6,6 +6,7 @@ import io.github.joako601.finanzas.core.domain.libro.Cuenta
 import io.github.joako601.finanzas.core.domain.libro.CuentaId
 import io.github.joako601.finanzas.core.domain.libro.Movimiento
 import io.github.joako601.finanzas.core.domain.libro.MovimientoId
+import io.github.joako601.finanzas.core.domain.libro.Registro
 import io.github.joako601.finanzas.core.domain.libro.TipoCuenta
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
@@ -90,6 +91,31 @@ class ExportacionCsvTest {
                 "2026-11-03,Transferencia,cajero,Débito,Efectivo,500.00",
                 // Bajar el saldo al editar la cuenta resta: sumar la columna debe cuadrar.
                 "2026-11-04,Saldo inicial,ajuste,Efectivo,,-450.00",
+            ),
+            filas(csv).drop(1),
+        )
+    }
+
+    @Test
+    fun lo_que_se_debe_con_una_persona_dice_en_que_sentido_va() {
+        val ana = Cuenta(CuentaId(90), "Ana", TipoCuenta.PERSONA)
+        val csv = ExportacionCsv.generar(
+            listOf(
+                mov(1, 1, "Saldo inicial", ana to 50_000, capital to -50_000),
+                mov(2, 2, "Saldo inicial", ana to -30_000, capital to 30_000),
+                mov(3, 3, Registro.DESCRIPCION_AJUSTE, ana to -10_000, capital to 10_000),
+                mov(4, 4, "", ana to 20_000, debito to -20_000),
+                mov(5, 5, "", debito to 20_000, ana to -20_000),
+            ),
+            cuentas + (ana.id to ana),
+        )
+        assertEquals(
+            listOf(
+                "2026-11-01,Saldo por cobrar,Saldo inicial,Ana,,500.00",
+                "2026-11-02,Saldo por pagar,Saldo inicial,Ana,,-300.00",
+                "2026-11-03,Ajuste de saldo,Ajuste de saldo,Ana,,-100.00",
+                "2026-11-04,Entregado a persona,,Débito,Ana,200.00",
+                "2026-11-05,Recibido de persona,,Ana,Débito,200.00",
             ),
             filas(csv).drop(1),
         )

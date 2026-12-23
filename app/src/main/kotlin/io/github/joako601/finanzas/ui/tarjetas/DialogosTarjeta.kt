@@ -60,6 +60,7 @@ import io.github.joako601.finanzas.ui.componentes.HojaFormulario
 import io.github.joako601.finanzas.ui.componentes.enPantalla
 import io.github.joako601.finanzas.core.ui.BotonPrincipal
 import io.github.joako601.finanzas.core.ui.BotonSecundario
+import io.github.joako601.finanzas.ui.componentes.AccionTexto
 import io.github.joako601.finanzas.ui.componentes.Campo
 import io.github.joako601.finanzas.ui.componentes.ErrorAlGuardar
 import io.github.joako601.finanzas.ui.componentes.SelectorFecha
@@ -75,6 +76,7 @@ import io.github.joako601.finanzas.ui.componentes.textoEditable
 import io.github.joako601.finanzas.ui.tema.TemaKren
 import kotlinx.coroutines.launch
 import io.github.joako601.finanzas.ui.componentes.DialogoConfirmarEliminar
+import io.github.joako601.finanzas.ui.componentes.TituloSeccion
 
 private fun limpiarDia(texto: String) = texto.filter { it.isDigit() }.take(2)
 private val TASAS_REFERENCIA = listOf(45, 60, 85)
@@ -465,7 +467,7 @@ private fun BloqueSimulacionIntereses(
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+                    verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
                 ) {
                     Text(
                         text = stringResource(R.string.pago_tasa_anual_etiqueta),
@@ -474,7 +476,7 @@ private fun BloqueSimulacionIntereses(
                         modifier = Modifier.align(Alignment.CenterVertically),
                     )
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         TASAS_REFERENCIA.forEach { tasa ->
@@ -630,7 +632,7 @@ fun HojaDetalleTarjeta(
     ModalBottomSheet(
         onDismissRequest = onCerrar,
         sheetState = estadoHoja,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+        containerColor = MaterialTheme.colorScheme.background,
     ) {
         Column(
             modifier = Modifier
@@ -665,8 +667,8 @@ fun HojaDetalleTarjeta(
             // Tarjeta de Ciclo y Desglose Contable
             TarjetaKren(modifier = Modifier.fillMaxWidth()) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Text(
                         text = stringResource(R.string.detalle_tarjeta_ciclo),
@@ -730,14 +732,11 @@ fun HojaDetalleTarjeta(
                     modifier = Modifier.weight(1f),
                 )
             }
-            TextButton(onClick = { cerrarYEjecutar(onDevolucion) }) { Text(stringResource(R.string.registrar_devolucion)) }
+            AccionTexto(stringResource(R.string.registrar_devolucion), { cerrarYEjecutar(onDevolucion) })
 
             // Historial de Estados de Cuenta Capturados
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = stringResource(R.string.detalle_tarjeta_estados_recientes),
-                    style = MaterialTheme.typography.titleSmall,
-                )
+                TituloSeccion(stringResource(R.string.detalle_tarjeta_estados_recientes))
                 if (analisis.estadosPropios.isEmpty()) {
                     Text(
                         text = stringResource(R.string.detalle_tarjeta_sin_estados),
@@ -786,10 +785,7 @@ fun HojaDetalleTarjeta(
 
             // Historial de Pagos Recientes
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = stringResource(R.string.detalle_tarjeta_pagos_recientes),
-                    style = MaterialTheme.typography.titleSmall,
-                )
+                TituloSeccion(stringResource(R.string.detalle_tarjeta_pagos_recientes))
                 if (analisis.pagosPropios.isEmpty()) {
                     Text(
                         text = stringResource(R.string.detalle_tarjeta_sin_pagos),

@@ -26,13 +26,11 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -43,6 +41,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import io.github.joako601.finanzas.core.ui.FilaInterruptor
 import io.github.joako601.finanzas.nube.R
 import io.github.joako601.finanzas.core.ui.CargandoKren
 import io.github.joako601.finanzas.core.ui.toqueTactil
@@ -85,7 +84,7 @@ internal fun HojaProducto(
                     .weight(1f, fill = false)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Text(
                     stringResource(
@@ -145,23 +144,12 @@ internal fun HojaProducto(
                     teclado = KeyboardType.Uri, apoyo = R.string.admin_campo_imagen_apoyo,
                 ) { onCambiar(borrador.copy(imageUrl = it)) }
 
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.admin_campo_verificado), style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            stringResource(R.string.admin_campo_verificado_apoyo),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Switch(checked = borrador.verificado, onCheckedChange = { onCambiar(borrador.copy(verificado = it)) })
-                }
+                FilaInterruptor(
+                    titulo = stringResource(R.string.admin_campo_verificado),
+                    texto = stringResource(R.string.admin_campo_verificado_apoyo),
+                    activo = borrador.verificado,
+                    onCambiar = { onCambiar(borrador.copy(verificado = it)) },
+                )
                 Spacer(Modifier.size(4.dp))
             }
 

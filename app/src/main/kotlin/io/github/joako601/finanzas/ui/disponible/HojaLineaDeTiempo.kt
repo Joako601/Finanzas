@@ -46,6 +46,7 @@ import io.github.joako601.finanzas.core.domain.recurrentes.RecurrenteId
 import io.github.joako601.finanzas.ui.componentes.IconoEnCirculo
 import io.github.joako601.finanzas.ui.componentes.TarjetaKren
 import io.github.joako601.finanzas.ui.componentes.TextoMontoAnimado
+import io.github.joako601.finanzas.ui.componentes.TituloSeccion
 import io.github.joako601.finanzas.ui.componentes.iconoDeCategoria
 import io.github.joako601.finanzas.ui.formatoDiaCorto
 import io.github.joako601.finanzas.ui.tema.TemaKren
@@ -280,7 +281,7 @@ fun HojaLineaDeTiempo(estado: EstadoLineaDeTiempo, acciones: AccionesLineaDeTiem
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                .padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
@@ -301,14 +302,7 @@ fun HojaLineaDeTiempo(estado: EstadoLineaDeTiempo, acciones: AccionesLineaDeTiem
             val metasReservadas = estado.desgloseMetas?.metasReservadas.orEmpty()
             if (metasReservadas.isNotEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = stringResource(R.string.disponible_seccion_apartados),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier
-                            .padding(start = 4.dp, top = 8.dp)
-                            .semantics { heading() },
-                    )
+                    TituloSeccion(stringResource(R.string.disponible_seccion_apartados), Modifier.padding(start = 4.dp, top = 8.dp))
                     TarjetaKren(Modifier.fillMaxWidth()) {
                         metasReservadas.forEachIndexed { indice, meta ->
                             if (indice > 0) {
@@ -390,15 +384,10 @@ private fun Grupo(
 ) {
     if (eventos.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            titulo,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(start = 4.dp, top = 8.dp).semantics { heading() },
-        )
+        TituloSeccion(titulo, Modifier.padding(start = 4.dp, top = 8.dp))
         TarjetaKren(Modifier.fillMaxWidth()) {
             eventos.forEachIndexed { indice, evento ->
-                if (indice > 0) HorizontalDivider(Modifier.padding(start = 72.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                if (indice > 0) HorizontalDivider(Modifier.padding(start = 72.dp, end = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                 FilaEvento(evento, linea, estado, pendientes, acciones)
             }
         }
@@ -458,7 +447,7 @@ private fun FilaEvento(
         modifier = modificador,
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         leadingContent = { IconoEnCirculo(icono(evento, estado)) },
-        headlineContent = { Text(titulo, style = MaterialTheme.typography.titleSmall) },
+        headlineContent = { Text(titulo, style = MaterialTheme.typography.titleMedium) },
         supportingContent = { TextoDiscreto(detalle, color = colorDetalle) },
         trailingContent = { Monto(evento) },
     )

@@ -1,6 +1,7 @@
 package io.github.joako601.finanzas.ui.analisis
 
 import io.github.joako601.finanzas.core.ui.PaginaKren
+import io.github.joako601.finanzas.ui.componentes.AccionTexto
 import io.github.joako601.finanzas.ui.componentes.CienPuntos
 import io.github.joako601.finanzas.ui.componentes.PUNTOS_LIBRES
 import io.github.joako601.finanzas.ui.componentes.colorDeFila
@@ -50,10 +51,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import io.github.joako601.finanzas.core.ui.BarraKren
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -169,15 +169,9 @@ fun ContenidoAnalisis(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.nav_analisis),
-                        style = MaterialTheme.typography.headlineSmall,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                },
-                actions = { BotonModoDiscreto(onAlternarMontos) },
+            BarraKren(
+                stringResource(R.string.nav_analisis),
+                acciones = { BotonModoDiscreto(onAlternarMontos) },
             )
         },
     ) { margenes ->
@@ -273,7 +267,11 @@ private fun HojaMovimientosCategoria(
     val propios = remember(categoria, gastos) {
         gastos.filter { it.categoria?.id == categoria.categoriaId }.sortedByDescending { it.movimiento.fecha }
     }
-    ModalBottomSheet(onDismissRequest = onCerrar, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    ModalBottomSheet(
+        onDismissRequest = onCerrar,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.background,
+    ) {
         Column(
             modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -289,17 +287,14 @@ private fun HojaMovimientosCategoria(
                 )
                 TextoDiscreto(categoria.monto.enPantalla(), style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"))
             }
-            TarjetaKren(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            TarjetaKren(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
                 propios.forEachIndexed { indice, movimiento ->
-                    if (indice > 0) HorizontalDivider(Modifier.padding(start = 72.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                    if (indice > 0) HorizontalDivider(Modifier.padding(start = 72.dp, end = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     FilaMovimiento(movimiento, onClick = movimiento.movimiento.id?.let { id -> { onTocarMovimiento(id) } })
                 }
             }
             categoria.categoriaId?.let { id ->
-                TextButton(
-                    onClick = { onVerTope(id) },
-                    modifier = Modifier.padding(horizontal = 12.dp).heightIn(min = 48.dp),
-                ) { Text(stringResource(R.string.analisis_ver_tope)) }
+                AccionTexto(stringResource(R.string.analisis_ver_tope), { onVerTope(id) }, Modifier.padding(horizontal = 20.dp))
             }
         }
     }
@@ -361,7 +356,7 @@ private fun TarjetaPulsoLiquidez(
 
     TarjetaKren(modifier = Modifier.fillMaxWidth().tarjetaCompartida()) {
         Column(
-            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 12.dp),
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             EncabezadoVivoLiquidez(
@@ -376,16 +371,7 @@ private fun TarjetaPulsoLiquidez(
                 onInspeccionarIndice = onInspeccionarIndice,
             )
 
-            TextButton(
-                onClick = onVerLineaDeTiempo,
-                modifier = Modifier.align(Alignment.Start),
-            ) {
-                Text(
-                    text = stringResource(R.string.ver_proximos_30_dias),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            }
+            AccionTexto(stringResource(R.string.ver_proximos_30_dias), onVerLineaDeTiempo)
         }
     }
 }
@@ -643,7 +629,7 @@ private fun TarjetaFlujoPeriodo(
     TarjetaKren(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
@@ -667,8 +653,8 @@ private fun TarjetaFlujoPeriodo(
 
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(24.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 // Salidas (Indicador sólido onSurface + monto semántico en gasto)
                 BloqueMontoFlujo(
@@ -777,7 +763,7 @@ private fun BloqueMontoFlujo(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Box(
                 modifier = Modifier
@@ -863,7 +849,7 @@ private fun TarjetaGastosPorCategoria(
             } else {
                 CienPuntos(visibles, seleccion, { seleccion = it })
                 LeyendaPuntos(visibles, seleccion, dineroQueTenias)
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     visibles.forEachIndexed { indice, item ->
                         FilaGastoCategoria(
                             item = item,
@@ -931,13 +917,13 @@ private fun FilaGastoCategoria(
             )
             .semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        IconoEnCirculo(icono = iconoRes, tamano = 36.dp, fondo = color.fondo, tinte = color.icono)
+        IconoEnCirculo(icono = iconoRes, tamano = 40.dp, fondo = color.fondo, tinte = color.icono)
 
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
@@ -948,11 +934,11 @@ private fun FilaGastoCategoria(
                 Row(
                     modifier = Modifier.padding(end = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
                         text = nombreVisible,
-                        style = MaterialTheme.typography.titleSmall,
+                        style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,

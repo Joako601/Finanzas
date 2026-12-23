@@ -12,6 +12,7 @@ import io.github.joako601.finanzas.core.domain.dinero.Dinero
 import io.github.joako601.finanzas.core.domain.libro.ClaseMovimiento
 import io.github.joako601.finanzas.core.domain.libro.Registro
 import io.github.joako601.finanzas.core.domain.libro.ServicioLibro
+import io.github.joako601.finanzas.core.domain.libro.TipoCuenta
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
@@ -76,6 +77,21 @@ class BusquedaViewModelTest {
 
         vm.cerrar()
         assertEquals(null, vm.resultado.first { it == null })
+    }
+
+    @Test
+    fun buscar_a_una_persona_encuentra_su_saldo_y_lo_que_se_le_entrego() = runTest {
+        val jose = ServicioLibro(libro).crearCuentaDeDinero("José", Dinero.pesos(500), hoy, tipo = TipoCuenta.PERSONA)
+        libro.registrar(Registro.transferencia(hoy, Dinero.pesos(200), debito, jose))
+        libro.registrar(Registro.transferencia(hoy, Dinero.pesos(100), debito, efectivo))
+        val vm = viewModel()
+        vm.abrir()
+
+        vm.cambiar { copy(texto = "jose") }
+        assertEquals(2, vm.resultado.first { it != null && it.conteo < 3 }!!.conteo)
+        // Las cuentas propias siguen saliendo solo con su filtro.
+        vm.cambiar { copy(texto = "efectivo") }
+        assertEquals(0, vm.resultado.first { it?.conteo != 2 }!!.conteo)
     }
 
     @Test

@@ -293,7 +293,7 @@
     <string name="lectura_bancos_titulo">Leer avisos de bancos</string>
     <string name="lectura_bancos_encabezado">Registro desde tus avisos</string>
     <string name="lectura_bancos_insignia_activa">Activa</string>
-    <string name="lectura_bancos_insignia_inactiva">Desactivada</string>
+    <string name="lectura_bancos_insignia_inactiva">Apagada</string>
     <string name="lectura_bancos_activa">Activa · leyendo tus avisos</string>
     <string name="lectura_bancos_sin_acceso">Sin acceso a notificaciones</string>
     <string name="lectura_bancos_explicacion">Cuando tu banco te avisa de una compra o transferencia, Kren te la deja lista en Inicio para que la confirmes con un toque.</string>
@@ -471,7 +471,7 @@
     <string name="perfil_volver">Volver</string>
     <string name="perfil_estado_pendiente">Pendiente</string>
     <string name="perfil_avisos_activos">Activos</string>
-    <string name="perfil_avisos_inactivos">Desactivados</string>
+    <string name="perfil_avisos_inactivos">Apagados</string>
     <string name="perfil_abrir_ajustes_avisos">Abrir ajustes de notificaciones</string>
     <string name="perfil_estado_kren">Estado de Kren</string>
     <string name="perfil_estado_respaldo">Respaldo</string>
@@ -596,7 +596,7 @@
     <string name="metas_ahorro_tiene_fecha">Definir fecha límite</string>
     <string name="metas_ahorro_fecha_limite">Fecha límite</string>
     <string name="metas_ahorro_reservar_toggle">Reservar de mi disponible</string>
-    <string name="metas_ahorro_reservar_ayuda">Te recuerda que este dinero ya tiene destino sin mover tus cuentas reales.</string>
+    <string name="metas_ahorro_reservar_ayuda">Se aparta sin mover tus cuentas</string>
     <string name="metas_ahorro_reserva_activa">Reserva activa</string>
     <string name="metas_ahorro_reserva_inactiva">Solo seguimiento</string>
     <string name="metas_ahorro_error_objetivo">Escribe un objetivo mayor a $0</string>
@@ -627,7 +627,7 @@
     <string name="ocultar_montos">Ocultar montos</string>
     <string name="mostrar_montos">Mostrar montos</string>
     <string name="buscar_movimientos">Buscar movimientos</string>
-    <string name="buscar_nota_categoria">Buscar en nota o categoría</string>
+    <string name="buscar_nota_categoria">Buscar en nota, categoría o persona</string>
     <string name="filtro_tipo">Tipo</string>
     <string name="filtro_mes">Mes</string>
     <string name="filtro_todos">Todos</string>
@@ -772,12 +772,12 @@
     <!-- Kren 1.0: Perfil → Privacidad y seguridad -->
     <string name="perfil_privacidad">Privacidad y seguridad</string>
     <string name="privacidad_discreto">Iniciar con montos ocultos</string>
-    <string name="privacidad_discreto_texto">Inicio abre con $ ••••. Tócalos con el ojo para verlos.</string>
+    <string name="privacidad_discreto_texto">Tócalos con el ojo para verlos</string>
     <string name="privacidad_recientes">Ocultar en apps recientes</string>
-    <string name="privacidad_recientes_texto">La vista previa sale en blanco y no se permiten capturas de pantalla.</string>
+    <string name="privacidad_recientes_texto">Tampoco permite capturas de pantalla</string>
     <string name="privacidad_bloqueo">Bloquear al abrir</string>
-    <string name="privacidad_bloqueo_texto">Pide el PIN, patrón o huella de tu teléfono al abrir Kren y la oculta en apps recientes.</string>
-    <string name="privacidad_bloqueo_sin_pin">Configura un bloqueo de pantalla en tu teléfono para usarlo.</string>
+    <string name="privacidad_bloqueo_texto">Pide tu PIN, patrón o huella</string>
+    <string name="privacidad_bloqueo_sin_pin">Primero ponle bloqueo a tu teléfono</string>
     <string name="privacidad_borrar">Borrar todos los datos</string>
     <string name="privacidad_borrar_texto">Deja Kren como recién instalada en este teléfono.</string>
     <string name="privacidad_borrar_pregunta">¿Borrar todos tus datos?</string>
@@ -849,6 +849,11 @@
     <string name="te_debe">Te debe</string>
     <string name="le_debes">Le debes</string>
     <string name="a_mano">Están a mano</string>
+    <!-- Cómo se llama cada registro con una persona en el historial -->
+    <string name="saldo_por_cobrar">Saldo por cobrar</string>
+    <string name="saldo_por_pagar">Saldo por pagar</string>
+    <string name="entregado_a">Entregado a %1$s</string>
+    <string name="recibido_de">Recibido de %1$s</string>
     <string name="le_di">Le di</string>
     <string name="me_dio">Me dio</string>
     <string name="le_di_a">Le di a %1$s</string>

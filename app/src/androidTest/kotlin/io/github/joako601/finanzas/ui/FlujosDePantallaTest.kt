@@ -127,7 +127,7 @@ class FlujosDePantallaTest {
 
         // Buscar por la nota.
         regla.onNode(hasContentDescription("Buscar movimientos")).performClick()
-        escribir("Buscar en nota o categoría", "cajero")
+        escribir("Buscar en nota, categoría o persona", "cajero")
         esperar("1 movimiento · ")
         boton("Cerrar búsqueda").performScrollTo().performClick()
         esperarQueSeVaya("Cerrar búsqueda")

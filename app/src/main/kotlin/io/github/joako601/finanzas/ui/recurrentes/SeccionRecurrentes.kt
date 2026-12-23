@@ -1,5 +1,6 @@
 package io.github.joako601.finanzas.ui.recurrentes
 
+import io.github.joako601.finanzas.ui.componentes.TituloSeccion
 import kotlinx.coroutines.delay
 import io.github.joako601.finanzas.core.domain.recurrentes.RecurrenteId
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -61,15 +62,11 @@ fun SeccionRecurrentes(
     onTocar: (ResumenRecurrente) -> Unit,
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(Modifier.fillMaxWidth().padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(R.string.recurrentes_titulo),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.weight(1f),
-            )
+            TituloSeccion(stringResource(R.string.recurrentes_titulo), Modifier.weight(1f))
             TextButton(onClick = onAgregar) { Text(stringResource(R.string.agregar_recurrente)) }
         }
         if (estado.recurrentes.isEmpty()) {
@@ -109,7 +106,7 @@ fun SeccionRecurrentes(
             TarjetaKren(Modifier.fillMaxWidth()) {
                 FilasVivas(mostrados, clave = { it.recurrente.id ?: it }) { indice, resumen ->
                     Column {
-                        if (indice > 0) HorizontalDivider(Modifier.padding(start = 72.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                        if (indice > 0) HorizontalDivider(Modifier.padding(start = 72.dp, end = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                         FilaRecurrente(resumen, tachada = tachado != null && tachado == resumen.recurrente.id, onClick = { onTocar(resumen) })
                     }
                 }
@@ -187,7 +184,7 @@ private fun FilaRecurrente(resumen: ResumenRecurrente, tachada: Boolean, onClick
         headlineContent = {
             Text(
                 recurrente.nombre,
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.drawWithContent {
                     drawContent()
                     if (raya <= 0.001f) return@drawWithContent

@@ -184,7 +184,7 @@ private fun Burbuja(mensaje: Mensaje) {
                 .semantics(mergeDescendants = true) {},
         ) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (!mensaje.dePersona) Kren(EstadoMascotaLogin.Reposo, Modifier.size(16.dp))
                     Text(quien, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }

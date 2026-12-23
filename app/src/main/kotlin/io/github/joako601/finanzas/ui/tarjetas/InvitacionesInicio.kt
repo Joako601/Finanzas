@@ -234,7 +234,7 @@ private fun VentanaInvitacion(
                     )
                     Text(texto, style = MaterialTheme.typography.bodyLarge, color = colores.onSurfaceVariant, textAlign = TextAlign.Center)
                     if (puntos.isNotEmpty()) {
-                        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             puntos.forEach { Text("•  $it", style = MaterialTheme.typography.bodyMedium) }
                         }
                     }

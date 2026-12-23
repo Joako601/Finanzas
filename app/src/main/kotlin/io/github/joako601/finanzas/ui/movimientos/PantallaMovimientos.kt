@@ -1,5 +1,7 @@
 package io.github.joako601.finanzas.ui.movimientos
 
+import io.github.joako601.finanzas.ui.componentes.AccionTexto
+import io.github.joako601.finanzas.ui.componentes.TituloSeccion
 import io.github.joako601.finanzas.ui.cuentas.CuentasViewModel
 import io.github.joako601.finanzas.ui.cuentas.SaldoCuenta
 import io.github.joako601.finanzas.ui.componentes.disponibleCompartido
@@ -52,11 +54,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import io.github.joako601.finanzas.core.ui.BarraKren
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -92,7 +93,6 @@ import io.github.joako601.finanzas.core.domain.libro.ClaseMovimiento
 import io.github.joako601.finanzas.core.domain.libro.ClaseRegistro
 import io.github.joako601.finanzas.core.domain.libro.MovimientoId
 import io.github.joako601.finanzas.core.domain.libro.MovimientoResumido
-import io.github.joako601.finanzas.core.domain.libro.Registro
 import io.github.joako601.finanzas.core.domain.libro.TipoCuenta
 import io.github.joako601.finanzas.core.domain.metas.DesgloseDisponibleMetas
 import io.github.joako601.finanzas.core.voz.dictadoDisponible
@@ -314,9 +314,9 @@ fun ContenidoMovimientos(
 ) {
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall) },
-                actions = {
+            BarraKren(
+                stringResource(R.string.app_name),
+                acciones = {
                     BotonModoDiscreto(onAlternarMontos)
                     if (busqueda.filtro == null) {
                         IconButton(onClick = busqueda.abrir) {
@@ -450,22 +450,20 @@ fun ContenidoMovimientos(
                     placementSpec = spring(dampingRatio = 1f, stiffness = 210f, visibilityThreshold = IntOffset.VisibilityThreshold),
                     fadeOutSpec = tween(140),
                 )
-                Column(alIrse.padding(horizontal = 16.dp)) {
-                    Text(
-                        text = when (dia.fecha) {
+                Column(alIrse.padding(horizontal = 20.dp)) {
+                    TituloSeccion(
+                        texto = when (dia.fecha) {
                             fechaDeHoy -> stringResource(R.string.hoy)
                             fechaDeHoy.minus(1, DateTimeUnit.DAY) -> stringResource(R.string.ayer)
                             else -> dia.fecha.formatoEncabezado(fechaDeHoy)
                         },
-                        style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
-                        color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(top = 20.dp, bottom = 8.dp, start = 4.dp),
                     )
                     TarjetaKren(Modifier.fillMaxWidth()) {
                         FilasVivas(dia.movimientos, clave = { it.movimiento.id ?: it }, animar = filtro == null) { indice, movimiento ->
                             // Un día recién creado aparece entero: su única fila no espera a la píldora.
                             Column(Modifier.esperaSuPildora(movimiento.movimiento.id.takeIf { dia.movimientos.size > 1 })) {
-                                if (indice > 0) HorizontalDivider(Modifier.padding(start = 72.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                                if (indice > 0) HorizontalDivider(Modifier.padding(start = 72.dp, end = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                                 FilaMovimiento(movimiento, onClick = { onTocarMovimiento(movimiento) })
                             }
                         }
@@ -522,8 +520,9 @@ private fun TarjetaSaldos(
     SideEffect { if (linea != null) camino.disponible = linea.disponible }
     var abierto by rememberSaveable { mutableStateOf(false) }
     var diaPrevisto by remember { mutableIntStateOf(0) }
-    TarjetaKren(Modifier.fillMaxWidth().padding(16.dp).tarjetaCompartida().graphicsLayer { translationY = camino.golpeTarjeta.value }) {
-        Column(Modifier.padding(20.dp)) {
+    TarjetaKren(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 16.dp).tarjetaCompartida().graphicsLayer { translationY = camino.golpeTarjeta.value }) {
+        // Abajo 8: el botón de texto ya trae su aire y a la vista quedan 20, como arriba.
+        Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 8.dp)) {
             if (estado.cuentasDeDinero.isEmpty()) {
                 // Sin efectivo ni débito el disponible sería una alarma falsa.
                 Text(
@@ -545,25 +544,21 @@ private fun TarjetaSaldos(
                 )
             }
             val conHorizonte = linea != null && estado.cuentasDeDinero.isNotEmpty()
-            TextButton(
+            AccionTexto(
+                stringResource(if (abierto && conHorizonte) R.string.cerrar_30_dias else R.string.ver_proximos_30_dias),
                 // Sin cuentas no hay saldo que proyectar: se va directo a la lista de pagos.
                 onClick = { if (conHorizonte) abierto = !abierto else onVerLineaDeTiempo() },
-                contentPadding = PaddingValues(0.dp),
-                enabled = linea != null,
-            ) {
-                Text(stringResource(if (abierto && conHorizonte) R.string.cerrar_30_dias else R.string.ver_proximos_30_dias))
-            }
+                habilitado = linea != null,
+            )
             if (linea != null && conHorizonte) {
                 Horizonte(linea, abierto, diaPrevisto, onDia = { diaPrevisto = it }, Modifier.padding(vertical = 4.dp))
                 AnimatedVisibility(abierto) {
-                    TextButton(onClick = onVerLineaDeTiempo, contentPadding = PaddingValues(0.dp)) {
-                        Text(stringResource(R.string.ver_pagos_y_cobros))
-                    }
+                    AccionTexto(stringResource(R.string.ver_pagos_y_cobros), onVerLineaDeTiempo)
                 }
             }
             if (estado.cuentasDeDinero.isNotEmpty()) {
                 val etiquetaEditarCuenta = stringResource(R.string.editar_cuenta)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     estado.cuentasDeDinero.forEach { saldoCuenta ->
                         val (cuenta, saldo) = saldoCuenta
                         key(cuenta.id) {
@@ -585,21 +580,15 @@ private fun TarjetaSaldos(
                     }
                 }
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                TextButton(onClick = onAgregarCuenta, contentPadding = PaddingValues(0.dp)) {
-                    Text(stringResource(R.string.agregar_cuenta))
-                }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                AccionTexto(stringResource(R.string.agregar_cuenta), onAgregarCuenta)
                 // Con una sola cuenta no hay a dónde transferir.
                 if (estado.cuentasDeDinero.size >= 2) {
-                    TextButton(onClick = onTransferir, contentPadding = PaddingValues(0.dp)) {
-                        Text(stringResource(R.string.transferir))
-                    }
+                    AccionTexto(stringResource(R.string.transferir), onTransferir)
                 }
                 // Con alguien ya dado de alta, su sección tiene su propio "Agregar".
                 if (estado.personas.isEmpty()) {
-                    TextButton(onClick = onPrestamo, contentPadding = PaddingValues(0.dp)) {
-                        Text(stringResource(R.string.personas_titulo))
-                    }
+                    AccionTexto(stringResource(R.string.personas_titulo), onPrestamo)
                 }
             }
         }
@@ -615,8 +604,11 @@ internal fun FilaMovimiento(movimiento: MovimientoResumido, onClick: (() -> Unit
         ClaseMovimiento.INGRESO -> "+" to TemaKren.colores.ingreso
         // Una deuda inicial no es dinero que entra: sin signo. Un ajuste negativo en activo lleva "−" neutro.
         ClaseMovimiento.SALDO_INICIAL -> when {
+            // Con una persona, "por cobrar" o "por pagar" ya dice el sentido; solo un ajuste lleva signo.
+            movimiento.persona != null && !movimiento.esAjuste -> "" to neutro
             movimiento.esAjusteALaBaja -> "−" to neutro
-            esDeuda || movimiento.cuenta?.tipo == TipoCuenta.PERSONA -> "" to neutro
+            movimiento.persona != null -> "+" to neutro
+            esDeuda -> "" to neutro
             else -> "+" to TemaKren.colores.ingreso
         }
         // Pagar la tarjeta mueve dinero entre cuentas propias: no es gasto ni ingreso.
@@ -624,22 +616,21 @@ internal fun FilaMovimiento(movimiento: MovimientoResumido, onClick: (() -> Unit
     }
     val desde = movimiento.cuenta?.nombre
     val hacia = movimiento.contraparte?.nombre
-    val origenDestino = if (movimiento.clase == ClaseMovimiento.TRANSFERENCIA && desde != null && hacia != null) {
-        stringResource(R.string.de_a, desde, hacia)
-    } else {
-        desde
+    val entreCuentas = movimiento.clase == ClaseMovimiento.TRANSFERENCIA && movimiento.persona == null && desde != null && hacia != null
+    val origenDestino = when {
+        entreCuentas -> stringResource(R.string.de_a, desde, hacia)
+        // La persona ya va en el nombre: aquí queda de qué cuenta salió o a cuál llegó.
+        movimiento.contraparte != null && movimiento.cuenta == movimiento.persona -> hacia
+        else -> desde
     }
     val nota = movimiento.movimiento.descripcion.ifBlank { null }?.takeIf { movimiento.clase != ClaseMovimiento.SALDO_INICIAL }
     // TalkBack leería la flecha como "flecha derecha"; se le da la frase completa.
-    val detalleHablado = if (movimiento.clase == ClaseMovimiento.TRANSFERENCIA && desde != null && hacia != null) {
+    val detalleHablado = if (entreCuentas) {
         listOfNotNull(stringResource(R.string.de_a_hablado, desde, hacia), nota).joinToString(", ")
     } else {
         null
     }
-    val detalle = listOfNotNull(
-        origenDestino,
-        movimiento.movimiento.descripcion.ifBlank { null }?.takeIf { movimiento.clase != ClaseMovimiento.SALDO_INICIAL },
-    ).joinToString(" · ")
+    val detalle = listOfNotNull(origenDestino, nota).joinToString(" · ")
 
     val camino = LocalDineroEnCamino.current
     var lugarMonto by remember { mutableStateOf<LayoutCoordinates?>(null) }
@@ -662,7 +653,7 @@ internal fun FilaMovimiento(movimiento: MovimientoResumido, onClick: (() -> Unit
         modifier = if (alTocar != null) Modifier.clickable(onClick = alTocar) else Modifier.semantics(mergeDescendants = true) {},
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         leadingContent = { IconoEnCirculo(iconoDe(movimiento)) },
-        headlineContent = { Text(etiqueta(movimiento), style = MaterialTheme.typography.titleSmall) },
+        headlineContent = { Text(etiqueta(movimiento), style = MaterialTheme.typography.titleMedium) },
         supportingContent = if (detalle.isNotEmpty()) {
             {
                 Text(
@@ -690,14 +681,17 @@ internal fun etiqueta(movimiento: MovimientoResumido): String = when (movimiento
         movimiento.categoria?.nombre ?: stringResource(R.string.movimiento)
     ClaseMovimiento.SALDO_INICIAL -> stringResource(
         when {
-            movimiento.movimiento.descripcion == Registro.DESCRIPCION_AJUSTE -> R.string.ajuste_de_saldo
+            movimiento.esAjuste -> R.string.ajuste_de_saldo
+            movimiento.persona != null -> if (movimiento.esAjusteALaBaja) R.string.saldo_por_pagar else R.string.saldo_por_cobrar
             movimiento.cuenta?.tipo == TipoCuenta.PASIVO -> R.string.deuda_inicial
             else -> R.string.saldo_inicial
         },
     )
     ClaseMovimiento.PAGO_TARJETA ->
         movimiento.contraparte?.let { stringResource(R.string.pago_a_tarjeta, it.nombre) } ?: stringResource(R.string.movimiento)
-    ClaseMovimiento.TRANSFERENCIA -> stringResource(R.string.transferencia)
+    ClaseMovimiento.TRANSFERENCIA -> movimiento.persona?.let { persona ->
+        stringResource(if (persona == movimiento.contraparte) R.string.entregado_a else R.string.recibido_de, persona.nombre)
+    } ?: stringResource(R.string.transferencia)
     ClaseMovimiento.OTRO -> stringResource(R.string.movimiento)
 }
 
@@ -727,7 +721,7 @@ private fun PanelBusqueda(
             .filter { filtro.clase == null || it.clase == filtro.clase }
             .mapNotNull { it.categoria }.distinctBy { it.id }.sortedBy { it.nombre }.toList()
     }
-    TarjetaKren(Modifier.fillMaxWidth().padding(16.dp)) {
+    TarjetaKren(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp)) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedTextField(
                 value = filtro.texto,
@@ -801,9 +795,7 @@ private fun PanelBusqueda(
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
-            TextButton(onClick = cerrar, contentPadding = PaddingValues(0.dp)) {
-                Text(stringResource(R.string.cerrar_busqueda))
-            }
+            AccionTexto(stringResource(R.string.cerrar_busqueda), cerrar)
         }
     }
 }

@@ -5,6 +5,7 @@ import io.github.joako601.finanzas.core.domain.libro.ClaseMovimiento
 import io.github.joako601.finanzas.core.domain.libro.Cuenta
 import io.github.joako601.finanzas.core.domain.libro.CuentaId
 import io.github.joako601.finanzas.core.domain.libro.Movimiento
+import io.github.joako601.finanzas.core.domain.libro.MovimientoResumido
 import io.github.joako601.finanzas.core.domain.libro.TipoCuenta
 import io.github.joako601.finanzas.core.domain.libro.resumir
 
@@ -37,7 +38,7 @@ public object ExportacionCsv {
                 appendFila(
                     listOf(
                         movimiento.fecha.toString(),
-                        tipo(resumen.clase, resumen.cuenta),
+                        tipo(resumen),
                         campo(movimiento.descripcion),
                         campo(resumen.cuenta?.nombre.orEmpty()),
                         campo((resumen.categoria ?: resumen.contraparte)?.nombre.orEmpty()),
@@ -47,12 +48,22 @@ public object ExportacionCsv {
             }
     }
 
-    private fun tipo(clase: ClaseMovimiento, cuenta: Cuenta?): String = when (clase) {
+    /** Los mismos nombres que se ven en la lista de movimientos. */
+    private fun tipo(resumen: MovimientoResumido): String = when (resumen.clase) {
         ClaseMovimiento.GASTO -> "Gasto"
         ClaseMovimiento.INGRESO -> "Ingreso"
-        ClaseMovimiento.SALDO_INICIAL -> if (cuenta?.tipo == TipoCuenta.PASIVO) "Deuda inicial" else "Saldo inicial"
+        ClaseMovimiento.SALDO_INICIAL -> when {
+            resumen.esAjuste -> "Ajuste de saldo"
+            resumen.persona != null -> if (resumen.esAjusteALaBaja) "Saldo por pagar" else "Saldo por cobrar"
+            resumen.cuenta?.tipo == TipoCuenta.PASIVO -> "Deuda inicial"
+            else -> "Saldo inicial"
+        }
         ClaseMovimiento.PAGO_TARJETA -> "Pago de tarjeta"
-        ClaseMovimiento.TRANSFERENCIA -> "Transferencia"
+        ClaseMovimiento.TRANSFERENCIA -> when (resumen.persona) {
+            null -> "Transferencia"
+            resumen.contraparte -> "Entregado a persona"
+            else -> "Recibido de persona"
+        }
         ClaseMovimiento.OTRO -> "Otro"
     }
 

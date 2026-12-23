@@ -80,8 +80,11 @@ fun iconoDeCategoria(nombre: String?): Int = iconosPorNombre[nombre] ?: R.drawab
 @DrawableRes
 fun iconoDe(movimiento: MovimientoResumido): Int = when (movimiento.clase) {
     ClaseMovimiento.GASTO, ClaseMovimiento.INGRESO -> iconoDeCategoria(movimiento.categoria)
-    ClaseMovimiento.SALDO_INICIAL ->
-        if (movimiento.cuenta?.tipo == TipoCuenta.PASIVO) R.drawable.ic_cat_tarjeta else R.drawable.ic_cat_cartera
+    ClaseMovimiento.SALDO_INICIAL -> when (movimiento.cuenta?.tipo) {
+        TipoCuenta.PASIVO -> R.drawable.ic_cat_tarjeta
+        TipoCuenta.PERSONA -> R.drawable.ic_cat_transferencia
+        else -> R.drawable.ic_cat_cartera
+    }
     ClaseMovimiento.PAGO_TARJETA -> R.drawable.ic_cat_tarjeta
     ClaseMovimiento.TRANSFERENCIA, ClaseMovimiento.OTRO -> R.drawable.ic_cat_transferencia
 }

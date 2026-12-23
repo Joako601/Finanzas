@@ -61,7 +61,7 @@ internal fun HojaComparador(
     val filas = remember(productos, uso) { ComparadorTarjetas.comparar(productos, uso) }
     val monto: (Dinero) -> String = { if (montosOcultos) MONTO_OCULTO else it.formatear() }
 
-    ModalBottomSheet(onDismissRequest = onCerrar) {
+    ModalBottomSheet(onDismissRequest = onCerrar, containerColor = MaterialTheme.colorScheme.background) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -87,9 +87,14 @@ internal fun HojaComparador(
                     style = MaterialTheme.typography.bodyMedium.tnum(),
                 )
             }
-            filas.forEachIndexed { i, fila ->
-                if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                FilaComparador(fila, monto)
+            // Con fondo gris, las filas van en tarjeta: el rojo de "más cara" necesita blanco para leerse.
+            if (filas.isNotEmpty()) {
+                Tarjeta {
+                    filas.forEachIndexed { i, fila ->
+                        if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        FilaComparador(fila, monto)
+                    }
+                }
             }
             TextoSecundario(stringResource(R.string.comparador_nota))
         }

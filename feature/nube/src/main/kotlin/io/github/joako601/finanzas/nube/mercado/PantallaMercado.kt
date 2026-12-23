@@ -34,11 +34,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import io.github.joako601.finanzas.core.ui.BarraKren
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import io.github.joako601.finanzas.core.ui.BotonPrincipal
 import io.github.joako601.finanzas.core.ui.SelectorSegmentadoSeda
 import androidx.compose.material3.TextButton
@@ -157,15 +157,9 @@ fun PantallaMercado(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.mercado_titulo),
-                        style = MaterialTheme.typography.headlineSmall,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                },
-                actions = {
+            BarraKren(
+                stringResource(R.string.mercado_titulo),
+                acciones = {
                     IconButton(onClick = actualizar, enabled = !actualizando) {
                         Icon(
                             painter = painterResource(R.drawable.ic_actualizar),
@@ -295,7 +289,7 @@ private fun TarjetaServidorCaido(actualizando: Boolean, onReintentar: () -> Unit
             Column(
                 modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
                     text = stringResource(R.string.mercado_servidor_caido_titulo),
@@ -339,7 +333,7 @@ private fun TarjetaServidorCaidoConDatos(antiguedad: String, actualizando: Boole
             Row(
                 modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 IconoServidorCaido(tamano = 44.dp)
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {

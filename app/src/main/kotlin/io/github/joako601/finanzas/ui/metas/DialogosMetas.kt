@@ -91,9 +91,9 @@ fun DialogoTope(
                 if (categoriaFija != null) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        IconoEnCirculo(iconoDeCategoria(categoriaFija), tamano = 36.dp)
+                        IconoEnCirculo(iconoDeCategoria(categoriaFija), tamano = 40.dp)
                         Text(
                             text = categoriaFija.nombre,
                             style = MaterialTheme.typography.titleMedium,
