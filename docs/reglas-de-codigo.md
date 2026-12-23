@@ -167,9 +167,8 @@ ejemplo: agregar `<string name="prueba">x</string>` sin usarlo y correr `./gradl
 
 Cosas que rompen estas reglas y todavía no se arreglan, en orden de riesgo:
 
-1. **`LoginViewModel` retiene la `Activity`** durante el inicio de sesión con GitHub.
-2. **`RaizViewModel`** junta sesión, foto, uso propio de Mercado y alertas. Es chico, pero si
+1. **`RaizViewModel`** junta sesión, foto, uso propio de Mercado y alertas. Es chico, pero si
    crece se separa el uso propio.
-3. **Validar y volver a leer con `!!`** en 7 funciones de `RecurrentesViewModel`,
+2. **Validar y volver a leer con `!!`** en 7 funciones de `RecurrentesViewModel`,
    `TarjetasViewModel`, `TopesViewModel` y `AhorroViewModel`, y en 4 de `Registro` y
    `ServicioTarjetas`: la validación debería devolver el valor ya leído.

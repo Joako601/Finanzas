@@ -48,13 +48,6 @@ internal class RepositorioSesionFirebase(
             ResultadoLogin.Exito
         }
 
-    override suspend fun iniciarSesionConGitHub(actividad: android.app.Activity): ResultadoLogin =
-        traducirErrores(::mapearErrorLogin) {
-            val proveedor = com.google.firebase.auth.OAuthProvider.newBuilder("github.com").build()
-            auth.startActivityForSignInWithProvider(actividad, proveedor).esperar()
-            ResultadoLogin.Exito
-        }
-
     override suspend fun registrar(correo: String, contrasena: String): ResultadoRegistro {
         val tarea = auth.createUserWithEmailAndPassword(correo.trim(), contrasena)
         return traducirErrores(::mapearErrorRegistro) {

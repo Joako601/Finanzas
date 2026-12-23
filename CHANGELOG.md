@@ -23,7 +23,6 @@ las versiones siguen [Versionado Semántico 2.0.0](https://semver.org/lang/es/).
 - Pestaña Mercado, con sesión: tipos de cambio con alertas, CETES, días inhábiles y catálogo de
   tarjetas comparado con tu propio uso, calculado en el teléfono (D-025). El catálogo tiene
   búsqueda por voz ("tarjetas de crédito sin anualidad") y un asistente para preguntarle.
-- Entrar con una cuenta de GitHub.
 - Banco, CLABE y terminación en las cuentas; operaciones (+ − × ÷) en el campo del monto;
   "Deshacer" al eliminar un movimiento y "Repetir hoy" al editarlo.
 - Análisis: periodo "Hoy" y "+ Agregar cuenta" al registrar un pago desde ahí.

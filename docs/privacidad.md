@@ -38,7 +38,7 @@ flowchart LR
     google["Google<br/>(métricas de ML Kit)"]
     img["Servidores de imágenes"]
 
-    nube -->|"correo y contraseña,<br/>o acceso con Google o GitHub"| fb
+    nube -->|"correo y contraseña,<br/>o acceso con Google"| fb
     nube -->|"token de Firebase<br/>+ pregunta del asistente"| api
     nube -->|"petición de la imagen<br/>sin token"| img
     mlkit -->|"modelo, versión, tiempos<br/>sin imágenes ni texto"| google
@@ -47,7 +47,7 @@ flowchart LR
 
 | Envío | Qué lleva | Cuándo | Decisión |
 |---|---|---|---|
-| Firebase Auth | Correo y contraseña, o el token de la cuenta de Google. Con GitHub, la contraseña se escribe en la página de GitHub que abre Firebase y Kren no la ve | Al entrar, registrarse o recuperar la contraseña | D-020 |
+| Firebase Auth | Correo y contraseña, o el token de la cuenta de Google | Al entrar, registrarse o recuperar la contraseña | D-020 |
 | Backend, lectura | Token de Firebase en `Authorization: Bearer` | Al abrir Mercado, como mucho cada 15 min | D-025 |
 | Backend, asistente | El texto de la pregunta (hasta un largo máximo) y el token. El backend manda la pregunta a Gemini | Al preguntar | — |
 | Servidores de imágenes | Solo la petición de la imagen, por `https` y sin token; como en cualquier descarga, el servidor ve la dirección IP | Al ver el catálogo, o con sesión si la cuenta tiene foto | — |

@@ -194,15 +194,6 @@ class LoginViewModel(
         }
     }
 
-    fun iniciarSesionConGitHub(actividad: android.app.Activity) {
-        val actual = _estado.value
-        if (actual.bloqueadoParaEntrar) return
-        empezarCarga()
-        jobInicioSesion = viewModelScope.launch {
-            procesarResultado(repositorioSesion.iniciarSesionConGitHub(actividad))
-        }
-    }
-
     fun iniciarSesion() {
         val actual = _estado.value
         if (actual.bloqueadoParaEntrar) return

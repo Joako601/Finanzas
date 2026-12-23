@@ -55,7 +55,7 @@ catálogo y Mercado, y una regla del build impide que el código de red llegue a
 | **Análisis** | Flujo del mes, gasto por categoría, curva de liquidez y patrimonio neto, comparados con el periodo anterior. |
 | **Metas y topes** | Metas de ahorro con historial de aportes y topes de gasto por categoría, con aviso desde el 80 %. |
 | **Respaldo** | Respaldo cifrado con tu contraseña (PBKDF2 + AES-GCM), restauración en una sola transacción y exportación a CSV. |
-| **Mercado** (con cuenta: correo, Google o GitHub) | Tipos de cambio, CETES, días inhábiles y un catálogo de tarjetas comparado con tu propio uso, calculado en el teléfono. |
+| **Mercado** (con cuenta: correo o Google) | Tipos de cambio, CETES, días inhábiles y un catálogo de tarjetas comparado con tu propio uso, calculado en el teléfono. |
 | **Privacidad** | Modo discreto que oculta los montos, desbloqueo con huella o PIN, pantallas protegidas contra capturas y opción de borrar todos los datos. Qué sale del teléfono y qué no está en [privacidad.md](docs/privacidad.md). |
 
 ## Principios de diseño

@@ -36,7 +36,7 @@ flowchart LR
         db[("SQLite<br/>el libro")]
     end
     subgraph net ["Internet (opcional)"]
-        fb["Firebase Auth<br/>correo, Google y GitHub"]
+        fb["Firebase Auth<br/>correo y Google"]
         api["Backend Spring Boot<br/>repositorio aparte"]
         gem["Gemini<br/>(lo llama el backend)"]
     end
