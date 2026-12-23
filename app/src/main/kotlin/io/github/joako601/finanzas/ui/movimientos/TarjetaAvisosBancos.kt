@@ -57,7 +57,7 @@ fun TarjetaAvisosBancos(avisos: AvisosBancos, modifier: Modifier = Modifier) {
     val apps by preferencias.apps.collectAsState()
     val nombres = apps.associate { it.paquete to it.nombre }
 
-    TarjetaKren(modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+    TarjetaKren(modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
         Column(Modifier.padding(vertical = 12.dp)) {
             Text(
                 pluralStringResource(R.plurals.avisos_bancos_titulo, avisos.pendientes.size, avisos.pendientes.size),
@@ -111,7 +111,7 @@ private fun FilaAviso(p: AvisoPendiente, banco: String, onRevisar: () -> Unit, o
         modifier = Modifier.clickable(onClickLabel = stringResource(R.string.avisos_bancos_revisar), onClick = onRevisar),
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         leadingContent = { IconoEnCirculo(R.drawable.ic_banco) },
-        headlineContent = { Text(titulo, style = MaterialTheme.typography.titleSmall, maxLines = 1) },
+        headlineContent = { Text(titulo, style = MaterialTheme.typography.titleMedium, maxLines = 1) },
         supportingContent = { Text(detalle) },
         trailingContent = {
             Row(verticalAlignment = Alignment.CenterVertically) {

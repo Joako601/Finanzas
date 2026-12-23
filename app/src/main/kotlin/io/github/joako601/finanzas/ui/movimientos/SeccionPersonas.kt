@@ -23,6 +23,7 @@ import io.github.joako601.finanzas.core.domain.libro.Cuenta
 import io.github.joako601.finanzas.ui.componentes.IconoEnCirculo
 import io.github.joako601.finanzas.ui.componentes.TarjetaKren
 import io.github.joako601.finanzas.ui.componentes.TextoDiscreto
+import io.github.joako601.finanzas.ui.componentes.TituloSeccion
 import io.github.joako601.finanzas.ui.componentes.enPantalla
 import io.github.joako601.finanzas.ui.cuentas.SaldoCuenta
 
@@ -37,16 +38,16 @@ class AccionesPersonas(
 @Composable
 internal fun SeccionPersonas(personas: List<SaldoCuenta>, acciones: AccionesPersonas, onEditar: (SaldoCuenta) -> Unit) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(Modifier.fillMaxWidth().padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.personas_titulo), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            TituloSeccion(stringResource(R.string.personas_titulo), Modifier.weight(1f))
             TextButton(onClick = acciones.agregar) { Text(stringResource(R.string.agregar_recurrente)) }
         }
         TarjetaKren(Modifier.fillMaxWidth()) {
             personas.forEachIndexed { indice, persona ->
-                if (indice > 0) HorizontalDivider(Modifier.padding(start = 72.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                if (indice > 0) HorizontalDivider(Modifier.padding(start = 72.dp, end = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                 FilaPersona(persona, acciones, onEditar = { onEditar(persona) })
             }
         }
@@ -65,7 +66,7 @@ private fun FilaPersona(persona: SaldoCuenta, acciones: AccionesPersonas, onEdit
         modifier = Modifier.clickable(onClickLabel = stringResource(R.string.editar_persona), onClick = onEditar),
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         leadingContent = { IconoEnCirculo(R.drawable.ic_cat_transferencia) },
-        headlineContent = { Text(cuenta.nombre, style = MaterialTheme.typography.titleSmall) },
+        headlineContent = { Text(cuenta.nombre, style = MaterialTheme.typography.titleMedium) },
         supportingContent = { Text(stringResource(situacion)) },
         trailingContent = {
             TextoDiscreto(

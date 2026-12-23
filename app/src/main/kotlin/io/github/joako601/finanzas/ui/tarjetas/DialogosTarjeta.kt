@@ -465,7 +465,7 @@ private fun BloqueSimulacionIntereses(
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+                    verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
                 ) {
                     Text(
                         text = stringResource(R.string.pago_tasa_anual_etiqueta),
@@ -474,7 +474,7 @@ private fun BloqueSimulacionIntereses(
                         modifier = Modifier.align(Alignment.CenterVertically),
                     )
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         TASAS_REFERENCIA.forEach { tasa ->
@@ -630,7 +630,7 @@ fun HojaDetalleTarjeta(
     ModalBottomSheet(
         onDismissRequest = onCerrar,
         sheetState = estadoHoja,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+        containerColor = MaterialTheme.colorScheme.background,
     ) {
         Column(
             modifier = Modifier
@@ -665,8 +665,8 @@ fun HojaDetalleTarjeta(
             // Tarjeta de Ciclo y Desglose Contable
             TarjetaKren(modifier = Modifier.fillMaxWidth()) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Text(
                         text = stringResource(R.string.detalle_tarjeta_ciclo),

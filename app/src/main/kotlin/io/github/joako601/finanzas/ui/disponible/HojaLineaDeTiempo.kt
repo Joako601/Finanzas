@@ -280,7 +280,7 @@ fun HojaLineaDeTiempo(estado: EstadoLineaDeTiempo, acciones: AccionesLineaDeTiem
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                .padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
@@ -398,7 +398,7 @@ private fun Grupo(
         )
         TarjetaKren(Modifier.fillMaxWidth()) {
             eventos.forEachIndexed { indice, evento ->
-                if (indice > 0) HorizontalDivider(Modifier.padding(start = 72.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                if (indice > 0) HorizontalDivider(Modifier.padding(start = 72.dp, end = 16.dp), color = MaterialTheme.colorScheme.outlineVariant)
                 FilaEvento(evento, linea, estado, pendientes, acciones)
             }
         }
@@ -458,7 +458,7 @@ private fun FilaEvento(
         modifier = modificador,
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         leadingContent = { IconoEnCirculo(icono(evento, estado)) },
-        headlineContent = { Text(titulo, style = MaterialTheme.typography.titleSmall) },
+        headlineContent = { Text(titulo, style = MaterialTheme.typography.titleMedium) },
         supportingContent = { TextoDiscreto(detalle, color = colorDetalle) },
         trailingContent = { Monto(evento) },
     )

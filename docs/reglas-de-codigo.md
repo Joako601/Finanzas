@@ -84,6 +84,9 @@ Piezas compartidas que ya existen (úsalas en vez de copiarlas):
 |---|---|---|
 | Botón principal o secundario | `BotonPrincipal`, `BotonSecundario` | `core/ui/Componentes.kt` |
 | Cuerpo de una pestaña o subpantalla: márgenes, desplazamiento y ancho máximo | `PaginaKren` | `core/ui/PaginaKren.kt` |
+| Barra superior de una pantalla: título y regreso | `BarraKren` | `core/ui/BarraKren.kt` |
+| Encender o apagar algo, con o sin ayuda | `FilaInterruptor` | `core/ui/FilaInterruptor.kt` |
+| Título de una sección; acción de texto alineada con su tarjeta | `TituloSeccion`, `AccionTexto` | `ui/componentes/Textos.kt` |
 | Lo que llevas y de cuánto, en un tope o una meta | `FilaAvance` | `ui/metas/FilaAvance.kt` |
 | Elegir banco, terminación, confirmar archivar | `SelectorBanco`, `CampoTerminacion`, `ConfirmarArchivar` | `ui/cuentas/DialogoNuevaCuenta.kt` |
 | Animación Lottie, "sin animaciones" | `AnimacionLottie`, `rememberAnimacionesDesactivadas` | `core/ui/Componentes.kt` |
@@ -133,7 +136,7 @@ Todas corren con `./gradlew check`:
 
 | Guardia | Qué detecta | Dónde se configura |
 |---|---|---|
-| `verificarCodigo` | Imports sin uso, paquetes de `ui/` que se importan en círculo, clases de más de **373 líneas** o más de **20 funciones públicas**, funciones de más de **273 líneas**, archivos de más de **1,074 líneas** | `gradle/guardia-codigo.gradle.kts` |
+| `verificarCodigo` | Imports sin uso, paquetes de `ui/` que se importan en círculo, clases de más de **373 líneas** o más de **20 funciones públicas**, funciones de más de **273 líneas**, archivos de más de **1,019 líneas** | `gradle/guardia-codigo.gradle.kts` |
 | Advertencias como errores | Variables o expresiones sin uso, `!!` innecesario, conversiones redundantes, API obsoleta (solo código de producción) | `build.gradle.kts` (raíz) |
 | `UnusedResources` como error | Strings, íconos y colores sin uso en `:app`, `:feature:nube`, `:core:ui` y `:core:voz` | `lint { }` en `app/build.gradle.kts` |
 | `verificarDependencias` | Red o Firebase fuera de `:feature:nube`; `:feature:nube` leyendo la base (D-020) | `gradle/guardia-dependencias.gradle.kts` |

@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -34,7 +35,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.Surface
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -42,6 +42,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.ui.platform.LocalContext
 import androidx.annotation.StringRes
 import io.github.joako601.finanzas.KrenApp
@@ -60,21 +61,24 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.joako601.finanzas.R
+import io.github.joako601.finanzas.core.ui.BarraKren
 import io.github.joako601.finanzas.core.ui.BotonPrincipal
 import io.github.joako601.finanzas.core.ui.BotonSecundario
 import io.github.joako601.finanzas.ui.componentes.IconoEnCirculo
 import io.github.joako601.finanzas.ui.componentes.TarjetaKren
 import io.github.joako601.finanzas.core.ui.toqueTactil
+import io.github.joako601.finanzas.ui.componentes.TituloSeccion
 import io.github.joako601.finanzas.ui.formatoDiaCorto
+import io.github.joako601.finanzas.ui.formatoDiaYMes
 import io.github.joako601.finanzas.ui.hoy
 import io.github.joako601.finanzas.ui.respaldo.DialogoNuevoRespaldo
 import io.github.joako601.finanzas.ui.respaldo.DialogoRestaurar
@@ -316,22 +320,20 @@ private fun RaizPerfil(
     }
     val respaldoReciente = ultimoRespaldo != null && ultimoRespaldo.daysUntil(fechaDeHoy) <= DIAS_RESPALDO_RECIENTE
 
-    Scaffold(containerColor = MaterialTheme.colorScheme.background) { margenes ->
-        PaginaKren(margenes, arriba = 20.dp, abajo = margenInferiorExtra + 28.dp, separacion = 28.dp) {
-            Text(
-                text = stringResource(R.string.nav_perfil),
-                style = MaterialTheme.typography.headlineLarge,
-                modifier = Modifier.semantics { heading() },
-            )
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = { BarraKren(stringResource(R.string.nav_perfil)) },
+    ) { margenes ->
+        PaginaKren(margenes, arriba = 12.dp, abajo = margenInferiorExtra + 28.dp, separacion = 28.dp) {
             GafeteCuenta(cuenta)
 
             Column {
                 TituloGrupo(R.string.perfil_estado_kren)
-                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     TarjetaEstado(
                         etiqueta = R.string.perfil_estado_respaldo,
                         // La fecha real en lugar de un "Al día" perpetuo; pasa a aviso si tiene más de 30 días.
-                        valor = ultimoRespaldo?.formatoDiaCorto(fechaDeHoy) ?: stringResource(R.string.perfil_estado_pendiente),
+                        valor = ultimoRespaldo?.formatoDiaYMes(fechaDeHoy) ?: stringResource(R.string.perfil_estado_pendiente),
                         color = if (respaldoReciente) TemaKren.colores.ingreso else TemaKren.colores.aviso,
                         onClick = { onSubpantalla(SubpantallaPerfil.RESPALDO) },
                     )
@@ -343,7 +345,7 @@ private fun RaizPerfil(
                     )
                     TarjetaEstado(
                         etiqueta = R.string.perfil_estado_bancos,
-                        valor = stringResource(if (lecturaActiva) R.string.lectura_bancos_insignia_activa else R.string.lectura_bancos_insignia_inactiva),
+                        valor = stringResource(if (lecturaActiva) R.string.perfil_avisos_activos else R.string.perfil_avisos_inactivos),
                         color = if (lecturaActiva) TemaKren.colores.ingreso else MaterialTheme.colorScheme.onSurfaceVariant,
                         onClick = { onSubpantalla(SubpantallaPerfil.LECTURA_BANCOS) },
                     )
@@ -499,7 +501,6 @@ private fun GafeteCuenta(cuenta: CuentaPerfil) {
                     }
                 }
                 cuenta.creadaEnMs?.takeIf { conSesion }?.let { ms ->
-                    HorizontalDivider(color = papel.copy(alpha = 0.18f))
                     Column {
                         Text(
                             stringResource(R.string.perfil_gafete_desde),
@@ -534,10 +535,19 @@ private fun RowScope.TarjetaEstado(@StringRes etiqueta: Int, valor: String, colo
                         .clip(CircleShape)
                         .background(color),
                 )
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(8.dp))
                 Text(stringResource(etiqueta), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Text(valor, style = MaterialTheme.typography.titleMedium, color = color)
+            // Con la letra grande se achica lo justo: "Pendiente" no se parte a media palabra.
+            Text(
+                text = valor,
+                style = MaterialTheme.typography.titleMedium,
+                color = color,
+                maxLines = 1,
+                // Sin el alto exacto de la fila, que por redondeo lo achicaba siempre.
+                modifier = Modifier.wrapContentHeight(unbounded = true),
+                autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = MaterialTheme.typography.titleMedium.fontSize),
+            )
         }
     }
 }
@@ -562,14 +572,7 @@ internal fun Grupo(@StringRes titulo: Int?, filas: Boolean = false, contenido: @
 
 @Composable
 internal fun TituloGrupo(@StringRes titulo: Int) {
-    Text(
-        stringResource(titulo),
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier
-            .padding(start = 4.dp, bottom = 8.dp)
-            .semantics { heading() },
-    )
+    TituloSeccion(stringResource(titulo), Modifier.padding(start = 4.dp, bottom = 8.dp))
 }
 
 private val FORMATO_FECHA_LARGA = DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", Locale.forLanguageTag("es-MX"))
@@ -609,8 +612,8 @@ internal fun FilaAjuste(
                 .padding(vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconoEnCirculo(icono = icono, tamano = 36.dp)
-            Spacer(Modifier.width(14.dp))
+            IconoEnCirculo(icono = icono)
+            Spacer(Modifier.width(16.dp))
             Text(
                 text = titulo,
                 style = MaterialTheme.typography.titleMedium,
@@ -630,7 +633,7 @@ internal fun FilaAjuste(
             }
         }
         if (conDivisor) {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            HorizontalDivider(Modifier.padding(start = 56.dp), color = MaterialTheme.colorScheme.outlineVariant)
         }
     }
 }
@@ -651,8 +654,9 @@ private fun Subpantalla(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                navigationIcon = {
+            BarraKren(
+                titulo,
+                volver = {
                     IconButton(onClick = onVolver) {
                         Icon(
                             painter = painterResource(R.drawable.ic_volver),
@@ -660,16 +664,10 @@ private fun Subpantalla(
                         )
                     }
                 },
-                title = {},
             )
         },
     ) { margenes ->
-        PaginaKren(margenes, arriba = 0.dp, abajo = margenInferiorExtra + 28.dp, separacion = 24.dp) {
-            Text(
-                text = titulo,
-                style = MaterialTheme.typography.headlineLarge,
-                modifier = Modifier.semantics { heading() },
-            )
+        PaginaKren(margenes, arriba = 12.dp, abajo = margenInferiorExtra + 28.dp, separacion = 28.dp) {
             // Envuelto en TarjetaKren (surfaceContainerLowest) para contraste WCAG AA en errores.
             if (estado.tarea != null || estado.aviso != null) {
                 TarjetaKren(Modifier.fillMaxWidth()) {

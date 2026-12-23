@@ -1,7 +1,5 @@
 package io.github.joako601.finanzas.ui.perfil
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import android.content.ClipData
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.ui.platform.ClipEntry
@@ -38,7 +36,7 @@ import kotlinx.coroutines.launch
 internal fun ContenidoAcerca(uid: String? = null) {
     val contexto = LocalContext.current
     val version = remember { contexto.packageManager.getPackageInfo(contexto.packageName, 0).versionName.orEmpty() }
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // El mismo logo del ícono de la app, sobre su fondo.
         Image(
             painter = painterResource(R.drawable.ic_launcher_frente),

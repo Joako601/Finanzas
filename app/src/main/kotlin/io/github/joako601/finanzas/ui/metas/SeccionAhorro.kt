@@ -1,5 +1,6 @@
 package io.github.joako601.finanzas.ui.metas
 
+import io.github.joako601.finanzas.ui.componentes.AccionTexto
 import io.github.joako601.finanzas.ui.componentes.tarjetaCompartida
 import androidx.compose.runtime.key
 import io.github.joako601.finanzas.ui.componentes.TextoDiscreto
@@ -8,7 +9,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -116,7 +116,7 @@ private fun EstadoVacioAhorro(
     TarjetaKren(Modifier.fillMaxWidth().tarjetaCompartida()) {
         Column(
             modifier = Modifier.padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
                 text = stringResource(R.string.metas_ahorro_vacio_titulo),
@@ -130,7 +130,7 @@ private fun EstadoVacioAhorro(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = stringResource(R.string.metas_ahorro_plantillas_label),
                     style = MaterialTheme.typography.labelLarge,
@@ -184,7 +184,7 @@ private fun TarjetaResumenAhorro(
                 )
                 TextoMontoAnimado(
                     monto = resumen.totalApartado,
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = MaterialTheme.typography.headlineLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
             }
@@ -280,9 +280,9 @@ private fun TarjetaMetaAhorro(
                 start = 20.dp,
                 end = 20.dp,
                 top = 20.dp,
-                bottom = if (meta.archivada) 20.dp else 12.dp,
+                bottom = if (meta.archivada) 20.dp else 8.dp,
             ),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
@@ -332,22 +332,12 @@ private fun TarjetaMetaAhorro(
             // Las metas archivadas no muestran acciones rápidas para evitar reactivaciones accidentales.
             if (!meta.archivada) {
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(20.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    TextButton(
-                        onClick = onAportar,
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
-                    ) {
-                        Text(stringResource(R.string.metas_ahorro_aportar))
-                    }
+                    AccionTexto(stringResource(R.string.metas_ahorro_aportar), onAportar)
                     if (meta.apartado.esPositivo) {
-                        TextButton(
-                            onClick = onRetirar,
-                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
-                        ) {
-                            Text(stringResource(R.string.metas_ahorro_retirar_usar))
-                        }
+                        AccionTexto(stringResource(R.string.metas_ahorro_retirar_usar), onRetirar)
                     }
                 }
             }

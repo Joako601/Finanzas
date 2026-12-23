@@ -1,19 +1,17 @@
 package io.github.joako601.finanzas.nube
 
+import io.github.joako601.finanzas.core.ui.BarraKren
 import io.github.joako601.finanzas.core.ui.PaginaKren
 import io.github.joako601.finanzas.core.ui.cambioVertical
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -250,22 +248,7 @@ private fun PantallaSinConfigurar(
     BackHandler(onBack = onSalir)
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.nube_titulo),
-                        modifier = Modifier.semantics { heading() },
-                    )
-                },
-                navigationIcon = {
-                    TextButton(
-                        onClick = onSalir,
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) {
-                        Text(stringResource(R.string.nube_volver))
-                    }
-                },
-            )
+            BarraKren(stringResource(R.string.nube_titulo), volver = { BotonVolver(onSalir) })
         },
     ) { margenes ->
         PaginaKren(margenes, arriba = 24.dp, abajo = 24.dp, separacion = 16.dp) {

@@ -171,6 +171,7 @@ private val Tipografia = Typography().run {
         ),
         titleLarge = titleLarge.copy(
             fontWeight = FontWeight.SemiBold,
+            letterSpacing = (-0.2).sp,
             fontFeatureSettings = "tnum",
         ),
         titleMedium = titleMedium.copy(
@@ -185,6 +186,7 @@ private val Tipografia = Typography().run {
         bodyMedium = estiloCuerpo,
         bodySmall = estiloCaption,
         labelLarge = labelLarge.copy(fontWeight = FontWeight.SemiBold),
+        labelMedium = estiloCaption,
         labelSmall = estiloCaption,
     )
 }

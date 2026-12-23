@@ -8,23 +8,20 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
+import io.github.joako601.finanzas.core.ui.FilaInterruptor
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -34,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -159,31 +155,13 @@ fun DialogoMeta(
                     )
                 }
 
-                // Fila toggleable accesible (>= 48 dp + TalkBack enlaza etiqueta y estado)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .toggleable(
-                            value = editor.tieneFechaLimite,
-                            enabled = !editor.guardando,
-                            role = Role.Switch,
-                            onValueChange = { activo -> onEditar { copy(tieneFechaLimite = activo) } },
-                        ),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(R.string.metas_ahorro_tiene_fecha),
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.weight(1f).padding(end = 12.dp),
-                    )
-                    Switch(
-                        checked = editor.tieneFechaLimite,
-                        enabled = !editor.guardando,
-                        onCheckedChange = null,
-                    )
-                }
+                FilaInterruptor(
+                    titulo = stringResource(R.string.metas_ahorro_tiene_fecha),
+                    texto = null,
+                    activo = editor.tieneFechaLimite,
+                    habilitado = !editor.guardando,
+                    onCambiar = { activo -> onEditar { copy(tieneFechaLimite = activo) } },
+                )
                 if (editor.tieneFechaLimite) {
                     SelectorFecha(
                         fecha = editor.fechaLimite,
@@ -193,37 +171,13 @@ fun DialogoMeta(
                     )
                 }
 
-                // Toggle: Reservar de mi disponible (fila toggleable accesible)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .toggleable(
-                            value = editor.reservarDeDisponible,
-                            enabled = !editor.guardando,
-                            role = Role.Switch,
-                            onValueChange = { activo -> onEditar { copy(reservarDeDisponible = activo) } },
-                        ),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                        Text(
-                            text = stringResource(R.string.metas_ahorro_reservar_toggle),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        Text(
-                            text = stringResource(R.string.metas_ahorro_reservar_ayuda),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Switch(
-                        checked = editor.reservarDeDisponible,
-                        enabled = !editor.guardando,
-                        onCheckedChange = null,
-                    )
-                }
+                FilaInterruptor(
+                    titulo = stringResource(R.string.metas_ahorro_reservar_toggle),
+                    texto = stringResource(R.string.metas_ahorro_reservar_ayuda),
+                    activo = editor.reservarDeDisponible,
+                    habilitado = !editor.guardando,
+                    onCambiar = { activo -> onEditar { copy(reservarDeDisponible = activo) } },
+                )
 
                 ErrorAlGuardar(editor.errorAlGuardar)
             }
@@ -352,50 +306,25 @@ fun DialogoMovimientoMeta(
                 if (!esAporte && !meta.archivada) {
                     val montoParseado = Dinero.parsear(dialogo.montoTexto)
                     if (montoParseado == meta.apartado) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 48.dp)
-                                .toggleable(
-                                    value = dialogo.archivarAlVaciar,
-                                    enabled = !dialogo.guardando,
-                                    role = Role.Checkbox,
-                                    onValueChange = onCambiarArchivarAlVaciar,
-                                ),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Checkbox(
-                                checked = dialogo.archivarAlVaciar,
-                                enabled = !dialogo.guardando,
-                                onCheckedChange = null,
-                            )
-                            Text(
-                                text = stringResource(R.string.metas_ahorro_archivar_al_vaciar),
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                        }
+                        FilaInterruptor(
+                            titulo = stringResource(R.string.metas_ahorro_archivar_al_vaciar),
+                            texto = null,
+                            activo = dialogo.archivarAlVaciar,
+                            habilitado = !dialogo.guardando,
+                            onCambiar = onCambiarArchivarAlVaciar,
+                        )
                     }
                 }
 
                 // "Retirar y registrar gasto": al guardar abre la captura de Inicio con el monto.
                 if (!esAporte) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .toggleable(
-                                value = dialogo.registrarComoGasto,
-                                enabled = !dialogo.guardando,
-                                role = Role.Checkbox,
-                                onValueChange = onCambiarRegistrarComoGasto,
-                            ),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Checkbox(checked = dialogo.registrarComoGasto, enabled = !dialogo.guardando, onCheckedChange = null)
-                        Text(text = stringResource(R.string.metas_ahorro_registrar_gasto), style = MaterialTheme.typography.bodySmall)
-                    }
+                    FilaInterruptor(
+                        titulo = stringResource(R.string.metas_ahorro_registrar_gasto),
+                        texto = null,
+                        activo = dialogo.registrarComoGasto,
+                        habilitado = !dialogo.guardando,
+                        onCambiar = onCambiarRegistrarComoGasto,
+                    )
                 }
 
                 ErrorAlGuardar(dialogo.errorAlGuardar)
@@ -417,7 +346,7 @@ fun DialogoMovimientoMeta(
 /** Aportes (+) y retiros (−) de la meta, los más recientes primero. Solo existen desde la v7. */
 @Composable
 private fun HistorialAportes(aportes: List<AporteMeta>) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             stringResource(R.string.metas_ahorro_historial),
             style = MaterialTheme.typography.titleSmall,
@@ -522,7 +451,7 @@ fun HojaDetalleMeta(
 
             if (accionDetalle.error) {
                 TarjetaKren(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp)) {
+                    Column(Modifier.padding(20.dp)) {
                         ErrorAlGuardar(true)
                     }
                 }
@@ -530,7 +459,7 @@ fun HojaDetalleMeta(
 
             HistorialAportes(aportes)
 
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (meta.archivada) {
                     BotonPrincipal(
                         texto = stringResource(R.string.metas_ahorro_reactivar),

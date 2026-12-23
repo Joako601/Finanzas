@@ -118,10 +118,10 @@ private fun FilaCategoria(categoria: Cuenta, onEditar: (() -> Unit)?, @StringRes
                 .heightIn(min = 56.dp)
                 .then(if (onEditar != null) Modifier.clickable(onClickLabel = etiquetaEditar, onClick = onEditar) else Modifier),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            IconoEnCirculo(iconoDeCategoria(categoria), tamano = 36.dp)
-            Text(categoria.nombre, style = MaterialTheme.typography.bodyLarge)
+            IconoEnCirculo(iconoDeCategoria(categoria), tamano = 40.dp)
+            Text(categoria.nombre, style = MaterialTheme.typography.titleMedium)
         }
         TextButton(onClick = onAccion) { Text(stringResource(accion)) }
     }

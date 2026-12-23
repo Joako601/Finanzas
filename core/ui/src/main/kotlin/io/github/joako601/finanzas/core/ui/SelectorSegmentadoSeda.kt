@@ -24,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -33,11 +32,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
-// Vive en feature:nube porque :app depende de este módulo y no al revés: así Mercado y las
-// pestañas de :app comparten el mismo selector.
 /**
- * Selector segmentado deslizante estilo "Seda iOS": pista `secondaryContainer` y píldora activa
- * blanca (carbón en oscuro) con borde de 1 dp que se estira hacia la opción elegida ([Tinta]).
+ * Selector segmentado deslizante estilo "Seda iOS": pista `secondaryContainer` y píldora activa en
+ * tinta (`primary`) que se estira hacia la opción elegida ([Tinta]). En tinta porque la píldora
+ * carbón casi no se distinguía de su pista en modo oscuro (1.2:1).
  *
  * Cada segmento garantiza un área táctil mínima de 48 dp de alto y escala su altura con
  * [IntrinsicSize.Min] para que la píldora nunca se recorte con `font_scale` al 200%.
@@ -54,8 +52,7 @@ fun <T> SelectorSegmentadoSeda(
     val sinAnimaciones = rememberAnimacionesDesactivadas()
     val tinta = rememberTinta(opciones.indexOf(seleccionada).coerceAtLeast(0))
 
-    val colorPastilla = MaterialTheme.colorScheme.surfaceContainerLowest
-    val colorBordePastilla = MaterialTheme.colorScheme.outlineVariant
+    val colorPastilla = MaterialTheme.colorScheme.primary
 
     Box(
         modifier = modifier
@@ -70,9 +67,7 @@ fun <T> SelectorSegmentadoSeda(
                 .matchParentSize()
                 .drawBehind {
                     val pastilla = tinta.rectangulo(size, opciones.size, margen = 3.dp.toPx())
-                    val esquina = CornerRadius(pastilla.height / 2f)
-                    drawRoundRect(colorPastilla, pastilla.topLeft, pastilla.size, esquina)
-                    drawRoundRect(colorBordePastilla, pastilla.topLeft, pastilla.size, esquina, Stroke(width = 1.dp.toPx()))
+                    drawRoundRect(colorPastilla, pastilla.topLeft, pastilla.size, CornerRadius(pastilla.height / 2f))
                 },
         )
 
@@ -88,7 +83,7 @@ fun <T> SelectorSegmentadoSeda(
                 val texto = etiqueta(opcion)
                 val colorTexto by animateColorAsState(
                     targetValue = if (activo) {
-                        MaterialTheme.colorScheme.onSurface
+                        MaterialTheme.colorScheme.onPrimary
                     } else {
                         MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.74f)
                     },

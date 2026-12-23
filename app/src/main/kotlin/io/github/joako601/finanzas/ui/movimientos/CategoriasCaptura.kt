@@ -157,7 +157,7 @@ private fun CeldaCategoria(
     val colores = MaterialTheme.colorScheme
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier
             .toqueTactil(interaccion)
             .then(

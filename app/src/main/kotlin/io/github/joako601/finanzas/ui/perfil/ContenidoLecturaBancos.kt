@@ -1,5 +1,7 @@
 package io.github.joako601.finanzas.ui.perfil
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.material3.Icon
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
+import io.github.joako601.finanzas.core.ui.FilaInterruptor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -76,35 +79,39 @@ internal fun ContenidoLecturaBancos(viewModel: LecturaBancosViewModel = viewMode
         PuntoLectura(R.drawable.ic_ojo_tachado, R.string.lectura_bancos_punto_texto)
         PuntoLectura(R.drawable.ic_escribir, R.string.lectura_bancos_punto_confirmar)
     }
-    Grupo(R.string.lectura_bancos_apps) {
-    Text(
-        stringResource(R.string.lectura_bancos_apps_ayuda),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    apps.forEach { app ->
-        if (app.verificada) {
-            // Siempre se lee: en lugar de interruptor, la insignia de verificado.
-            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(app.nombre, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                Insignia(stringResource(R.string.lectura_bancos_verificado), TemaKren.colores.ingreso)
-            }
-        } else {
-            FilaInterruptor(
-                titulo = app.nombre,
-                texto = stringResource(R.string.lectura_bancos_sin_verificar),
-                activo = app.leida,
-                onCambiar = { viewModel.cambiarLectura(app.paquete, it) },
-            )
-        }
-    }
-    if (apps.all { it.verificada }) {
+    Grupo(R.string.lectura_bancos_apps, filas = true) {
         Text(
-            stringResource(R.string.lectura_bancos_sin_apps),
+            stringResource(R.string.lectura_bancos_apps_ayuda),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(vertical = 16.dp),
         )
-    }
+        apps.forEach { app ->
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            if (app.verificada) {
+                // Siempre se lee: en lugar de interruptor, la insignia de verificado.
+                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(app.nombre, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    Insignia(stringResource(R.string.lectura_bancos_verificado), TemaKren.colores.ingreso)
+                }
+            } else {
+                FilaInterruptor(
+                    titulo = app.nombre,
+                    texto = stringResource(R.string.lectura_bancos_sin_verificar),
+                    activo = app.leida,
+                    onCambiar = { viewModel.cambiarLectura(app.paquete, it) },
+                )
+            }
+        }
+        if (apps.all { it.verificada }) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Text(
+                stringResource(R.string.lectura_bancos_sin_apps),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(vertical = 16.dp),
+            )
+        }
     }
 }
 

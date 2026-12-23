@@ -107,6 +107,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.joako601.finanzas.nube.BotonVolver
 import io.github.joako601.finanzas.nube.BuildConfig
 import io.github.joako601.finanzas.nube.EntradaNube
 import io.github.joako601.finanzas.nube.R
@@ -258,15 +259,14 @@ fun PantallaLogin(
                 title = {},
                 navigationIcon = {
                     // Siendo la entrada de la app no hay a dónde volver.
-                    if (entrada == null) TextButton(
-                        onClick = {
-                            viewModel.reiniciar()
-                            onSalir()
-                        },
-                        enabled = interactivo,
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) {
-                        Text(stringResource(R.string.nube_volver))
+                    if (entrada == null) {
+                        BotonVolver(
+                            onClick = {
+                                viewModel.reiniciar()
+                                onSalir()
+                            },
+                            habilitado = interactivo,
+                        )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -433,7 +433,7 @@ private fun PasoCorreo(
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         OutlinedTextField(
             value = estado.correo,
@@ -536,7 +536,7 @@ private fun PasoContrasena(
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         // El correo elegido va en una caja con el mismo borde y relleno que los campos:
         // se lee como dato ya escrito, no como texto suelto de la pantalla, y tapa las líneas.

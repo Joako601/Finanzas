@@ -162,7 +162,7 @@ private fun NivelProteccion(activas: Int) {
                     )
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 repeat(3) { tramo ->
                     Box(
                         Modifier

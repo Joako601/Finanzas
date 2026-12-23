@@ -9,6 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -50,7 +51,11 @@ internal fun SelectorPeriodoAnalisis(
 internal fun SelectorMes(periodo: PeriodoAnalisis, desde: LocalDate, puedeAvanzar: Boolean, onMover: (Int) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = { onMover(-1) }) {
-            Icon(painterResource(R.drawable.ic_volver), contentDescription = stringResource(R.string.analisis_periodo_anterior))
+            Icon(
+                painterResource(R.drawable.ic_flecha_derecha),
+                contentDescription = stringResource(R.string.analisis_periodo_anterior),
+                modifier = Modifier.rotate(180f),
+            )
         }
         Text(
             text = if (periodo == PeriodoAnalisis.QUINCENA) {

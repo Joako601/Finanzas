@@ -22,9 +22,9 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import io.github.joako601.finanzas.core.ui.BarraKren
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -120,15 +120,9 @@ fun PantallaMetas(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.nav_presupuesto),
-                        style = MaterialTheme.typography.headlineSmall,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                },
-                actions = { BotonModoDiscreto(onAlternarMontos) },
+            BarraKren(
+                stringResource(R.string.nav_presupuesto),
+                acciones = { BotonModoDiscreto(onAlternarMontos) },
             )
         },
     ) { margenes ->
@@ -306,7 +300,7 @@ private fun EstadoVacioTopes(
     TarjetaKren(Modifier.fillMaxWidth().tarjetaCompartida()) {
         Column(
             modifier = Modifier.padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
                 text = stringResource(R.string.metas_topes_vacio_titulo),
@@ -321,7 +315,7 @@ private fun EstadoVacioTopes(
             )
 
             if (categoriasSugeridas.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = stringResource(R.string.metas_topes_sugeridas_label),
                         style = MaterialTheme.typography.labelLarge,
@@ -374,7 +368,7 @@ private fun TarjetaResumenTopes(
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -403,7 +397,7 @@ private fun TarjetaResumenTopes(
                 ) {
                     TextoMontoAnimado(
                         monto = resumen.totalGastado,
-                        style = MaterialTheme.typography.headlineMedium,
+                        style = MaterialTheme.typography.headlineLarge,
                         color = if (resumen.ritmoGlobal == EstadoRitmoTope.EXCEDIDO) {
                             MaterialTheme.colorScheme.error
                         } else {
@@ -513,7 +507,7 @@ private fun TarjetaTopeCategoria(
     ) {
         Column(
             modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
@@ -523,10 +517,10 @@ private fun TarjetaTopeCategoria(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
                     modifier = Modifier.padding(end = 8.dp),
                 ) {
-                    IconoEnCirculo(iconoDeCategoria(analisis.categoria), tamano = 36.dp)
+                    IconoEnCirculo(iconoDeCategoria(analisis.categoria), tamano = 40.dp)
                     Text(
                         text = analisis.categoria.nombre,
                         style = MaterialTheme.typography.titleMedium,

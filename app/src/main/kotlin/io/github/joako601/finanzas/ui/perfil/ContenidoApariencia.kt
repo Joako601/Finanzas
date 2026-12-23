@@ -51,7 +51,7 @@ internal fun ContenidoApariencia() {
             Modifier
                 .height(IntrinsicSize.Min)
                 .selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             ModoTema.entries.forEach { modo -> OpcionTema(modo, elegido = modo == tema) { preferencias.tema = modo } }
         }
@@ -90,7 +90,7 @@ private fun RowScope.OpcionTema(modo: ModoTema, elegido: Boolean, onElegir: () -
             .selectable(selected = elegido, role = Role.RadioButton, onClick = onElegir)
             .padding(horizontal = 8.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(
             Modifier

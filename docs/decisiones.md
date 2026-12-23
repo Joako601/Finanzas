@@ -43,6 +43,7 @@ que la reemplaza; no se borra la anterior.
 | [D-033](#d-033-el-tutorial-es-un-cuaderno-en-tinta) | El tutorial es un cuaderno en tinta | 2026-12-17 | Vigente |
 | [D-034](#d-034-widget-atajos-y-avisos-unidos-a-su-pago-fijo) | Widget, atajos y avisos unidos a su pago fijo | 2026-12-22 | Vigente |
 | [D-035](#d-035-préstamos-quincena-y-devoluciones-a-la-tarjeta) | Préstamos, quincena y devoluciones a la tarjeta | 2026-12-22 | Vigente |
+| [D-036](#d-036-una-sola-medida-para-títulos-filas-e-interruptores) | Una sola medida para títulos, filas e interruptores | 2026-12-23 | Vigente |
 
 Al final están las [dependencias y su razón](#dependencias-y-su-razón).
 
@@ -1184,6 +1185,35 @@ mensualidades de una compra a meses. Un respaldo con personas no abre en una ver
 
 **Alternativas descartadas:** una tabla propia de préstamos (migración y saldos duplicados) y una
 categoría "Préstamos" (seguiría contando como gasto e ingreso).
+
+## D-036 Una sola medida para títulos, filas e interruptores
+
+**Fecha:** 2026-12-23
+
+**Contexto:** la misma pieza se veía distinta según la pantalla. "Kren" medía 22 sp y "Perfil" 34;
+las tarjetas empezaban a 16 dp en Inicio y a 20 en las demás; había cinco versiones de la fila con
+interruptor, y en las listas el nombre (14 sp) era más chico que su detalle (15 sp).
+
+**Decisión:** cada pieza tiene una sola medida y un solo composable.
+
+- **Títulos de pantalla:** `BarraKren`, 22 sp, en la línea de 20 dp de las tarjetas. Los 34 sp
+  quedan solo para dinero: la cifra principal de Inicio, Análisis y Metas.
+- **Interruptores:** `FilaInterruptor`, centrado con toda la fila, 16 dp de aire arriba y abajo, y
+  la ayuda en un renglón. El interruptor se dibuja al 84 % (44 × 27 dp), pero se toca la fila
+  completa. Las casillas de sí o no de Ahorro pasan a ser interruptores.
+- **Filas:** círculo de 40 dp, nombre en 16 sp y separador desde el texto (72 dp).
+- **Títulos de sección:** `TituloSeccion`, gris. **Acciones de texto:** `AccionTexto`, alineadas con
+  lo que tienen arriba.
+- **Selector:** la opción elegida va en tinta. En oscuro, la píldora carbón casi no se distinguía de
+  su pista (1.2:1).
+- **Hojas:** fondo gris si llevan tarjetas adentro; blanco si son un formulario o una lista.
+- **Espacios entre elementos:** 2, 4, 8, 12, 16, 20 y 28 dp.
+
+**Alcance:** no cambian los flujos ni los cálculos. El tutorial (D-033), la píldora que viaja al
+registrar (D-030) y la miniatura de Apariencia conservan sus propias medidas.
+
+**Alternativas descartadas:** alinear el interruptor solo con el nombre (en las filas altas quedaba
+pegado arriba) y dejarlo del tamaño de Material con la ayuda en dos renglones (filas desiguales).
 
 ---
 

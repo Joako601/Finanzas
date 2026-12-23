@@ -59,6 +59,9 @@ las versiones siguen [Versionado Semántico 2.0.0](https://semver.org/lang/es/).
 
 ### Cambiado
 
+- Las pantallas usan las mismas medidas: títulos del mismo tamaño en todas, tarjetas y textos en las
+  mismas líneas, un solo interruptor con ayuda de un renglón y la opción elegida del selector en
+  tinta (D-036).
 - El repositorio y el código usan el nombre Kren. El paquete y los datos no cambian.
 - Por dentro: módulo `:core:ui` con lo visual que comparten la app y la nube, pantallas sin imports
   en círculo (lo vigila `check`) y los datos de demostración fuera del APK de release.

@@ -57,7 +57,7 @@
     <string name="admin_campo_imagen">Imagen (opcional)</string>
     <string name="admin_campo_imagen_apoyo">Dirección https de la ilustración.</string>
     <string name="admin_campo_verificado">Verificado</string>
-    <string name="admin_campo_verificado_apoyo">Revisado contra la fuente oficial. Solo estos entran al comparador.</string>
+    <string name="admin_campo_verificado_apoyo">Solo estos entran al comparador</string>
     <string name="admin_guardar">Guardar</string>
     <string name="admin_guardando">Guardando…</string>
 </resources>

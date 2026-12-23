@@ -77,7 +77,7 @@ internal fun Progreso(estado: EstadoRespaldo) {
                 } else {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         key(aviso) {
                             AnimacionLottie(

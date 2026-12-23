@@ -29,7 +29,7 @@ fun Double.comoPorcentaje(): String = String.format(Locale.forLanguageTag("es-MX
 internal fun BloqueFechaInhabil(fecha: FechaInhabil, onElegir: (AjusteInhabil) -> Unit) {
     val elegido = fecha.ajustada?.let { if (it < fecha.nominal) AjusteInhabil.ANTERIOR else AjusteInhabil.SIGUIENTE }
     TarjetaKren(modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.inhabil_titulo), style = MaterialTheme.typography.titleSmall)
             Text(
                 text = stringResource(R.string.inhabil_explicacion, fecha.nominal.formatoCorto()),
@@ -56,7 +56,7 @@ internal fun BloqueFechaInhabil(fecha: FechaInhabil, onElegir: (AjusteInhabil) -
 @Composable
 internal fun BloqueContraCetes(comparacion: ComparacionDeuda) {
     TarjetaKren(modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(R.string.cetes_titulo), style = MaterialTheme.typography.titleSmall)
             FilaDato(
                 stringResource(R.string.cetes_costo_deuda, comparacion.tasaTarjetaAnual),

@@ -1,5 +1,6 @@
 package io.github.joako601.finanzas.nube.registro
 
+import io.github.joako601.finanzas.core.ui.BarraKren
 import io.github.joako601.finanzas.core.ui.llegaDelDedo
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
@@ -33,8 +34,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -48,17 +47,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.joako601.finanzas.nube.BotonVolver
 import io.github.joako601.finanzas.nube.R
 import io.github.joako601.finanzas.core.ui.AnimacionLottie
 import io.github.joako601.finanzas.nube.componentes.BannerAvisoNube
@@ -127,27 +125,9 @@ private fun ContenidoRegistro(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                ),
-                title = {
-                    Text(
-                        text = stringResource(R.string.nube_registro_titulo),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                },
-                navigationIcon = {
-                    TextButton(
-                        onClick = onIrALogin,
-                        enabled = !estado.cargando,
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) {
-                        Text(stringResource(R.string.nube_volver))
-                    }
-                },
+            BarraKren(
+                stringResource(R.string.nube_registro_titulo),
+                volver = { BotonVolver(onIrALogin, habilitado = !estado.cargando) },
             )
         },
     ) { margenes ->
@@ -402,7 +382,7 @@ private fun ListaRequisitosContrasena(
             .background(MaterialTheme.colorScheme.surfaceContainerLowest)
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium)
             .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
             text = stringResource(R.string.registro_requisitos_titulo),
@@ -464,12 +444,11 @@ private fun FilaRequisitoContrasena(
             .clearAndSetSemantics {
                 contentDescription = descripcion
             },
-        verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
             text = simbolo,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodySmall,
             fontWeight = FontWeight.Bold,
             color = colorTexto,
         )
