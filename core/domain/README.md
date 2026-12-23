@@ -26,16 +26,17 @@ Los puertos son las interfaces `Repositorio*`; `:core:data` las implementa con R
 
 ## Reglas
 
-- Solo depende de `kotlinx-datetime` y `kotlinx-coroutines-core`; la guardia de
-  dependencias rechaza cualquier otra.
+- Solo depende de `kotlinx-datetime` y `kotlinx-coroutines-core`. La guardia de dependencias rechaza
+  las librerías de red y `:feature:nube`; que no entre otra más se cuida en la revisión.
 - Nada de estado global ni de reloj implícito: la fecha de hoy entra como parámetro.
 - Los errores esperados son tipos sellados (`ResultadoRegistro`), no excepciones.
 
 ## Pruebas
 
 ```bash
-./gradlew :core:domain:allTests   # Kotest en JVM y JS
+./gradlew :core:domain:jvmTest   # kotlin.test y Kotest, en la JVM
 ```
 
-Las pruebas usan casos reales cuando existen (avisos de Nu con nombres cambiados, el
-estado de cuenta del autor) en lugar de formatos inventados.
+Corren solo en la JVM: el objetivo JS no tiene dónde ejecutarlas (D-004). Usan casos reales cuando
+existen (avisos de Nu con nombres cambiados, el estado de cuenta del autor) en lugar de formatos
+inventados.

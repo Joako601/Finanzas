@@ -78,7 +78,7 @@ más (D-026).
 
 | Amenaza | Mitigación | Dónde |
 |---|---|---|
-| Una librería nueva manda datos por la red | La red solo existe en `:feature:nube`, que no puede depender de `:core:data`; la guardia de dependencias rechaza librerías HTTP en `:core:*` | D-020, D-026 |
+| Una librería nueva manda datos por la red | El código de red solo existe en `:feature:nube`, que no puede depender de `:core:data`; la guardia de dependencias rechaza librerías HTTP en `:core:*`. `:app` no tiene esa guardia: lo cubre la revisión | D-020, D-026 |
 | Dependencia alterada en el repositorio de Maven | SHA-256 de cada artefacto y repositorio de Google limitado a sus grupos | D-010 |
 | Alguien toma el teléfono desbloqueado | Bloqueo con huella o PIN al volver tras 30 s, modo discreto, `FLAG_SECURE` opcional | D-028 |
 | El widget deja ver el disponible sin desbloquear la app | Sale tapado con "Iniciar con montos ocultos" o "Bloquear al abrir"; sin ninguno de los dos, el monto se ve en la pantalla de inicio | D-034 |
