@@ -73,7 +73,7 @@ fun filtrar(dias: List<DiaDeMovimientos>, filtro: Filtro): ResultadoFiltro {
             (filtro.clase == null || clase == filtro.clase) &&
                 (filtro.cuentaId == null || m.cuenta?.id == filtro.cuentaId || m.contraparte?.id == filtro.cuentaId) &&
                 (filtro.categoriaId == null || m.categoria?.id == filtro.categoriaId) &&
-                (texto.isEmpty() || listOfNotNull(m.movimiento.descripcion, m.categoria?.nombre).any { it.sinAcentos().contains(texto) })
+                (texto.isEmpty() || listOfNotNull(m.movimiento.descripcion, m.categoria?.nombre, m.persona?.nombre).any { it.sinAcentos().contains(texto) })
         }
         if (movimientos.isEmpty()) null else DiaDeMovimientos(dia.fecha, movimientos)
     }

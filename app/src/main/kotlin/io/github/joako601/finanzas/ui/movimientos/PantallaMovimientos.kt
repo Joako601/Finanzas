@@ -93,7 +93,6 @@ import io.github.joako601.finanzas.core.domain.libro.ClaseMovimiento
 import io.github.joako601.finanzas.core.domain.libro.ClaseRegistro
 import io.github.joako601.finanzas.core.domain.libro.MovimientoId
 import io.github.joako601.finanzas.core.domain.libro.MovimientoResumido
-import io.github.joako601.finanzas.core.domain.libro.Registro
 import io.github.joako601.finanzas.core.domain.libro.TipoCuenta
 import io.github.joako601.finanzas.core.domain.metas.DesgloseDisponibleMetas
 import io.github.joako601.finanzas.core.voz.dictadoDisponible
@@ -605,8 +604,11 @@ internal fun FilaMovimiento(movimiento: MovimientoResumido, onClick: (() -> Unit
         ClaseMovimiento.INGRESO -> "+" to TemaKren.colores.ingreso
         // Una deuda inicial no es dinero que entra: sin signo. Un ajuste negativo en activo lleva "−" neutro.
         ClaseMovimiento.SALDO_INICIAL -> when {
+            // Con una persona, "por cobrar" o "por pagar" ya dice el sentido; solo un ajuste lleva signo.
+            movimiento.persona != null && !movimiento.esAjuste -> "" to neutro
             movimiento.esAjusteALaBaja -> "−" to neutro
-            esDeuda || movimiento.cuenta?.tipo == TipoCuenta.PERSONA -> "" to neutro
+            movimiento.persona != null -> "+" to neutro
+            esDeuda -> "" to neutro
             else -> "+" to TemaKren.colores.ingreso
         }
         // Pagar la tarjeta mueve dinero entre cuentas propias: no es gasto ni ingreso.
@@ -614,22 +616,21 @@ internal fun FilaMovimiento(movimiento: MovimientoResumido, onClick: (() -> Unit
     }
     val desde = movimiento.cuenta?.nombre
     val hacia = movimiento.contraparte?.nombre
-    val origenDestino = if (movimiento.clase == ClaseMovimiento.TRANSFERENCIA && desde != null && hacia != null) {
-        stringResource(R.string.de_a, desde, hacia)
-    } else {
-        desde
+    val entreCuentas = movimiento.clase == ClaseMovimiento.TRANSFERENCIA && movimiento.persona == null && desde != null && hacia != null
+    val origenDestino = when {
+        entreCuentas -> stringResource(R.string.de_a, desde, hacia)
+        // La persona ya va en el nombre: aquí queda de qué cuenta salió o a cuál llegó.
+        movimiento.contraparte != null && movimiento.cuenta == movimiento.persona -> hacia
+        else -> desde
     }
     val nota = movimiento.movimiento.descripcion.ifBlank { null }?.takeIf { movimiento.clase != ClaseMovimiento.SALDO_INICIAL }
     // TalkBack leería la flecha como "flecha derecha"; se le da la frase completa.
-    val detalleHablado = if (movimiento.clase == ClaseMovimiento.TRANSFERENCIA && desde != null && hacia != null) {
+    val detalleHablado = if (entreCuentas) {
         listOfNotNull(stringResource(R.string.de_a_hablado, desde, hacia), nota).joinToString(", ")
     } else {
         null
     }
-    val detalle = listOfNotNull(
-        origenDestino,
-        movimiento.movimiento.descripcion.ifBlank { null }?.takeIf { movimiento.clase != ClaseMovimiento.SALDO_INICIAL },
-    ).joinToString(" · ")
+    val detalle = listOfNotNull(origenDestino, nota).joinToString(" · ")
 
     val camino = LocalDineroEnCamino.current
     var lugarMonto by remember { mutableStateOf<LayoutCoordinates?>(null) }
@@ -680,14 +681,17 @@ internal fun etiqueta(movimiento: MovimientoResumido): String = when (movimiento
         movimiento.categoria?.nombre ?: stringResource(R.string.movimiento)
     ClaseMovimiento.SALDO_INICIAL -> stringResource(
         when {
-            movimiento.movimiento.descripcion == Registro.DESCRIPCION_AJUSTE -> R.string.ajuste_de_saldo
+            movimiento.esAjuste -> R.string.ajuste_de_saldo
+            movimiento.persona != null -> if (movimiento.esAjusteALaBaja) R.string.saldo_por_pagar else R.string.saldo_por_cobrar
             movimiento.cuenta?.tipo == TipoCuenta.PASIVO -> R.string.deuda_inicial
             else -> R.string.saldo_inicial
         },
     )
     ClaseMovimiento.PAGO_TARJETA ->
         movimiento.contraparte?.let { stringResource(R.string.pago_a_tarjeta, it.nombre) } ?: stringResource(R.string.movimiento)
-    ClaseMovimiento.TRANSFERENCIA -> stringResource(R.string.transferencia)
+    ClaseMovimiento.TRANSFERENCIA -> movimiento.persona?.let { persona ->
+        stringResource(if (persona == movimiento.contraparte) R.string.entregado_a else R.string.recibido_de, persona.nombre)
+    } ?: stringResource(R.string.transferencia)
     ClaseMovimiento.OTRO -> stringResource(R.string.movimiento)
 }
 

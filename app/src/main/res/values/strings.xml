@@ -627,7 +627,7 @@
     <string name="ocultar_montos">Ocultar montos</string>
     <string name="mostrar_montos">Mostrar montos</string>
     <string name="buscar_movimientos">Buscar movimientos</string>
-    <string name="buscar_nota_categoria">Buscar en nota o categoría</string>
+    <string name="buscar_nota_categoria">Buscar en nota, categoría o persona</string>
     <string name="filtro_tipo">Tipo</string>
     <string name="filtro_mes">Mes</string>
     <string name="filtro_todos">Todos</string>
@@ -849,6 +849,11 @@
     <string name="te_debe">Te debe</string>
     <string name="le_debes">Le debes</string>
     <string name="a_mano">Están a mano</string>
+    <!-- Cómo se llama cada registro con una persona en el historial -->
+    <string name="saldo_por_cobrar">Saldo por cobrar</string>
+    <string name="saldo_por_pagar">Saldo por pagar</string>
+    <string name="entregado_a">Entregado a %1$s</string>
+    <string name="recibido_de">Recibido de %1$s</string>
     <string name="le_di">Le di</string>
     <string name="me_dio">Me dio</string>
     <string name="le_di_a">Le di a %1$s</string>

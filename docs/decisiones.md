@@ -1174,6 +1174,10 @@ podía registrar: un ingreso solo llegaba a efectivo o débito.
   Prestar y cobrar son transferencias entre ella y una cuenta de efectivo o débito. No cambia el
   esquema de la base, porque el tipo se guarda como texto.
 - No entra al Disponible ni se ofrece para pagar. Sí cuenta en el patrimonio: prestar no lo baja.
+- En el historial y en el CSV, cada registro con una persona dice en qué sentido va: "Saldo por
+  cobrar" o "Saldo por pagar" al darla de alta, y "Entregado a…" o "Recibido de…" al mover dinero.
+  "Saldo inicial" y "Transferencia" quedan para las cuentas propias. Entregar puede ser prestar o
+  pagar, por eso no dice "Préstamo".
 - **Quincena** reemplaza a "30 días" en Análisis: del 1 al 15 y del 16 a fin de mes. En curso se
   compara con los mismos primeros días de la anterior; cerrada, con la anterior completa.
 - **Devolución:** se abre desde el detalle de la tarjeta, como ingreso en "Reembolsos". En un ingreso

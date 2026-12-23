@@ -279,13 +279,16 @@ internal fun DialogosDeInicio(
             )
             return@let
         }
+        val esSaldo = movimiento.clase == ClaseMovimiento.SALDO_INICIAL
         DialogoConfirmarEliminar(
             titulo = stringResource(R.string.eliminar_movimiento_pregunta),
             texto = listOfNotNull(
                 etiqueta(movimiento),
+                // Su descripción repite el nombre de arriba; lo que falta es de quién o de qué cuenta es.
+                movimiento.cuenta?.nombre?.takeIf { esSaldo },
                 movimiento.monto.enPantalla(),
                 movimiento.movimiento.fecha.formatoCorto(),
-                movimiento.movimiento.descripcion.ifBlank { null },
+                movimiento.movimiento.descripcion.ifBlank { null }?.takeIf { !esSaldo },
             ).joinToString("\n"),
             onConfirmar = {
                 viewModel.eliminar(movimiento.movimiento)

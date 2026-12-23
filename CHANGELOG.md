@@ -92,6 +92,10 @@ las versiones siguen [Versionado Semántico 2.0.0](https://semver.org/lang/es/).
 
 ### Corregido
 
+- Préstamos: el historial decía "Saldo inicial" y "Transferencia" sin aclarar quién debía a quién.
+  Ahora dice "Saldo por cobrar", "Saldo por pagar", "Entregado a Ana" o "Recibido de Ana", también en
+  el CSV. La búsqueda encuentra a las personas por su nombre y la confirmación de eliminar las nombra.
+- En el CSV, corregir el saldo de una cuenta sale como "Ajuste de saldo", igual que en la app.
 - Recordatorios: si falla guardar que un aviso se entregó, el siguiente ya tiene su alarma. Antes
   se detenían hasta abrir la app, cambiar un dato o reiniciar el teléfono.
 - Girar el teléfono ya no cancela una restauración, "Borrar datos" ni la lectura de un ticket, ni

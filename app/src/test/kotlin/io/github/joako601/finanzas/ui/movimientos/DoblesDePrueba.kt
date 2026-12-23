@@ -33,8 +33,9 @@ internal object DePrueba {
 /** Libro en memoria con registrar, actualizar y eliminar reales, para probar el ViewModel. */
 /** [fondos] es dinero que ya había en las cuentas, fuera de [movimientos], para poder gastar. */
 internal class LibroEnMemoria(cuentas: List<Cuenta>, var fondos: Map<CuentaId, Dinero> = emptyMap()) : RepositorioLibro {
-    private val cuentas = MutableStateFlow(cuentas)
     private val capital = Cuenta(CuentaId(99), "Saldos iniciales", TipoCuenta.CAPITAL)
+    // Como en Room, la de capital también se observa: sin ella un saldo inicial no se reconoce.
+    private val cuentas = MutableStateFlow(cuentas + capital)
     val movimientos = MutableStateFlow(emptyList<Movimiento>())
     private var siguiente = 1L
     private var siguienteCuenta = 100L

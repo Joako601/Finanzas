@@ -124,7 +124,7 @@ Los flujos, la base de datos y el manejo de fallos están en
 ```
 
 Corre las pruebas en la JVM, lint y las guardias de permisos, dependencias, código y documentación.
-Al 23 de diciembre de 2026 son 626 pruebas, contadas en los reportes de esa corrida. Las que
+Al 23 de diciembre de 2026 son 628 pruebas, contadas en los reportes de esa corrida. Las que
 necesitan un teléfono están en [CONTRIBUTING.md](CONTRIBUTING.md#preparar-el-entorno).
 
 ## Documentación
