@@ -35,7 +35,7 @@ import io.github.joako601.finanzas.core.domain.libro.Cuenta
 import io.github.joako601.finanzas.core.domain.libro.TipoCuenta
 import io.github.joako601.finanzas.ui.componentes.enPantalla
 import io.github.joako601.finanzas.ui.cuentas.CuentasViewModel
-import io.github.joako601.finanzas.ui.tema.TemaFinanzas
+import io.github.joako601.finanzas.ui.tema.TemaKren
 import io.github.joako601.finanzas.ui.componentes.ErrorAlGuardar
 
 /**
@@ -111,7 +111,7 @@ internal fun ContenidoCuentas(viewModel: CuentasViewModel = viewModel(factory = 
                                 if (cuenta.tipo == TipoCuenta.PASIVO) R.string.cuentas_aviso_deuda else R.string.cuentas_aviso_saldo,
                                 monto.enPantalla(),
                             ),
-                            color = TemaFinanzas.colores.aviso,
+                            color = TemaKren.colores.aviso,
                         )
                     }
                 }

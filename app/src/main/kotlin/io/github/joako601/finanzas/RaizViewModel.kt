@@ -34,7 +34,7 @@ import kotlinx.coroutines.launch
  * sesión y el uso propio que pide el comparador. Es el único lugar donde se juntan
  * `:feature:nube` y el libro, porque `:feature:nube` no puede ver la base (D-020).
  */
-class RaizViewModel(app: FinanzasApp) : ViewModel() {
+class RaizViewModel(app: KrenApp) : ViewModel() {
 
     private val nube = ContenedorNube.obtener(app)
     private val repositorioSesion = nube.repositorioSesion
@@ -90,7 +90,7 @@ class RaizViewModel(app: FinanzasApp) : ViewModel() {
 
     companion object {
         val Fabrica: ViewModelProvider.Factory = viewModelFactory {
-            initializer { RaizViewModel(this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as FinanzasApp) }
+            initializer { RaizViewModel(this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as KrenApp) }
         }
     }
 }

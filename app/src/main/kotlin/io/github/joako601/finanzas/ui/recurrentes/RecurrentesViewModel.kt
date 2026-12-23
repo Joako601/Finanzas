@@ -15,7 +15,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import io.github.joako601.finanzas.FinanzasApp
+import io.github.joako601.finanzas.KrenApp
 import io.github.joako601.finanzas.R
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
 import io.github.joako601.finanzas.core.domain.libro.ClaseRegistro
@@ -372,7 +372,7 @@ class RecurrentesViewModel(
     companion object {
         val Fabrica: ViewModelProvider.Factory = viewModelFactory {
             initializer {
-                val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as FinanzasApp
+                val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as KrenApp
                 RecurrentesViewModel(
                     libro = app.contenedor.repositorioLibro,
                     repositorio = app.contenedor.repositorioRecurrentes,

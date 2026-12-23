@@ -79,7 +79,7 @@ import io.github.joako601.finanzas.core.domain.libro.CatalogoInicial
         AutoMigration(from = 8, to = 9),
     ],
 )
-internal abstract class FinanzasDatabase : RoomDatabase() {
+internal abstract class KrenDatabase : RoomDatabase() {
 
     abstract fun libroDao(): LibroDao
 
@@ -96,7 +96,7 @@ internal abstract class FinanzasDatabase : RoomDatabase() {
     companion object {
         const val NOMBRE_ARCHIVO = "finanzas.db"
 
-        fun crear(context: Context): FinanzasDatabase =
+        fun crear(context: Context): KrenDatabase =
             constructor(context, NOMBRE_ARCHIVO)
                 .addCallback(SembrarCatalogo)
                 .build()
@@ -106,12 +106,12 @@ internal abstract class FinanzasDatabase : RoomDatabase() {
          * migración manual (`addMigrations`) va AQUÍ: si solo la tuviera [crear], los
          * respaldos de versiones anteriores no se podrían restaurar.
          */
-        fun constructor(context: Context, nombre: String): RoomDatabase.Builder<FinanzasDatabase> =
-            Room.databaseBuilder(context.applicationContext, FinanzasDatabase::class.java, nombre)
+        fun constructor(context: Context, nombre: String): RoomDatabase.Builder<KrenDatabase> =
+            Room.databaseBuilder(context.applicationContext, KrenDatabase::class.java, nombre)
 
         /** Base en memoria para pruebas: se pierde al cerrarse. */
-        fun enMemoria(context: Context): FinanzasDatabase =
-            Room.inMemoryDatabaseBuilder(context.applicationContext, FinanzasDatabase::class.java)
+        fun enMemoria(context: Context): KrenDatabase =
+            Room.inMemoryDatabaseBuilder(context.applicationContext, KrenDatabase::class.java)
                 .addCallback(SembrarCatalogo)
                 .build()
     }

@@ -2,12 +2,10 @@
   <img src="docs/imagenes/banner.svg" alt="Kren: finanzas personales para México que funcionan sin internet" width="100%">
 </p>
 
-# Kren
-
 **Finanzas personales para México que funcionan sin internet.**
 
-[![CI](https://github.com/Joako601/Finanzas/actions/workflows/ci.yml/badge.svg)](https://github.com/Joako601/Finanzas/actions/workflows/ci.yml)
-[![Versión](https://img.shields.io/github/v/release/Joako601/Finanzas?label=versi%C3%B3n)](https://github.com/Joako601/Finanzas/releases)
+[![CI](https://github.com/Joako601/Kren/actions/workflows/ci.yml/badge.svg)](https://github.com/Joako601/Kren/actions/workflows/ci.yml)
+[![Versión](https://img.shields.io/github/v/release/Joako601/Kren?label=versi%C3%B3n)](https://github.com/Joako601/Kren/releases)
 ![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white)
 ![Licencia](https://img.shields.io/badge/licencia-todos%20los%20derechos%20reservados-lightgrey)
@@ -130,8 +128,8 @@ Cada dependencia está justificada, con la alternativa que se descartó, en
 ### Pasos
 
 ```bash
-git clone https://github.com/Joako601/Finanzas.git
-cd Finanzas
+git clone https://github.com/Joako601/Kren.git
+cd Kren
 ./gradlew :app:assembleDebug
 ```
 
@@ -140,7 +138,8 @@ en Android Studio y ejecutar la configuración `app`.
 
 ### Variantes
 
-El paquete es `io.github.joako601.finanzas.nube`. Hay tres tipos de build: `debug` (sufijo `.debug`), `pruebas`
+El paquete es `io.github.joako601.finanzas.nube`: conserva el nombre anterior del proyecto porque
+Android trataría otro paquete como otra app, sin los datos. Hay tres tipos de build: `debug` (sufijo `.debug`), `pruebas`
 (`.pruebas`, para las pruebas instrumentadas sin tocar los datos de la app instalada) y
 `release` (R8 con reducción de recursos).
 

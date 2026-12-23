@@ -53,6 +53,7 @@ las versiones siguen [Versionado Semántico 2.0.0](https://semver.org/lang/es/).
 
 ### Cambiado
 
+- El repositorio y el código usan el nombre Kren. El paquete y los datos no cambian.
 - Por dentro: módulo `:core:ui` con lo visual que comparten la app y la nube, pantallas sin imports
   en círculo (lo vigila `check`) y los datos de demostración fuera del APK de release.
 - Hay una sola versión de la app, con cuenta opcional; la distribución `privada` ya no se
@@ -161,5 +162,5 @@ versiones no tienen etiqueta en git.
 | 2 | 2026-11-18 | Tarjetas de crédito y estados de cuenta (D-013) |
 | 1 | 2026-11-18 | Ingresos y egresos manuales en partida doble |
 
-[Sin publicar]: https://github.com/Joako601/Finanzas/compare/v1.0.0...HEAD
-[1.0.0]: https://github.com/Joako601/Finanzas/releases/tag/v1.0.0
+[Sin publicar]: https://github.com/Joako601/Kren/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/Joako601/Kren/releases/tag/v1.0.0

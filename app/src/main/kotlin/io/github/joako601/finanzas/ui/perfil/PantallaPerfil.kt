@@ -44,7 +44,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.platform.LocalContext
 import androidx.annotation.StringRes
-import io.github.joako601.finanzas.FinanzasApp
+import io.github.joako601.finanzas.KrenApp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
@@ -72,7 +72,7 @@ import io.github.joako601.finanzas.R
 import io.github.joako601.finanzas.core.ui.BotonPrincipal
 import io.github.joako601.finanzas.core.ui.BotonSecundario
 import io.github.joako601.finanzas.ui.componentes.IconoEnCirculo
-import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas
+import io.github.joako601.finanzas.ui.componentes.TarjetaKren
 import io.github.joako601.finanzas.core.ui.toqueTactil
 import io.github.joako601.finanzas.ui.formatoDiaCorto
 import io.github.joako601.finanzas.ui.hoy
@@ -86,7 +86,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import io.github.joako601.finanzas.ui.tema.TemaFinanzas
+import io.github.joako601.finanzas.ui.tema.TemaKren
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
 import io.github.joako601.finanzas.ui.componentes.Insignia
@@ -187,7 +187,7 @@ fun PantallaPerfil(
                         Text(
                             text = stringResource(R.string.sin_respaldo),
                             style = MaterialTheme.typography.titleMedium,
-                            color = TemaFinanzas.colores.aviso,
+                            color = TemaKren.colores.aviso,
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -307,7 +307,7 @@ private fun RaizPerfil(
 ) {
     val avisos = recordarAvisos()
     val contexto = LocalContext.current
-    val lectura = remember { (contexto.applicationContext as FinanzasApp).contenedor.preferenciasLectura }
+    val lectura = remember { (contexto.applicationContext as KrenApp).contenedor.preferenciasLectura }
     // El acceso a notificaciones se da o se quita en Ajustes de Android: se vuelve a leer al regresar.
     var lecturaActiva by remember { mutableStateOf(lectura.accesoConcedido()) }
     LifecycleResumeEffect(Unit) {
@@ -332,19 +332,19 @@ private fun RaizPerfil(
                         etiqueta = R.string.perfil_estado_respaldo,
                         // La fecha real en lugar de un "Al día" perpetuo; pasa a aviso si tiene más de 30 días.
                         valor = ultimoRespaldo?.formatoDiaCorto(fechaDeHoy) ?: stringResource(R.string.perfil_estado_pendiente),
-                        color = if (respaldoReciente) TemaFinanzas.colores.ingreso else TemaFinanzas.colores.aviso,
+                        color = if (respaldoReciente) TemaKren.colores.ingreso else TemaKren.colores.aviso,
                         onClick = { onSubpantalla(SubpantallaPerfil.RESPALDO) },
                     )
                     TarjetaEstado(
                         etiqueta = R.string.perfil_estado_avisos,
                         valor = stringResource(if (avisos.activos) R.string.perfil_avisos_activos else R.string.perfil_avisos_inactivos),
-                        color = if (avisos.activos) TemaFinanzas.colores.ingreso else TemaFinanzas.colores.aviso,
+                        color = if (avisos.activos) TemaKren.colores.ingreso else TemaKren.colores.aviso,
                         onClick = { onSubpantalla(SubpantallaPerfil.AVISOS) },
                     )
                     TarjetaEstado(
                         etiqueta = R.string.perfil_estado_bancos,
                         valor = stringResource(if (lecturaActiva) R.string.lectura_bancos_insignia_activa else R.string.lectura_bancos_insignia_inactiva),
-                        color = if (lecturaActiva) TemaFinanzas.colores.ingreso else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (lecturaActiva) TemaKren.colores.ingreso else MaterialTheme.colorScheme.onSurfaceVariant,
                         onClick = { onSubpantalla(SubpantallaPerfil.LECTURA_BANCOS) },
                     )
                 }
@@ -518,7 +518,7 @@ private fun GafeteCuenta(cuenta: CuentaPerfil) {
 @Composable
 private fun RowScope.TarjetaEstado(@StringRes etiqueta: Int, valor: String, color: Color, onClick: () -> Unit) {
     val interaccion = remember { MutableInteractionSource() }
-    TarjetaFinanzas(
+    TarjetaKren(
         Modifier
             .weight(1f)
             .fillMaxHeight()
@@ -550,7 +550,7 @@ private fun RowScope.TarjetaEstado(@StringRes etiqueta: Int, valor: String, colo
 internal fun Grupo(@StringRes titulo: Int?, filas: Boolean = false, contenido: @Composable ColumnScope.() -> Unit) {
     Column {
         if (titulo != null) TituloGrupo(titulo)
-        TarjetaFinanzas(Modifier.fillMaxWidth()) {
+        TarjetaKren(Modifier.fillMaxWidth()) {
             Column(
                 modifier = if (filas) Modifier.padding(horizontal = 16.dp) else Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(if (filas) 0.dp else 12.dp),
@@ -670,9 +670,9 @@ private fun Subpantalla(
                 style = MaterialTheme.typography.headlineLarge,
                 modifier = Modifier.semantics { heading() },
             )
-            // Envuelto en TarjetaFinanzas (surfaceContainerLowest) para contraste WCAG AA en errores.
+            // Envuelto en TarjetaKren (surfaceContainerLowest) para contraste WCAG AA en errores.
             if (estado.tarea != null || estado.aviso != null) {
-                TarjetaFinanzas(Modifier.fillMaxWidth()) {
+                TarjetaKren(Modifier.fillMaxWidth()) {
                     Box(Modifier.padding(16.dp)) {
                         Progreso(estado)
                     }
@@ -686,7 +686,7 @@ private fun Subpantalla(
 /** Días desde el último respaldo: el anillo se llena hacia el mes y pasa a aviso después. */
 @Composable
 internal fun AnilloRespaldo(dias: Int?, modifier: Modifier = Modifier) {
-    val color = if (dias != null && dias <= DIAS_RESPALDO_RECIENTE) TemaFinanzas.colores.ingreso else TemaFinanzas.colores.aviso
+    val color = if (dias != null && dias <= DIAS_RESPALDO_RECIENTE) TemaKren.colores.ingreso else TemaKren.colores.aviso
     // Decorativo: la fecha escrita al lado dice lo mismo.
     Box(modifier.size(64.dp).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
         CircularProgressIndicator(

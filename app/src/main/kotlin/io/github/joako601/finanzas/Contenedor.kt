@@ -55,8 +55,8 @@ import io.github.joako601.finanzas.nube.ContenedorNube
 import io.github.joako601.finanzas.ui.escaneo.borrarFotosDelEscaner
 import kotlinx.coroutines.async
 
-/** Etiqueta de logcat: `adb logcat -s Finanzas`. */
-internal const val ETIQUETA_LOG = "Finanzas"
+/** Etiqueta de logcat: `adb logcat -s Kren`. */
+internal const val ETIQUETA_LOG = "Kren"
 
 /**
  * Contenedor de dependencias escrito a mano: el equivalente a un `@Configuration` de

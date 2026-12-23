@@ -385,7 +385,7 @@ erDiagram
 
 Los esquemas exportados de cada versión están en `core/data/schemas/` y cada salto es una
 `AutoMigration` con su prueba en un dispositivo real (D-012). La guardia de documentación
-comprueba que el número de este título sea el de `FinanzasDatabase`.
+comprueba que el número de este título sea el de `KrenDatabase`.
 
 ## 6. Disponible real
 

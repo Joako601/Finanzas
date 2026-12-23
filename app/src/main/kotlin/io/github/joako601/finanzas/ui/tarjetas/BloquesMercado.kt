@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.dp
 import io.github.joako601.finanzas.R
 import io.github.joako601.finanzas.core.domain.mercado.ComparacionDeuda
 import io.github.joako601.finanzas.core.domain.tarjetas.AjusteInhabil
-import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas
+import io.github.joako601.finanzas.ui.componentes.TarjetaKren
 import io.github.joako601.finanzas.ui.componentes.enPantalla
 import io.github.joako601.finanzas.ui.formatoCorto
 import java.util.Locale
@@ -28,7 +28,7 @@ fun Double.comoPorcentaje(): String = String.format(Locale.forLanguageTag("es-MX
 @Composable
 internal fun BloqueFechaInhabil(fecha: FechaInhabil, onElegir: (AjusteInhabil) -> Unit) {
     val elegido = fecha.ajustada?.let { if (it < fecha.nominal) AjusteInhabil.ANTERIOR else AjusteInhabil.SIGUIENTE }
-    TarjetaFinanzas(modifier = Modifier.fillMaxWidth()) {
+    TarjetaKren(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.inhabil_titulo), style = MaterialTheme.typography.titleSmall)
             Text(
@@ -55,7 +55,7 @@ internal fun BloqueFechaInhabil(fecha: FechaInhabil, onElegir: (AjusteInhabil) -
 /** Lo que cuesta un año de esta deuda frente a lo que rendiría el mismo dinero en CETES. */
 @Composable
 internal fun BloqueContraCetes(comparacion: ComparacionDeuda) {
-    TarjetaFinanzas(modifier = Modifier.fillMaxWidth()) {
+    TarjetaKren(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(stringResource(R.string.cetes_titulo), style = MaterialTheme.typography.titleSmall)
             FilaDato(

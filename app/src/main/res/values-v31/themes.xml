@@ -4,7 +4,7 @@
   animado de Kren; si no, en modo claro se ve un destello claro antes del splash.
 -->
 <resources>
-    <style name="Theme.Finanzas" parent="android:Theme.Material.Light.NoActionBar">
+    <style name="Theme.Kren" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/fondo_ventana</item>
         <item name="android:windowSplashScreenBackground">@color/fondo_splash</item>
     </style>

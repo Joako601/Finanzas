@@ -8,7 +8,7 @@ de dependencias rechaza Firebase, Play Services y librerías HTTP.
 
 | Paquete | Contenido |
 |---|---|
-| raíz | `FinanzasDatabase` (esquema v9, migraciones automáticas) y la fábrica `Datos` |
+| raíz | `KrenDatabase` (esquema v9, migraciones automáticas) y la fábrica `Datos` |
 | `libro` | Entidades, `LibroDao`, mapeos y `RepositorioLibroRoom` |
 | `tarjetas` | Tarjetas, estados de cuenta y `RepositorioTarjetasRoom` |
 | `recurrentes`, `metas`, `recordatorios`, `avisos` | Un archivo por tema con entidad, DAO y repositorio |
@@ -19,7 +19,7 @@ El diagrama entidad-relación está en [arquitectura.md](../../docs/arquitectura
 
 ## Cambiar el esquema
 
-1. Cambia la entidad y sube `version` en `FinanzasDatabase`.
+1. Cambia la entidad y sube `version` en `KrenDatabase`.
 2. Agrega la `AutoMigration` (o una especificación si renombra o borra).
 3. Compila: Room exporta el JSON nuevo en `schemas/`; súbelo con el cambio.
 4. Agrega el caso a `MigracionTest` y córrelo en un teléfono.

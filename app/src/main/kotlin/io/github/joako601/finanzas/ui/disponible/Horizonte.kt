@@ -54,7 +54,7 @@ import io.github.joako601.finanzas.ui.componentes.EstadoSplashKren
 import io.github.joako601.finanzas.ui.componentes.LocalMontosOcultos
 import io.github.joako601.finanzas.ui.componentes.enPantalla
 import io.github.joako601.finanzas.ui.formatoDiaCorto
-import io.github.joako601.finanzas.ui.tema.TemaFinanzas
+import io.github.joako601.finanzas.ui.tema.TemaKren
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.plus
@@ -118,7 +118,7 @@ fun Horizonte(linea: LineaDeTiempo, abierto: Boolean, dia: Int, onDia: (Int) -> 
     DisposableEffect(Unit) { onDispose { EstadoSplashKren.puntoHoy = null } }
 
     val colores = MaterialTheme.colorScheme
-    val colorPunto = TemaFinanzas.colores.ingreso
+    val colorPunto = TemaKren.colores.ingreso
     val letras = rememberTextMeasurer()
     val estilo = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum")
     val oculto = LocalMontosOcultos.current

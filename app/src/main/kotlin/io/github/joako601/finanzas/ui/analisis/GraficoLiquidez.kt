@@ -50,7 +50,7 @@ import androidx.compose.ui.unit.dp
 import io.github.joako601.finanzas.R
 import io.github.joako601.finanzas.core.domain.disponible.LineaDeTiempo
 import io.github.joako601.finanzas.core.ui.rememberAnimacionesDesactivadas
-import io.github.joako601.finanzas.ui.tema.TemaFinanzas
+import io.github.joako601.finanzas.ui.tema.TemaKren
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -108,8 +108,8 @@ fun GraficoLiquidez(
     val colorSuperficie = MaterialTheme.colorScheme.surfaceContainerLowest
     val colorLinea = MaterialTheme.colorScheme.outlineVariant
     val colorError = MaterialTheme.colorScheme.error
-    val colorAviso = TemaFinanzas.colores.aviso
-    val colorIngreso = TemaFinanzas.colores.ingreso
+    val colorAviso = TemaKren.colores.aviso
+    val colorIngreso = TemaKren.colores.ingreso
     val ocultos = LocalMontosOcultos.current
     val medidor = rememberTextMeasurer()
     val estiloNombre = MaterialTheme.typography.labelSmall

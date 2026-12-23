@@ -54,7 +54,7 @@ import io.github.joako601.finanzas.core.domain.libro.CuentaId
 import io.github.joako601.finanzas.core.domain.libro.ErrorRegistro
 import io.github.joako601.finanzas.core.ui.toqueTactil
 import io.github.joako601.finanzas.ui.componentes.iconoDeCategoria
-import io.github.joako601.finanzas.ui.tema.TemaFinanzas
+import io.github.joako601.finanzas.ui.tema.TemaKren
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
@@ -86,7 +86,7 @@ internal fun SeccionCategorias(captura: Captura, categorias: List<Cuenta>, onEle
     val centroElegida = elegida?.let { centros[it] }
     LaunchedEffect(elegida, centroElegida) { gota.marcar(elegida, centroElegida) }
     val tinta = MaterialTheme.colorScheme.primary
-    val base = TemaFinanzas.colores.fondoIcono
+    val base = TemaKren.colores.fondoIcono
 
     Column(
         modifier = (if (animar) Modifier.animateContentSize(spring(dampingRatio = 0.88f, stiffness = 420f)) else Modifier)
@@ -178,11 +178,11 @@ private fun CeldaCategoria(
                 Icon(
                     painterResource(icono),
                     contentDescription = null,
-                    tint = if (enTinta) colores.onPrimary else TemaFinanzas.colores.icono,
+                    tint = if (enTinta) colores.onPrimary else TemaKren.colores.icono,
                     modifier = Modifier.size(24.dp),
                 )
             } else {
-                Text("···", style = MaterialTheme.typography.titleMedium, color = TemaFinanzas.colores.icono)
+                Text("···", style = MaterialTheme.typography.titleMedium, color = TemaKren.colores.icono)
             }
         }
         Text(

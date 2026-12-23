@@ -8,7 +8,7 @@ vulnerabilidad, sigue [SECURITY.md](../SECURITY.md).
 
 | Dato | Dónde | ¿Entra al respaldo de Android? | ¿Se borra con "Borrar datos"? |
 |---|---|---|---|
-| Libro: cuentas, movimientos, tarjetas, estados de cuenta, pagos fijos, metas, topes | Room (`FinanzasDatabase`, esquema v9) | No (D-006) | Sí |
+| Libro: cuentas, movimientos, tarjetas, estados de cuenta, pagos fijos, metas, topes | Room (`KrenDatabase`, esquema v9) | No (D-006) | Sí |
 | Sugerencias de los avisos del banco: monto, comercio, fecha, si está verificado | Tabla `aviso_pendiente` | No | Sí |
 | Preferencias: privacidad, lectura de bancos, palabras del dictado | `SharedPreferences` (`ArchivosPreferencias`) | No | Sí, salvo el tema y la fecha del último respaldo |
 | Alertas de Mercado | `noBackupFilesDir/mercado` | No | Sí (y también al cerrar sesión) |

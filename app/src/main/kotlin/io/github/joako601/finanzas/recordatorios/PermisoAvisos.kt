@@ -10,7 +10,7 @@ import android.os.Build
 import android.provider.Settings
 import android.util.Log
 import io.github.joako601.finanzas.ETIQUETA_LOG
-import io.github.joako601.finanzas.FinanzasApp
+import io.github.joako601.finanzas.KrenApp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -76,7 +76,7 @@ fun abrirAjustesDeAvisos(context: Context) {
 
 /** Dispara el programador en segundo plano al activarse las notificaciones (desde diálogo o al volver de Ajustes). */
 fun dispararProgramadorAvisos(context: Context) {
-    val contenedor = (context.applicationContext as FinanzasApp).contenedor
+    val contenedor = (context.applicationContext as KrenApp).contenedor
     contenedor.alcance.launch {
         try {
             contenedor.programador.ejecutar()

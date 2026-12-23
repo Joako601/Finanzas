@@ -9,7 +9,7 @@ import kotlinx.coroutines.runBlocking
 import android.database.sqlite.SQLiteConstraintException
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import io.github.joako601.finanzas.core.data.FinanzasDatabase
+import io.github.joako601.finanzas.core.data.KrenDatabase
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
 import io.github.joako601.finanzas.core.domain.libro.CatalogoInicial
 import io.github.joako601.finanzas.core.domain.libro.Movimiento
@@ -36,13 +36,13 @@ import kotlin.test.assertTrue
 @RunWith(AndroidJUnit4::class)
 class RepositorioLibroRoomTest {
 
-    private lateinit var baseDeDatos: FinanzasDatabase
+    private lateinit var baseDeDatos: KrenDatabase
     private lateinit var repositorio: RepositorioLibroRoom
     private val fecha = LocalDate(2026, 11, 15)
 
     @Before
     fun abrir() {
-        baseDeDatos = FinanzasDatabase.enMemoria(InstrumentationRegistry.getInstrumentation().targetContext)
+        baseDeDatos = KrenDatabase.enMemoria(InstrumentationRegistry.getInstrumentation().targetContext)
         repositorio = RepositorioLibroRoom(baseDeDatos)
     }
 

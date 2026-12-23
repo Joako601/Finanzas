@@ -36,7 +36,7 @@
     <!-- USE_BIOMETRIC y USE_FINGERPRINT llegan de androidx.biometric: el bloqueo de la app. -->
 
     <application
-        android:name=".FinanzasApp"
+        android:name=".KrenApp"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -44,7 +44,7 @@
         android:label="@string/app_name"
         android:networkSecurityConfig="@xml/network_security_config"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Finanzas"
+        android:theme="@style/Theme.Kren"
         android:enableOnBackInvokedCallback="true"
         tools:targetApi="36">
 

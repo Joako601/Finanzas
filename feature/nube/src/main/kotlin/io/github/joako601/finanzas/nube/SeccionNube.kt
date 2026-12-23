@@ -77,7 +77,7 @@ private sealed interface DestinoNube {
 @Composable
 fun SeccionNube(
     onSalir: () -> Unit,
-    onIrAFinanzas: (() -> Unit)? = null,
+    onIrAKren: (() -> Unit)? = null,
     entrada: EntradaNube? = null,
 ) {
     val context = LocalContext.current
@@ -92,7 +92,7 @@ fun SeccionNube(
             SeccionNube(
                 repositorioSesion = demo,
                 onSalir = onSalir,
-                onIrAFinanzas = onIrAFinanzas,
+                onIrAKren = onIrAKren,
                 entrada = entrada,
             )
         } else {
@@ -106,7 +106,7 @@ fun SeccionNube(
         SeccionNube(
             repositorioSesion = repositorio,
             onSalir = onSalir,
-            onIrAFinanzas = onIrAFinanzas,
+            onIrAKren = onIrAKren,
             entrada = entrada,
         )
     }
@@ -119,7 +119,7 @@ fun SeccionNube(
 fun SeccionNube(
     repositorioSesion: RepositorioSesion,
     onSalir: () -> Unit,
-    onIrAFinanzas: (() -> Unit)? = null,
+    onIrAKren: (() -> Unit)? = null,
     entrada: EntradaNube? = null,
 ) {
     val estadoSesion by repositorioSesion.estado.collectAsStateWithLifecycle()
@@ -166,7 +166,7 @@ fun SeccionNube(
             // Con sesión, la nube no tiene pantalla propia: el catálogo vive en la pestaña Mercado.
             is DestinoNube.Catalogo -> {
                 PantallaCargaSesion()
-                LaunchedEffect(destino.usuario.uid) { (onIrAFinanzas ?: onSalir)() }
+                LaunchedEffect(destino.usuario.uid) { (onIrAKren ?: onSalir)() }
             }
 
             DestinoNube.Registro -> PantallaRegistro(
@@ -180,7 +180,7 @@ fun SeccionNube(
                     onLoginExitoso = {
                         mostrarRecuperar = false
                         // Iniciar sesión es volver a la app: directo a finanzas, donde ya está la pestaña Mercado.
-                        if (onIrAFinanzas != null) onIrAFinanzas() else rutaActual = RutaNube.CATALOGO
+                        if (onIrAKren != null) onIrAKren() else rutaActual = RutaNube.CATALOGO
                     },
                     onIrARegistro = { rutaActual = RutaNube.REGISTRO },
                     onAbrirRecuperar = { correo ->

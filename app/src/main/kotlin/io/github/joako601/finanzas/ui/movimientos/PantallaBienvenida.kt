@@ -87,7 +87,7 @@ import io.github.joako601.finanzas.ui.formatoDiaCorto
 import io.github.joako601.finanzas.ui.formatoEncabezado
 import io.github.joako601.finanzas.ui.hoy
 import io.github.joako601.finanzas.ui.recurrentes.Frecuencia
-import io.github.joako601.finanzas.ui.tema.TemaFinanzas
+import io.github.joako601.finanzas.ui.tema.TemaKren
 import kotlinx.datetime.daysUntil
 
 /** Un pago o ingreso fijo que se agrega en un toque: abre la hoja con nombre y frecuencia puestos. */
@@ -322,7 +322,7 @@ private fun Portada(encabezado: String, renglon: Dp) {
 /** 1200 ÷ 4 apuntado en la hoja: el nombre a mano, la cuenta con la letra y los botones del monto. */
 @Composable
 private fun CuentaDeLaCena(encabezado: String, renglon: Dp) {
-    val gasto = TemaFinanzas.colores.gasto
+    val gasto = TemaKren.colores.gasto
     Nota(encabezado, renglon)
     Spacer(Modifier.height(renglon))
     Nota(stringResource(R.string.bienvenida_paso4_cena), renglon, MaterialTheme.colorScheme.onSurface, tamano = 26)
@@ -396,8 +396,8 @@ private fun LoAnotado(encabezado: String, renglones: List<RenglonBienvenida>, di
 @Composable
 private fun RenglonAnotado(renglon: RenglonBienvenida, alto: Dp) {
     val (signo, color) = when (renglon.clase) {
-        ClaseRegistro.GASTO -> "− " to TemaFinanzas.colores.gasto
-        ClaseRegistro.INGRESO -> "+ " to TemaFinanzas.colores.ingreso
+        ClaseRegistro.GASTO -> "− " to TemaKren.colores.gasto
+        ClaseRegistro.INGRESO -> "+ " to TemaKren.colores.ingreso
         null -> "" to if (renglon.apagado) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
     }
     Row(

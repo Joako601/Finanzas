@@ -30,7 +30,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Finanzas"
+rootProject.name = "Kren"
 
 include(":app")
 include(":core:domain")

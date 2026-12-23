@@ -61,7 +61,7 @@ fun ContenidoApp() {
     }
 
     // Guarda pestaña y subpantalla de finanzas mientras la nube está abierta: al volver, sigues donde estabas.
-    val guardadorFinanzas = rememberSaveableStateHolder()
+    val guardadorKren = rememberSaveableStateHolder()
 
     when (modo) {
         ModoInicioNube.ENTRADA -> {
@@ -84,26 +84,26 @@ fun ContenidoApp() {
             SeccionNube(
                 // Atrás en la entrada cierra la app, como en cualquier primera pantalla.
                 onSalir = { (context as? Activity)?.finish() },
-                onIrAFinanzas = entrarConCuenta,
+                onIrAKren = entrarConCuenta,
                 entrada = entrada,
             )
         }
 
         ModoInicioNube.NUBE -> SeccionNube(
             onSalir = { modo = ModoInicioNube.PRIVADO },
-            onIrAFinanzas = entrarConCuenta,
+            onIrAKren = entrarConCuenta,
         )
 
         // En modo privado la nube se abre desde el Perfil o desde Mercado para iniciar sesión.
-        ModoInicioNube.PRIVADO -> guardadorFinanzas.SaveableStateProvider("finanzas") {
-            FinanzasConPerfil(onAbrirNube = { modo = ModoInicioNube.NUBE })
+        ModoInicioNube.PRIVADO -> guardadorKren.SaveableStateProvider("finanzas") {
+            KrenConPerfil(onAbrirNube = { modo = ModoInicioNube.NUBE })
         }
     }
 }
 
-/** Finanzas con el Perfil al tanto de la sesión: muestra la cuenta y deja cerrar sesión. */
+/** Kren con el Perfil al tanto de la sesión: muestra la cuenta y deja cerrar sesión. */
 @Composable
-private fun FinanzasConPerfil(onAbrirNube: () -> Unit, viewModel: RaizViewModel = viewModel(factory = RaizViewModel.Fabrica)) {
+private fun KrenConPerfil(onAbrirNube: () -> Unit, viewModel: RaizViewModel = viewModel(factory = RaizViewModel.Fabrica)) {
     val sesion by viewModel.sesion.collectAsStateWithLifecycle()
     val usuario = (sesion as? EstadoSesion.Autenticado)?.usuario
     val foto by viewModel.foto.collectAsStateWithLifecycle()

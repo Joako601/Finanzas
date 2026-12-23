@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import io.github.joako601.finanzas.FinanzasApp
+import io.github.joako601.finanzas.KrenApp
 import io.github.joako601.finanzas.lectura.AppQueAvisa
 import io.github.joako601.finanzas.lectura.PreferenciasLectura
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,7 +31,7 @@ class LecturaBancosViewModel(private val lectura: PreferenciasLectura) : ViewMod
     companion object {
         val Fabrica: ViewModelProvider.Factory = viewModelFactory {
             initializer {
-                LecturaBancosViewModel((this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as FinanzasApp).contenedor.preferenciasLectura)
+                LecturaBancosViewModel((this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as KrenApp).contenedor.preferenciasLectura)
             }
         }
     }

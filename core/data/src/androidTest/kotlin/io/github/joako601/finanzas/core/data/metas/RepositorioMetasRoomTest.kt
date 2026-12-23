@@ -2,7 +2,7 @@ package io.github.joako601.finanzas.core.data.metas
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import io.github.joako601.finanzas.core.data.FinanzasDatabase
+import io.github.joako601.finanzas.core.data.KrenDatabase
 import io.github.joako601.finanzas.core.data.libro.RepositorioLibroRoom
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
 import io.github.joako601.finanzas.core.domain.libro.TipoCuenta
@@ -22,14 +22,14 @@ import kotlin.test.assertTrue
 @RunWith(AndroidJUnit4::class)
 class RepositorioMetasRoomTest {
 
-    private lateinit var base: FinanzasDatabase
+    private lateinit var base: KrenDatabase
     private lateinit var libro: RepositorioLibroRoom
     private lateinit var repositorio: RepositorioMetasRoom
 
     @Before
     fun antes() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        base = FinanzasDatabase.enMemoria(context)
+        base = KrenDatabase.enMemoria(context)
         libro = RepositorioLibroRoom(base)
         repositorio = RepositorioMetasRoom(base.metasDao())
     }

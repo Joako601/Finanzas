@@ -7,7 +7,7 @@ un issue para platicarlo.
 
 ## Reportar un error o proponer una idea
 
-1. Busca en los [issues](https://github.com/Joako601/Finanzas/issues) si ya existe.
+1. Busca en los [issues](https://github.com/Joako601/Kren/issues) si ya existe.
 2. Usa la plantilla que corresponda.
 3. **Nunca incluyas datos financieros reales** (saldos, números de tarjeta, capturas con
    montos verdaderos). Usa el modo discreto o datos de prueba.

@@ -69,7 +69,7 @@ import io.github.joako601.finanzas.core.domain.libro.Cuenta
 import io.github.joako601.finanzas.core.domain.libro.MovimientoId
 import io.github.joako601.finanzas.core.ui.rememberAnimacionesDesactivadas
 import io.github.joako601.finanzas.core.ui.segunPeso
-import io.github.joako601.finanzas.ui.tema.TemaFinanzas
+import io.github.joako601.finanzas.ui.tema.TemaKren
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -322,8 +322,8 @@ fun rememberDineroEnCamino(): DineroEnCamino {
 /** Dibuja lo que está en camino. Va encima de las pestañas y debajo de la barra inferior; no recibe toques. */
 @Composable
 fun CapaDineroEnCamino(camino: DineroEnCamino) {
-    val colorEntra = TemaFinanzas.colores.ingreso
-    val colorSale = TemaFinanzas.colores.gasto
+    val colorEntra = TemaKren.colores.ingreso
+    val colorSale = TemaKren.colores.gasto
     val colorHoja = MaterialTheme.colorScheme.surfaceContainerLowest
     Box(Modifier.fillMaxSize().onGloballyPositioned { camino.lienzo = it }) {
         camino.hojaQueBaja?.let { foto ->

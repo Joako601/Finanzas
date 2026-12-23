@@ -19,7 +19,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class RestaurarOlvidaIdsTest {
 
-    private val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as FinanzasApp
+    private val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as KrenApp
     private val contenedor = app.contenedor
     private val avisos = app.getSharedPreferences(ArchivosPreferencias.AVISOS, Context.MODE_PRIVATE)
     private val cuenta = CuentaId(5)

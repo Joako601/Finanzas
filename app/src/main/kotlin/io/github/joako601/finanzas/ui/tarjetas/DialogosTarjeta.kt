@@ -64,7 +64,7 @@ import io.github.joako601.finanzas.ui.componentes.Campo
 import io.github.joako601.finanzas.ui.componentes.ErrorAlGuardar
 import io.github.joako601.finanzas.ui.componentes.SelectorFecha
 import io.github.joako601.finanzas.ui.componentes.TECLADO_MONTO
-import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas
+import io.github.joako601.finanzas.ui.componentes.TarjetaKren
 import io.github.joako601.finanzas.ui.componentes.limpiarMonto
 import io.github.joako601.finanzas.ui.formatoCorto
 import io.github.joako601.finanzas.ui.cuentas.CampoTerminacion
@@ -72,7 +72,7 @@ import io.github.joako601.finanzas.ui.cuentas.ConfirmarArchivar
 import io.github.joako601.finanzas.ui.componentes.ERRORES_MONTO
 import io.github.joako601.finanzas.ui.cuentas.SelectorBanco
 import io.github.joako601.finanzas.ui.componentes.textoEditable
-import io.github.joako601.finanzas.ui.tema.TemaFinanzas
+import io.github.joako601.finanzas.ui.tema.TemaKren
 import kotlinx.coroutines.launch
 import io.github.joako601.finanzas.ui.componentes.DialogoConfirmarEliminar
 
@@ -393,12 +393,12 @@ private fun BloqueSimulacionIntereses(
 
     val (colorTexto, titulo, detalle) = when (simulacion.categoria) {
         CategoriaSimulacionPago.LIQUIDACION_TOTAL -> Triple(
-            TemaFinanzas.colores.ingreso,
+            TemaKren.colores.ingreso,
             stringResource(R.string.pago_sim_liquidacion_total),
             null,
         )
         CategoriaSimulacionPago.SIN_INTERESES -> Triple(
-            TemaFinanzas.colores.ingreso,
+            TemaKren.colores.ingreso,
             if (simulacion.deudaRestanteTrasPago.esPositivo) {
                 stringResource(R.string.pago_sim_sin_intereses, simulacion.deudaRestanteTrasPago.formatear())
             } else {
@@ -412,12 +412,12 @@ private fun BloqueSimulacionIntereses(
             null,
         )
         CategoriaSimulacionPago.SIN_ESTADO_CAPTURADO -> Triple(
-            TemaFinanzas.colores.aviso,
+            TemaKren.colores.aviso,
             stringResource(R.string.pago_sim_sin_estado_titulo),
             stringResource(R.string.pago_sim_sin_estado_detalle, simulacion.deudaRestanteTrasPago.formatear()),
         )
         CategoriaSimulacionPago.GENERA_INTERESES_ORDINARIOS -> Triple(
-            TemaFinanzas.colores.aviso,
+            TemaKren.colores.aviso,
             stringResource(R.string.pago_sim_intereses_titulo, simulacion.saldoFinanciado.formatear()),
             stringResource(
                 R.string.pago_sim_intereses_detalle,
@@ -663,7 +663,7 @@ fun HojaDetalleTarjeta(
             }
 
             // Tarjeta de Ciclo y Desglose Contable
-            TarjetaFinanzas(modifier = Modifier.fillMaxWidth()) {
+            TarjetaKren(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),

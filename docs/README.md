@@ -44,7 +44,7 @@ en el CI. Falla si:
 - un enlace relativo apunta a un archivo o a un encabezado que no existe;
 - se cita una decisión D-xxx que no está en `decisiones.md`, o "D-001 a D-0NN" no nombra la
   última;
-- "esquema vN" no coincide con la versión de `FinanzasDatabase`;
+- "esquema vN" no coincide con la versión de `KrenDatabase`;
 - un módulo de `settings.gradle.kts` no tiene README.
 
 Lo que la guardia no puede ver se revisa a mano en cada *pull request* (la plantilla lo

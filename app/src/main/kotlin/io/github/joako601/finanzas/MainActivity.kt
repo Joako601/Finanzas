@@ -43,7 +43,7 @@ import io.github.joako601.finanzas.core.ui.rememberAnimacionesDesactivadas
 import io.github.joako601.finanzas.ui.perfil.PreferenciasPrivacidad
 import io.github.joako601.finanzas.ui.perfil.aplicarPantallaSegura
 import io.github.joako601.finanzas.ui.perfil.dispositivoSeguro
-import io.github.joako601.finanzas.ui.tema.TemaFinanzas
+import io.github.joako601.finanzas.ui.tema.TemaKren
 
 /**
  * Única Activity de la app. Con Compose, las pantallas son funciones y no Activities;
@@ -102,7 +102,7 @@ class MainActivity : FragmentActivity() {
                 ModoTema.CLARO -> false
                 ModoTema.OSCURO -> true
             }
-            TemaFinanzas(oscuro = oscuro) {
+            TemaKren(oscuro = oscuro) {
                 val sinAnimaciones = rememberAnimacionesDesactivadas()
                 // `remember` (no `rememberSaveable`) + `EstadoSplashKren.yaMostrado` garantiza:
                 // 1) 0 frames de parpadeo si las animaciones del sistema están desactivadas.
@@ -187,7 +187,7 @@ class MainActivity : FragmentActivity() {
         super.onStop()
         if (isChangingConfigurations) return
         enSegundoPlanoDesde = SystemClock.elapsedRealtime()
-        val app = applicationContext as FinanzasApp
+        val app = applicationContext as KrenApp
         app.contenedor.alcance.launch {
             WidgetDisponible.actualizar(app, app.contenedor)
             Accesos.publicarAtajos(app)

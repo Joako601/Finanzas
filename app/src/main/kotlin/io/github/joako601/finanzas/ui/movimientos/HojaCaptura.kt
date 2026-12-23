@@ -113,7 +113,7 @@ import io.github.joako601.finanzas.ui.componentes.CalendarioSemana
 import io.github.joako601.finanzas.ui.componentes.enPantalla
 import io.github.joako601.finanzas.core.ui.rememberAnimacionesDesactivadas
 import io.github.joako601.finanzas.ui.tarjetas.comoPorcentaje
-import io.github.joako601.finanzas.ui.tema.TemaFinanzas
+import io.github.joako601.finanzas.ui.tema.TemaKren
 import kotlinx.datetime.LocalDate
 import io.github.joako601.finanzas.ui.componentes.ErrorAlGuardar
 
@@ -206,7 +206,7 @@ fun HojaCaptura(
                     capa.record { this@drawWithContent.drawContent() }
                     drawLayer(capa)
                 }
-                .conTrazoDelMas(trazo, TemaFinanzas.colores.gasto)
+                .conTrazoDelMas(trazo, TemaKren.colores.gasto)
                 .imePadding(),
         ) {
             Column(
@@ -330,7 +330,7 @@ private fun AvisoTopeCaptura(aviso: AvisoTope) {
             stringResource(R.string.captura_tope_restante, aviso.restante?.formatear().orEmpty(), aviso.categoria)
         },
         style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-        color = if (excedente != null) MaterialTheme.colorScheme.error else TemaFinanzas.colores.aviso,
+        color = if (excedente != null) MaterialTheme.colorScheme.error else TemaKren.colores.aviso,
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
     )
 }
@@ -455,7 +455,7 @@ private fun CampoMonto(
     val esGasto = captura.clase == ClaseRegistro.GASTO
     // 0 = gasto, 1 = ingreso: una barra gira sobre la otra y el color la acompaña.
     val giro = animateFloatAsState(if (esGasto) 0f else 1f, spring(dampingRatio = 0.68f, stiffness = 260f), label = "signo")
-    val color = lerp(TemaFinanzas.colores.gasto, TemaFinanzas.colores.ingreso, giro.value.coerceIn(0f, 1f))
+    val color = lerp(TemaKren.colores.gasto, TemaKren.colores.ingreso, giro.value.coerceIn(0f, 1f))
     val estilo = MaterialTheme.typography.displayLarge.copy(
         fontFeatureSettings = "tnum",
         textAlign = TextAlign.Center,
@@ -479,7 +479,7 @@ private fun CampoMonto(
                 modifier = Modifier
                     .size(48.dp)
                     .clip(CircleShape)
-                    .background(TemaFinanzas.colores.fondoIcono)
+                    .background(TemaKren.colores.fondoIcono)
                     .clickable(onClickLabel = cambiarA, role = Role.Button) {
                         acciones.cambiarClase(if (esGasto) ClaseRegistro.INGRESO else ClaseRegistro.GASTO)
                     }
@@ -552,13 +552,13 @@ internal fun FilaOperadores(modifier: Modifier = Modifier, resaltado: String? = 
                 modifier = Modifier
                     .size(48.dp)
                     .clip(CircleShape)
-                    .background(if (elegido) MaterialTheme.colorScheme.primary else TemaFinanzas.colores.fondoIcono)
+                    .background(if (elegido) MaterialTheme.colorScheme.primary else TemaKren.colores.fondoIcono)
                     .then(onOperador?.let { Modifier.clickable(role = Role.Button) { it(operador) } } ?: Modifier),
             ) {
                 Text(
                     operador,
                     style = MaterialTheme.typography.titleLarge,
-                    color = if (elegido) MaterialTheme.colorScheme.onPrimary else TemaFinanzas.colores.icono,
+                    color = if (elegido) MaterialTheme.colorScheme.onPrimary else TemaKren.colores.icono,
                 )
             }
         }

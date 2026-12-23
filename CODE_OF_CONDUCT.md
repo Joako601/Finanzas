@@ -34,7 +34,7 @@ rechazar comentarios, commits, código, issues y otras contribuciones que no se 
 con este código.
 
 Para reportar una conducta inaceptable, usa el
-[reporte privado de GitHub](https://github.com/Joako601/Finanzas/security/advisories/new)
+[reporte privado de GitHub](https://github.com/Joako601/Kren/security/advisories/new)
 o escribe al mantenedor desde su perfil de GitHub. Todos los reportes se revisan con
 rapidez y confidencialidad.
 

@@ -1,6 +1,6 @@
 package io.github.joako601.finanzas.ui.componentes
 
-import io.github.joako601.finanzas.ui.tema.TemaFinanzas
+import io.github.joako601.finanzas.ui.tema.TemaKren
 import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.animation.core.LinearEasing
@@ -171,7 +171,7 @@ fun SplashAnimadoKren(
     val puntoX = remember { Animatable(0f) }
     val puntoY = remember { Animatable(0f) }
     var destinoPunto by remember { mutableStateOf<Offset?>(null) }
-    val colorPuntoHoy = TemaFinanzas.colores.ingreso
+    val colorPuntoHoy = TemaKren.colores.ingreso
 
     LaunchedEffect(sinAnimaciones) {
         if (sinAnimaciones) {

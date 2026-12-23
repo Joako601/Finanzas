@@ -59,11 +59,11 @@ import io.github.joako601.finanzas.core.domain.tarjetas.AnalisisTarjeta
 import io.github.joako601.finanzas.core.domain.tarjetas.NivelUtilizacionLinea
 import io.github.joako601.finanzas.core.domain.tarjetas.ProgresoPagoCiclo
 import io.github.joako601.finanzas.core.domain.tarjetas.SituacionTarjeta
-import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas
+import io.github.joako601.finanzas.ui.componentes.TarjetaKren
 import io.github.joako601.finanzas.ui.componentes.TextoMontoAnimado
 import io.github.joako601.finanzas.core.ui.toqueTactil
 import io.github.joako601.finanzas.ui.formatoCorto
-import io.github.joako601.finanzas.ui.tema.TemaFinanzas
+import io.github.joako601.finanzas.ui.tema.TemaKren
 
 /** Días para la fecha límite a partir de los cuales el aviso se pinta de color de error. */
 private const val DIAS_URGENTE = 3
@@ -288,7 +288,7 @@ private fun TarjetaCredito(
     altoCuerpo: Dp? = null,
     compacta: Boolean = false,
 ) {
-    TarjetaFinanzas(modifier.fillMaxWidth().testTag(etiquetaTarjeta(resumen))) {
+    TarjetaKren(modifier.fillMaxWidth().testTag(etiquetaTarjeta(resumen))) {
         PlasticoTarjeta(
             resumen = resumen,
             alto = altoPlastico,
@@ -590,7 +590,7 @@ private fun LineaSituacion(analisis: AnalisisTarjeta, fechaInhabil: FechaInhabil
             is SituacionTarjeta.Pagado -> Triple(
                 stringResource(R.string.situacion_pagado),
                 null,
-                TemaFinanzas.colores.ingreso,
+                TemaKren.colores.ingreso,
             )
             is SituacionTarjeta.CapturaPendiente -> Triple(
                 stringResource(R.string.situacion_captura_pendiente, situacion.cortePredicho.formatoCorto()),
@@ -670,12 +670,12 @@ private fun BloqueProgresoCiclo(progreso: ProgresoPagoCiclo) {
 
             if (progreso.pagoMinimoOriginal.esPositivo) {
                 val (etiquetaMinimo, colorMinimo) = if (progreso.minimoCubierto) {
-                    stringResource(R.string.tarjeta_minimo_cubierto_badge) to TemaFinanzas.colores.ingreso
+                    stringResource(R.string.tarjeta_minimo_cubierto_badge) to TemaKren.colores.ingreso
                 } else {
                     stringResource(
                         R.string.tarjeta_minimo_pendiente_badge,
                         progreso.restanteMinimo.enPantalla(),
-                    ) to TemaFinanzas.colores.aviso
+                    ) to TemaKren.colores.aviso
                 }
 
                 Surface(

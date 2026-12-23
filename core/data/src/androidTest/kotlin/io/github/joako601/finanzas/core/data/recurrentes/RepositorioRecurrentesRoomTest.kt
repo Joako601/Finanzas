@@ -3,7 +3,7 @@ package io.github.joako601.finanzas.core.data.recurrentes
 import android.database.sqlite.SQLiteConstraintException
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import io.github.joako601.finanzas.core.data.FinanzasDatabase
+import io.github.joako601.finanzas.core.data.KrenDatabase
 import io.github.joako601.finanzas.core.data.libro.RepositorioLibroRoom
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
 import io.github.joako601.finanzas.core.domain.libro.ClaseRegistro
@@ -31,7 +31,7 @@ import kotlin.test.assertTrue
 @RunWith(AndroidJUnit4::class)
 class RepositorioRecurrentesRoomTest {
 
-    private lateinit var baseDeDatos: FinanzasDatabase
+    private lateinit var baseDeDatos: KrenDatabase
     private lateinit var libro: RepositorioLibroRoom
     private lateinit var repositorio: RepositorioRecurrentesRoom
     private lateinit var servicio: ServicioRecurrentes
@@ -39,7 +39,7 @@ class RepositorioRecurrentesRoomTest {
 
     @Before
     fun abrir() {
-        baseDeDatos = FinanzasDatabase.enMemoria(InstrumentationRegistry.getInstrumentation().targetContext)
+        baseDeDatos = KrenDatabase.enMemoria(InstrumentationRegistry.getInstrumentation().targetContext)
         libro = RepositorioLibroRoom(baseDeDatos)
         repositorio = RepositorioRecurrentesRoom(baseDeDatos.recurrentesDao())
         servicio = ServicioRecurrentes(ServicioLibro(libro), repositorio)

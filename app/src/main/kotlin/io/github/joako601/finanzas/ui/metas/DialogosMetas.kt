@@ -53,12 +53,12 @@ import io.github.joako601.finanzas.core.domain.metas.SugerenciaTope
 import io.github.joako601.finanzas.core.ui.BotonPrincipal
 import io.github.joako601.finanzas.ui.componentes.ErrorAlGuardar
 import io.github.joako601.finanzas.ui.componentes.IconoEnCirculo
-import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas
+import io.github.joako601.finanzas.ui.componentes.TarjetaKren
 import io.github.joako601.finanzas.ui.componentes.iconoDeCategoria
 import io.github.joako601.finanzas.ui.formatoCorto
 import io.github.joako601.finanzas.ui.formatoMes
 import io.github.joako601.finanzas.ui.formatoMesEnFrase
-import io.github.joako601.finanzas.ui.tema.TemaFinanzas
+import io.github.joako601.finanzas.ui.tema.TemaKren
 import kotlinx.coroutines.launch
 import io.github.joako601.finanzas.ui.componentes.DialogoConfirmarEliminar
 
@@ -273,7 +273,7 @@ fun HojaDetalleTope(
                 InsigniaRitmoTope(analisis.ritmo)
             }
 
-            TarjetaFinanzas(Modifier.fillMaxWidth()) {
+            TarjetaKren(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     FilaAvance(
                         monto = analisis.gastadoMesActual,
@@ -335,7 +335,7 @@ fun HojaDetalleTope(
             )
 
             val etiquetaEditar = stringResource(R.string.editar)
-            TarjetaFinanzas(Modifier.fillMaxWidth()) {
+            TarjetaKren(Modifier.fillMaxWidth()) {
                 if (analisis.movimientosMesActual.isEmpty()) {
                     Text(
                         text = stringResource(R.string.metas_detalle_sin_movimientos),
@@ -390,7 +390,7 @@ fun HojaDetalleTope(
                             TextoDiscreto(
                                 text = "−" + mov.monto.enPantalla(),
                                 style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
-                                color = TemaFinanzas.colores.gasto,
+                                color = TemaKren.colores.gasto,
                             )
                         }
                     }

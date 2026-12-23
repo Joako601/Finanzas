@@ -44,7 +44,7 @@ import io.github.joako601.finanzas.ui.componentes.LocalMontosOcultos
 import io.github.joako601.finanzas.ui.formatoDiaCorto
 import io.github.joako601.finanzas.ui.formatoDiaSemana
 import io.github.joako601.finanzas.ui.formatoMesCorto
-import io.github.joako601.finanzas.ui.tema.TemaFinanzas
+import io.github.joako601.finanzas.ui.tema.TemaKren
 import kotlinx.datetime.LocalDate
 import kotlin.math.PI
 import kotlin.math.abs
@@ -105,8 +105,8 @@ internal fun RelojFlujo(
     val secundario = MaterialTheme.colorScheme.onSurfaceVariant
     val linea = MaterialTheme.colorScheme.outlineVariant
     val superficie = MaterialTheme.colorScheme.surfaceContainerLowest
-    val ingreso = TemaFinanzas.colores.ingreso
-    val gasto = TemaFinanzas.colores.gasto
+    val ingreso = TemaKren.colores.ingreso
+    val gasto = TemaKren.colores.gasto
     val ocultos = LocalMontosOcultos.current
     val medidor = rememberTextMeasurer()
     val estiloChico = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum", textAlign = TextAlign.Center)

@@ -87,7 +87,7 @@ import io.github.joako601.finanzas.core.domain.disponible.TipoEvento
 import io.github.joako601.finanzas.core.domain.libro.CuentaId
 import io.github.joako601.finanzas.core.domain.libro.MovimientoId
 import io.github.joako601.finanzas.ui.componentes.IconoEnCirculo
-import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas
+import io.github.joako601.finanzas.ui.componentes.TarjetaKren
 import io.github.joako601.finanzas.ui.componentes.TextoMontoAnimado
 import io.github.joako601.finanzas.ui.componentes.iconoDeCategoria
 import io.github.joako601.finanzas.core.ui.toqueTactil
@@ -96,7 +96,7 @@ import io.github.joako601.finanzas.ui.formatoDiaCorto
 import io.github.joako601.finanzas.ui.recurrentes.RecurrentesViewModel
 import io.github.joako601.finanzas.ui.tarjetas.PagoTarjetaViewModel
 import io.github.joako601.finanzas.ui.tarjetas.TarjetasViewModel
-import io.github.joako601.finanzas.ui.tema.TemaFinanzas
+import io.github.joako601.finanzas.ui.tema.TemaKren
 
 /**
  * Apartado `Análisis` ([io.github.joako601.finanzas.ui.navegacion.PestanaPrincipal.ANALISIS]):
@@ -183,7 +183,7 @@ fun ContenidoAnalisis(
     ) { margenes ->
         PaginaKren(margenes, arriba = 12.dp, abajo = margenInferiorExtra + 32.dp, separacion = 16.dp) {
             if (!estado.cargando && (!estado.tieneCuentasDeDinero || linea == null || corte == null)) {
-                TarjetaFinanzas(modifier = Modifier.fillMaxWidth()) {
+                TarjetaKren(modifier = Modifier.fillMaxWidth()) {
                     Text(
                         text = stringResource(R.string.sin_cuentas_para_disponible),
                         style = MaterialTheme.typography.bodyMedium,
@@ -289,7 +289,7 @@ private fun HojaMovimientosCategoria(
                 )
                 TextoDiscreto(categoria.monto.enPantalla(), style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"))
             }
-            TarjetaFinanzas(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            TarjetaKren(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                 propios.forEachIndexed { indice, movimiento ->
                     if (indice > 0) HorizontalDivider(Modifier.padding(start = 72.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     FilaMovimiento(movimiento, onClick = movimiento.movimiento.id?.let { id -> { onTocarMovimiento(id) } })
@@ -311,7 +311,7 @@ private fun TarjetaPatrimonio(patrimonio: Patrimonio, cierres: List<CierrePatrim
     var seleccion by remember(cierres) { mutableStateOf<Int?>(null) }
     val indice = seleccion ?: cierres.lastIndex
     val neto = cierres.getOrNull(indice)?.neto ?: patrimonio.neto
-    TarjetaFinanzas(modifier = Modifier.fillMaxWidth()) {
+    TarjetaKren(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -359,7 +359,7 @@ private fun TarjetaPulsoLiquidez(
 ) {
     val puntoActivo = indiceInspeccionado?.let { corte.puntosCurva.getOrNull(it) }
 
-    TarjetaFinanzas(modifier = Modifier.fillMaxWidth().tarjetaCompartida()) {
+    TarjetaKren(modifier = Modifier.fillMaxWidth().tarjetaCompartida()) {
         Column(
             modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -640,7 +640,7 @@ private fun TarjetaFlujoPeriodo(
         stringResource(R.string.analisis_flujo_sin_salidas)
     }
 
-    TarjetaFinanzas(modifier = Modifier.fillMaxWidth()) {
+    TarjetaKren(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -675,7 +675,7 @@ private fun TarjetaFlujoPeriodo(
                     etiqueta = stringResource(R.string.analisis_salidas),
                     montoTexto = if (flujo.salidas.esPositivo) "−" + flujo.salidas.enPantalla() else flujo.salidas.enPantalla(),
                     colorMonto = if (flujo.salidas.esPositivo) {
-                        TemaFinanzas.colores.gasto
+                        TemaKren.colores.gasto
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
@@ -687,7 +687,7 @@ private fun TarjetaFlujoPeriodo(
                     etiqueta = stringResource(R.string.analisis_entradas),
                     montoTexto = if (flujo.entradas.esPositivo) "+" + flujo.entradas.enPantalla() else flujo.entradas.enPantalla(),
                     colorMonto = if (flujo.entradas.esPositivo) {
-                        TemaFinanzas.colores.ingreso
+                        TemaKren.colores.ingreso
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     },
@@ -832,7 +832,7 @@ private fun TarjetaGastosPorCategoria(
     // Categoría bajo el dedo (en los puntos o en su fila); PUNTOS_LIBRES = lo que te queda.
     var seleccion by remember(visibles) { mutableStateOf<Int?>(null) }
 
-    TarjetaFinanzas(modifier = Modifier.fillMaxWidth()) {
+    TarjetaKren(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -1026,8 +1026,8 @@ private fun CambioDePatrimonio(cierres: List<CierrePatrimonio>, indice: Int) {
         style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
         color = when {
             cambio == null || cambio.esCero -> MaterialTheme.colorScheme.onSurfaceVariant
-            cambio.esPositivo -> TemaFinanzas.colores.ingreso
-            else -> TemaFinanzas.colores.gasto
+            cambio.esPositivo -> TemaKren.colores.ingreso
+            else -> TemaKren.colores.gasto
         },
     )
 }

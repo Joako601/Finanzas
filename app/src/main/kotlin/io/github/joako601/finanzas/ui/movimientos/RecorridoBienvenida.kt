@@ -51,7 +51,7 @@ import io.github.joako601.finanzas.ui.componentes.enPantalla
 import io.github.joako601.finanzas.ui.metas.BarraProgresoMeta
 import io.github.joako601.finanzas.ui.metas.BarraTopeConRitmo
 import io.github.joako601.finanzas.ui.perfil.AnilloRespaldo
-import io.github.joako601.finanzas.ui.tema.TemaFinanzas
+import io.github.joako601.finanzas.ui.tema.TemaKren
 
 /*
  * Miniaturas del recorrido por las pestañas, con los datos de ejemplo de los textos:
@@ -97,7 +97,7 @@ private fun MiniInicio() {
         Secundario(stringResource(R.string.bienvenida_ej_al_dia))
         Secundario(
             stringResource(R.string.bienvenida_ej_quincena),
-            color = TemaFinanzas.colores.ingreso,
+            color = TemaKren.colores.ingreso,
             modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
         )
         // Escalones, no curva: el saldo cambia de golpe el día del pago (como el Horizonte).
@@ -177,14 +177,14 @@ private fun MiniMetas() {
                 diaDelMes = 17,
                 diasDelMes = 31,
             )
-            Secundario(stringResource(R.string.bienvenida_ej_tope_nota), color = TemaFinanzas.colores.aviso)
+            Secundario(stringResource(R.string.bienvenida_ej_tope_nota), color = TemaKren.colores.aviso)
         }
     }
 }
 
 @Composable
 private fun MiniMercado() {
-    val aviso = TemaFinanzas.colores.aviso
+    val aviso = TemaKren.colores.aviso
     val nombres = stringArrayResource(R.array.bienvenida_ej_dias)
     val numeros = listOf("29", "30", "31", "1", "2")
     Column(Modifier.fillMaxWidth().padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -256,7 +256,7 @@ private fun MiniPerfil() {
             AnilloRespaldo(dias = 0, modifier = Modifier.size(36.dp))
             Column {
                 Text(stringResource(R.string.bienvenida_ej_respaldo), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                Secundario(stringResource(R.string.bienvenida_ej_respaldo_al_dia), color = TemaFinanzas.colores.ingreso)
+                Secundario(stringResource(R.string.bienvenida_ej_respaldo_al_dia), color = TemaKren.colores.ingreso)
             }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

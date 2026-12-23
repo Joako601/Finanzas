@@ -8,7 +8,7 @@ aquí: se llaman en [`:core:domain`](../core/domain/README.md).
 
 | Ruta | Contenido |
 |---|---|
-| `FinanzasApp`, `Contenedor` | Arranque y composición manual de dependencias (D-007) |
+| `KrenApp`, `Contenedor` | Arranque y composición manual de dependencias (D-007) |
 | `MainActivity`, `ContenidoApp`, `RaizViewModel` | Splash, bloqueo con `BiometricPrompt` (D-028) y raíz de la navegación |
 | `ui/navegacion` | Barra inferior y contenedor de pestañas, con estado propio (D-008) |
 | `ui/Formulario.kt` | Una sola forma de guardar hojas y diálogos: "guardando", "no se pudo guardar" y no cerrarse a la mitad |

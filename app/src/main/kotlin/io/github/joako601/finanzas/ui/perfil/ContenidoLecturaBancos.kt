@@ -29,7 +29,7 @@ import io.github.joako601.finanzas.ui.componentes.IconoEnCirculo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.size
 import io.github.joako601.finanzas.core.ui.BotonPrincipal
-import io.github.joako601.finanzas.ui.tema.TemaFinanzas
+import io.github.joako601.finanzas.ui.tema.TemaKren
 import io.github.joako601.finanzas.ui.componentes.Insignia
 
 /**
@@ -56,7 +56,7 @@ internal fun ContenidoLecturaBancos(viewModel: LecturaBancosViewModel = viewMode
             Text(
                 stringResource(if (concedido) R.string.lectura_bancos_activa else R.string.lectura_bancos_sin_acceso),
                 style = MaterialTheme.typography.bodySmall,
-                color = if (concedido) TemaFinanzas.colores.ingreso else TemaFinanzas.colores.aviso,
+                color = if (concedido) TemaKren.colores.ingreso else TemaKren.colores.aviso,
             )
         }
     }
@@ -87,7 +87,7 @@ internal fun ContenidoLecturaBancos(viewModel: LecturaBancosViewModel = viewMode
             // Siempre se lee: en lugar de interruptor, la insignia de verificado.
             Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(app.nombre, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                Insignia(stringResource(R.string.lectura_bancos_verificado), TemaFinanzas.colores.ingreso)
+                Insignia(stringResource(R.string.lectura_bancos_verificado), TemaKren.colores.ingreso)
             }
         } else {
             FilaInterruptor(

@@ -27,15 +27,15 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import io.github.joako601.finanzas.FinanzasApp
+import io.github.joako601.finanzas.KrenApp
 import io.github.joako601.finanzas.R
 import io.github.joako601.finanzas.core.domain.aviso.AvisoPendiente
 import io.github.joako601.finanzas.core.domain.libro.ClaseRegistro
 import io.github.joako601.finanzas.ui.componentes.IconoEnCirculo
-import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas
+import io.github.joako601.finanzas.ui.componentes.TarjetaKren
 import io.github.joako601.finanzas.ui.componentes.enPantalla
 import io.github.joako601.finanzas.ui.formatoCorto
-import io.github.joako601.finanzas.ui.tema.TemaFinanzas
+import io.github.joako601.finanzas.ui.tema.TemaKren
 
 /** Lo que Inicio necesita para mostrar las sugerencias de los bancos. */
 class AvisosBancos(
@@ -53,11 +53,11 @@ class AvisosBancos(
 @Composable
 fun TarjetaAvisosBancos(avisos: AvisosBancos, modifier: Modifier = Modifier) {
     if (avisos.pendientes.isEmpty()) return
-    val preferencias = (LocalContext.current.applicationContext as FinanzasApp).contenedor.preferenciasLectura
+    val preferencias = (LocalContext.current.applicationContext as KrenApp).contenedor.preferenciasLectura
     val apps by preferencias.apps.collectAsState()
     val nombres = apps.associate { it.paquete to it.nombre }
 
-    TarjetaFinanzas(modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+    TarjetaKren(modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         Column(Modifier.padding(vertical = 12.dp)) {
             Text(
                 pluralStringResource(R.plurals.avisos_bancos_titulo, avisos.pendientes.size, avisos.pendientes.size),
@@ -97,7 +97,7 @@ fun TarjetaAvisosBancos(avisos: AvisosBancos, modifier: Modifier = Modifier) {
 @Composable
 private fun FilaAviso(p: AvisoPendiente, banco: String, onRevisar: () -> Unit, onDescartar: () -> Unit) {
     val aviso = p.aviso
-    val (signo, color) = if (aviso.clase == ClaseRegistro.GASTO) "−" to TemaFinanzas.colores.gasto else "+" to TemaFinanzas.colores.ingreso
+    val (signo, color) = if (aviso.clase == ClaseRegistro.GASTO) "−" to TemaKren.colores.gasto else "+" to TemaKren.colores.ingreso
     val titulo = aviso.detalle ?: stringResource(
         if (aviso.clase == ClaseRegistro.GASTO) R.string.avisos_bancos_pago else R.string.avisos_bancos_recibido,
     )

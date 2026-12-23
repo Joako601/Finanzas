@@ -55,7 +55,7 @@ object ColoresSemanticos {
     private val AvisoClaro = Color(0xFFB54708)
     private val AvisoOscuro = Color(0xFFFF9F0A)
 
-    /** Mismo tono que `TemaFinanzas.colores.aviso` de la app: datos viejos o sin conexión. */
+    /** Mismo tono que `TemaKren.colores.aviso` de la app: datos viejos o sin conexión. */
     @Composable
     @ReadOnlyComposable
     fun aviso(): Color = if (esTemaOscuro()) AvisoOscuro else AvisoClaro

@@ -58,11 +58,11 @@ import io.github.joako601.finanzas.core.ui.BotonPrincipal
 import io.github.joako601.finanzas.core.ui.BotonSecundario
 import io.github.joako601.finanzas.ui.componentes.IconoEnCirculo
 import io.github.joako601.finanzas.core.ui.SelectorSegmentadoSeda
-import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas
+import io.github.joako601.finanzas.ui.componentes.TarjetaKren
 import io.github.joako601.finanzas.ui.componentes.TextoMontoAnimado
 import io.github.joako601.finanzas.ui.componentes.iconoDeCategoria
 import io.github.joako601.finanzas.ui.formatoMes
-import io.github.joako601.finanzas.ui.tema.TemaFinanzas
+import io.github.joako601.finanzas.ui.tema.TemaKren
 import io.github.joako601.finanzas.ui.componentes.Insignia
 
 /** Sub-pestañas dentro del apartado `Metas`. */
@@ -303,7 +303,7 @@ private fun EstadoVacioTopes(
     onElegirCategoria: (CuentaId) -> Unit,
     onAgregarTope: () -> Unit,
 ) {
-    TarjetaFinanzas(Modifier.fillMaxWidth().tarjetaCompartida()) {
+    TarjetaKren(Modifier.fillMaxWidth().tarjetaCompartida()) {
         Column(
             modifier = Modifier.padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -366,7 +366,7 @@ private fun TarjetaResumenTopes(
     puedeAgregarMas: Boolean,
     onAgregarTope: () -> Unit,
 ) {
-    TarjetaFinanzas(Modifier.fillMaxWidth().tarjetaCompartida()) {
+    TarjetaKren(Modifier.fillMaxWidth().tarjetaCompartida()) {
         Column(
             modifier = Modifier.padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -501,7 +501,7 @@ private fun TarjetaTopeCategoria(
     onClick: () -> Unit,
 ) {
     val etiquetaAccion = stringResource(R.string.metas_topes_ver_detalle)
-    TarjetaFinanzas(
+    TarjetaKren(
         modifier = Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
@@ -572,8 +572,8 @@ private fun TarjetaTopeCategoria(
 @Composable
 internal fun InsigniaRitmoTope(ritmo: EstadoRitmoTope) {
     val (textoRes, colorTexto) = when (ritmo) {
-        EstadoRitmoTope.EN_RITMO -> R.string.metas_ritmo_en_ritmo to TemaFinanzas.colores.ingreso
-        EstadoRitmoTope.RITMO_ALTO -> R.string.metas_ritmo_alto to TemaFinanzas.colores.aviso
+        EstadoRitmoTope.EN_RITMO -> R.string.metas_ritmo_en_ritmo to TemaKren.colores.ingreso
+        EstadoRitmoTope.RITMO_ALTO -> R.string.metas_ritmo_alto to TemaKren.colores.aviso
         EstadoRitmoTope.EXCEDIDO -> R.string.metas_ritmo_excedido to MaterialTheme.colorScheme.error
     }
     Insignia(stringResource(textoRes), colorTexto)

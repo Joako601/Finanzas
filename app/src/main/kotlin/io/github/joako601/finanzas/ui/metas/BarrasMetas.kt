@@ -43,7 +43,7 @@ import io.github.joako601.finanzas.core.domain.dinero.pesoDeFraccion
 import io.github.joako601.finanzas.core.domain.metas.EstadoMetaAhorro
 import io.github.joako601.finanzas.core.domain.metas.EstadoRitmoTope
 import io.github.joako601.finanzas.core.ui.rememberAnimacionesDesactivadas
-import io.github.joako601.finanzas.ui.tema.TemaFinanzas
+import io.github.joako601.finanzas.ui.tema.TemaKren
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -127,7 +127,7 @@ internal fun BarraTopeConRitmo(
     val colorExceso = MaterialTheme.colorScheme.error
     val colorRelleno = when (ritmo) {
         EstadoRitmoTope.EN_RITMO -> MaterialTheme.colorScheme.onSurface
-        EstadoRitmoTope.RITMO_ALTO -> TemaFinanzas.colores.aviso
+        EstadoRitmoTope.RITMO_ALTO -> TemaKren.colores.aviso
         EstadoRitmoTope.EXCEDIDO -> colorExceso
     }
     val colorMarca = MaterialTheme.colorScheme.onSurface
@@ -210,8 +210,8 @@ internal fun BarraProgresoMeta(
 
     val colorPista = MaterialTheme.colorScheme.secondaryContainer
     val colorTinta = MaterialTheme.colorScheme.onSurface
-    val colorRelleno = if (estado == EstadoMetaAhorro.FECHA_ALCANZADA) TemaFinanzas.colores.aviso else colorTinta
-    val colorPunto = TemaFinanzas.colores.ingreso
+    val colorRelleno = if (estado == EstadoMetaAhorro.FECHA_ALCANZADA) TemaKren.colores.aviso else colorTinta
+    val colorPunto = TemaKren.colores.ingreso
     val descripcion = stringResource(R.string.metas_ahorro_barra_cd, porcentajeEntero)
 
     Spacer(

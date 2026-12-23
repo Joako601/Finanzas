@@ -14,7 +14,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import io.github.joako601.finanzas.ContenidoApp
 import io.github.joako601.finanzas.ui.componentes.EstadoSplashKren
 import io.github.joako601.finanzas.ui.perfil.PreferenciasPrivacidad
-import io.github.joako601.finanzas.ui.tema.TemaFinanzas
+import io.github.joako601.finanzas.ui.tema.TemaKren
 import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Assert.fail
@@ -65,7 +65,7 @@ class ArranqueSinCuentaTest {
     @Test
     fun despues_de_elegir_sin_cuenta_abre_directo_en_finanzas() {
         var arranque by mutableIntStateOf(0)
-        regla.setContent { TemaFinanzas { key(arranque) { ContenidoApp() } } }
+        regla.setContent { TemaKren { key(arranque) { ContenidoApp() } } }
 
         esperar("Usar sin cuenta")
         regla.onNodeWithText("Usar sin cuenta", substring = true).performScrollTo()

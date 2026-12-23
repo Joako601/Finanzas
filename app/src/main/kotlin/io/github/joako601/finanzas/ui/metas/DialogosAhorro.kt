@@ -53,10 +53,10 @@ import io.github.joako601.finanzas.core.ui.BotonPrincipal
 import io.github.joako601.finanzas.core.ui.BotonSecundario
 import io.github.joako601.finanzas.ui.componentes.ErrorAlGuardar
 import io.github.joako601.finanzas.ui.componentes.SelectorFecha
-import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas
+import io.github.joako601.finanzas.ui.componentes.TarjetaKren
 import io.github.joako601.finanzas.ui.formatoCorto
 import io.github.joako601.finanzas.ui.componentes.textoEditable
-import io.github.joako601.finanzas.ui.tema.TemaFinanzas
+import io.github.joako601.finanzas.ui.tema.TemaKren
 import kotlinx.coroutines.launch
 import io.github.joako601.finanzas.ui.componentes.DialogoConfirmarEliminar
 
@@ -439,7 +439,7 @@ private fun HistorialAportes(aportes: List<AporteMeta>) {
                 TextoDiscreto(
                     text = if (aporte.monto.esNegativo) "−" + (-aporte.monto).enPantalla() else "+" + aporte.monto.enPantalla(),
                     style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
-                    color = if (aporte.monto.esNegativo) MaterialTheme.colorScheme.onSurfaceVariant else TemaFinanzas.colores.ingreso,
+                    color = if (aporte.monto.esNegativo) MaterialTheme.colorScheme.onSurfaceVariant else TemaKren.colores.ingreso,
                 )
             }
         }
@@ -521,7 +521,7 @@ fun HojaDetalleMeta(
             TarjetaAvanceMeta(analisis)
 
             if (accionDetalle.error) {
-                TarjetaFinanzas(Modifier.fillMaxWidth()) {
+                TarjetaKren(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp)) {
                         ErrorAlGuardar(true)
                     }
@@ -584,7 +584,7 @@ fun HojaDetalleMeta(
 @Composable
 private fun TarjetaAvanceMeta(analisis: AnalisisMetaAhorro) {
     val meta = analisis.meta
-    TarjetaFinanzas(Modifier.fillMaxWidth()) {
+    TarjetaKren(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             FilaAvance(
                 monto = meta.apartado,
@@ -594,7 +594,7 @@ private fun TarjetaAvanceMeta(analisis: AnalisisMetaAhorro) {
                     analisis.porcentajeEntero,
                 ),
                 color = if (!meta.archivada && analisis.estado == EstadoMetaAhorro.COMPLETADA) {
-                    TemaFinanzas.colores.ingreso
+                    TemaKren.colores.ingreso
                 } else {
                     MaterialTheme.colorScheme.onSurface
                 },
@@ -611,7 +611,7 @@ private fun TarjetaAvanceMeta(analisis: AnalisisMetaAhorro) {
                 text = textoSubtituloMeta(analisis),
                 style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                 color = if (!meta.archivada && analisis.estado == EstadoMetaAhorro.FECHA_ALCANZADA) {
-                    TemaFinanzas.colores.aviso
+                    TemaKren.colores.aviso
                 } else {
                     MaterialTheme.colorScheme.onSurface
                 },

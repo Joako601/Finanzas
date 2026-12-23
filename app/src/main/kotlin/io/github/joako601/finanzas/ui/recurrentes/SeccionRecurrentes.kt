@@ -47,11 +47,11 @@ import io.github.joako601.finanzas.ui.componentes.enPantalla
 import io.github.joako601.finanzas.R
 import io.github.joako601.finanzas.core.domain.libro.ClaseRegistro
 import io.github.joako601.finanzas.ui.componentes.IconoEnCirculo
-import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas
+import io.github.joako601.finanzas.ui.componentes.TarjetaKren
 import io.github.joako601.finanzas.core.ui.rememberAnimacionesDesactivadas
 import io.github.joako601.finanzas.ui.componentes.iconoDeCategoria
 import io.github.joako601.finanzas.ui.formatoCorto
-import io.github.joako601.finanzas.ui.tema.TemaFinanzas
+import io.github.joako601.finanzas.ui.tema.TemaKren
 
 /** Encabezado y lista de pagos y cobros fijos, de la fecha más cercana a la más lejana. */
 @Composable
@@ -106,7 +106,7 @@ fun SeccionRecurrentes(
                 }
                 mostrados = visibles
             }
-            TarjetaFinanzas(Modifier.fillMaxWidth()) {
+            TarjetaKren(Modifier.fillMaxWidth()) {
                 FilasVivas(mostrados, clave = { it.recurrente.id ?: it }) { indice, resumen ->
                     Column {
                         if (indice > 0) HorizontalDivider(Modifier.padding(start = 72.dp), color = MaterialTheme.colorScheme.outlineVariant)
@@ -161,8 +161,8 @@ private fun FilaRecurrente(resumen: ResumenRecurrente, tachada: Boolean, onClick
     val tinta = MaterialTheme.colorScheme.onSurface
     val recurrente = resumen.recurrente
     val (signo, colorMonto) = when (recurrente.clase) {
-        ClaseRegistro.GASTO -> "−" to TemaFinanzas.colores.gasto
-        ClaseRegistro.INGRESO -> "+" to TemaFinanzas.colores.ingreso
+        ClaseRegistro.GASTO -> "−" to TemaKren.colores.gasto
+        ClaseRegistro.INGRESO -> "+" to TemaKren.colores.ingreso
     }
     val pendiente = resumen.diasParaProxima < 0
     val cuando = when (resumen.diasParaProxima) {

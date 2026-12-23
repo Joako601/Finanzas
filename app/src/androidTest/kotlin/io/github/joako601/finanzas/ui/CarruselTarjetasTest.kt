@@ -22,7 +22,7 @@ import io.github.joako601.finanzas.ui.tarjetas.ResumenTarjeta
 import io.github.joako601.finanzas.ui.tarjetas.etiquetaPlastico
 import io.github.joako601.finanzas.ui.tarjetas.etiquetaTarjeta
 import io.github.joako601.finanzas.ui.tarjetas.SeccionTarjetas
-import io.github.joako601.finanzas.ui.tema.TemaFinanzas
+import io.github.joako601.finanzas.ui.tema.TemaKren
 import kotlinx.datetime.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -61,7 +61,7 @@ class CarruselTarjetasTest {
 
     private fun mostrar(vararg tarjetas: ResumenTarjeta) {
         regla.setContent {
-            TemaFinanzas {
+            TemaKren {
                 SeccionTarjetas(EstadoTarjetas(tarjetas = tarjetas.toList()), onAgregar = {}, onPagar = {}, onCapturar = {})
             }
         }

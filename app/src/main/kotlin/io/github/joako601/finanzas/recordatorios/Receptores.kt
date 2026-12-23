@@ -6,7 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import io.github.joako601.finanzas.ETIQUETA_LOG
-import io.github.joako601.finanzas.FinanzasApp
+import io.github.joako601.finanzas.KrenApp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.launch
@@ -19,7 +19,7 @@ import kotlinx.coroutines.withTimeout
  */
 internal fun BroadcastReceiver.enSegundoPlano(context: Context, nombre: String, tarea: suspend (Contenedor) -> Unit) {
     val pendiente = goAsync()
-    val contenedor = (context.applicationContext as FinanzasApp).contenedor
+    val contenedor = (context.applicationContext as KrenApp).contenedor
     contenedor.alcance.launch {
         try {
             withTimeout(LIMITE_RECEPTOR_MS) { tarea(contenedor) }

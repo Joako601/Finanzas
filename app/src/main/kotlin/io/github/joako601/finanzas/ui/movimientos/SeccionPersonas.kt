@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import io.github.joako601.finanzas.R
 import io.github.joako601.finanzas.core.domain.libro.Cuenta
 import io.github.joako601.finanzas.ui.componentes.IconoEnCirculo
-import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas
+import io.github.joako601.finanzas.ui.componentes.TarjetaKren
 import io.github.joako601.finanzas.ui.componentes.TextoDiscreto
 import io.github.joako601.finanzas.ui.componentes.enPantalla
 import io.github.joako601.finanzas.ui.cuentas.SaldoCuenta
@@ -44,7 +44,7 @@ internal fun SeccionPersonas(personas: List<SaldoCuenta>, acciones: AccionesPers
             Text(stringResource(R.string.personas_titulo), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             TextButton(onClick = acciones.agregar) { Text(stringResource(R.string.agregar_recurrente)) }
         }
-        TarjetaFinanzas(Modifier.fillMaxWidth()) {
+        TarjetaKren(Modifier.fillMaxWidth()) {
             personas.forEachIndexed { indice, persona ->
                 if (indice > 0) HorizontalDivider(Modifier.padding(start = 72.dp), color = MaterialTheme.colorScheme.outlineVariant)
                 FilaPersona(persona, acciones, onEditar = { onEditar(persona) })

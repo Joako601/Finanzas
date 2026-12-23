@@ -36,12 +36,12 @@ import io.github.joako601.finanzas.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.res.stringArrayResource
-import io.github.joako601.finanzas.ui.componentes.TarjetaFinanzas
+import io.github.joako601.finanzas.ui.componentes.TarjetaKren
 import io.github.joako601.finanzas.ui.componentes.IconoEnCirculo
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.LaunchedEffect
-import io.github.joako601.finanzas.ui.tema.TemaFinanzas
+import io.github.joako601.finanzas.ui.tema.TemaKren
 
 /** Privacidad y seguridad: modo discreto, pantalla segura, bloqueo y borrar los datos locales. */
 @Composable
@@ -95,7 +95,7 @@ internal fun ContenidoPrivacidad(
             icono = R.drawable.ic_banco,
             titulo = stringResource(R.string.lectura_bancos_titulo),
             estado = stringResource(if (estado.leeBancos) R.string.lectura_bancos_insignia_activa else R.string.lectura_bancos_insignia_inactiva),
-            colorEstado = if (estado.leeBancos) TemaFinanzas.colores.ingreso else MaterialTheme.colorScheme.onSurfaceVariant,
+            colorEstado = if (estado.leeBancos) TemaKren.colores.ingreso else MaterialTheme.colorScheme.onSurfaceVariant,
             onClick = onLecturaBancos,
             conDivisor = false,
         )
@@ -138,7 +138,7 @@ internal fun ContenidoPrivacidad(
 /** Cuántas de las tres protecciones están puestas: una barra de tres tramos en tinta. */
 @Composable
 private fun NivelProteccion(activas: Int) {
-    TarjetaFinanzas(Modifier.fillMaxWidth()) {
+    TarjetaKren(Modifier.fillMaxWidth()) {
         Column(
             Modifier
                 .padding(20.dp)

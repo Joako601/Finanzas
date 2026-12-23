@@ -716,7 +716,7 @@ private val GUARDAR_FILTROS = listSaver<FiltrosCatalogo, Any?>(
 
 // --- Piezas comunes ---
 
-/** `TarjetaFinanzas` de la app: plana, borde 1 dp, radio 20 dp, padding 20 dp. */
+/** `TarjetaKren` de la app: plana, borde 1 dp, radio 20 dp, padding 20 dp. */
 @Composable
 internal fun Tarjeta(modifier: Modifier = Modifier, contenido: @Composable () -> Unit) {
     Surface(

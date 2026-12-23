@@ -32,7 +32,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import io.github.joako601.finanzas.FinanzasApp
+import io.github.joako601.finanzas.KrenApp
 import io.github.joako601.finanzas.R
 import io.github.joako601.finanzas.core.domain.dinero.Dinero
 import io.github.joako601.finanzas.core.domain.libro.ClaseRegistro
@@ -45,7 +45,7 @@ import io.github.joako601.finanzas.ui.componentes.LocalDineroEnCamino
 import io.github.joako601.finanzas.ui.movimientos.PantallaMovimientos
 import io.github.joako601.finanzas.ui.perfil.PreferenciasPrivacidad
 import io.github.joako601.finanzas.ui.recurrentes.Frecuencia
-import io.github.joako601.finanzas.ui.tema.TemaFinanzas
+import io.github.joako601.finanzas.ui.tema.TemaKren
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -65,7 +65,7 @@ class FlujosDePantallaTest {
     @get:Rule
     val regla = createComposeRule()
 
-    private val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as FinanzasApp
+    private val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as KrenApp
     private val contenedor = app.contenedor
 
     /** Las pruebas comparten la base: sin esto, la tarjeta de una se cuela en la siguiente. */
@@ -107,7 +107,7 @@ class FlujosDePantallaTest {
         }
         val tarjeta = runBlocking { contenedor.repositorioTarjetas.observarTarjetas().first().first { it.cuenta.nombre == "Plata" } }
         PreferenciasPrivacidad(app).bienvenidaVista = true
-        regla.setContent { TemaFinanzas { PantallaMovimientos() } }
+        regla.setContent { TemaKren { PantallaMovimientos() } }
         esperar("Ahorro")
 
         // Transferir: primero más de lo que hay, luego una cantidad que sí alcanza.
@@ -179,7 +179,7 @@ class FlujosDePantallaTest {
         }
         PreferenciasPrivacidad(app).bienvenidaVista = true
         Accesos.pedido.value = Accesos.REGISTRAR
-        regla.setContent { TemaFinanzas { ContenedorPrincipal(CuentaPerfil(correo = null, nombre = null, onEntrar = {}, onCerrarSesion = {})) } }
+        regla.setContent { TemaKren { ContenedorPrincipal(CuentaPerfil(correo = null, nombre = null, onEntrar = {}, onCerrarSesion = {})) } }
 
         // Una captura nueva ofrece "Agregar nota"; el campo aparece hasta tocarlo.
         esperar("Agregar nota")
@@ -208,7 +208,7 @@ class FlujosDePantallaTest {
         // Como si antes se hubiera tocado una fila en Inicio: la animación no debe salir de ahí.
         val camino = DineroEnCamino(Density(1f), haptica = null, quieto = true)
         camino.filaTocada = FilaTocada(Rect.Zero, Dinero.pesos(1), ClaseRegistro.GASTO)
-        regla.setContent { TemaFinanzas { CompositionLocalProvider(LocalDineroEnCamino provides camino) { PantallaAnalisis() } } }
+        regla.setContent { TemaKren { CompositionLocalProvider(LocalDineroEnCamino provides camino) { PantallaAnalisis() } } }
 
         val abrirLinea = app.getString(R.string.ver_proximos_30_dias)
         esperar(abrirLinea)
@@ -235,7 +235,7 @@ class FlujosDePantallaTest {
     fun crear_una_persona_prestarle_y_que_me_pague() {
         val monedero = runBlocking { contenedor.servicioLibro.crearCuentaDeDinero("Monedero", Dinero.pesos(1_000), hoy()) }
         PreferenciasPrivacidad(app).bienvenidaVista = true
-        regla.setContent { TemaFinanzas { PantallaMovimientos() } }
+        regla.setContent { TemaKren { PantallaMovimientos() } }
         esperar("Monedero")
 
         boton("Me deben / Debo").performClick()
